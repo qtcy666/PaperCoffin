@@ -15,7 +15,7 @@ case "$branch" in
   赵知轩) allowed="A_核心代码/" ;;
   郑瑞航) allowed="B_关卡内容/" ;;
   吴宇桐) allowed="C_美术资产/" ;;
-  刘一鸣) allowed="D_文档与交付/ outputs/纸灵_ PaperCoffin/Assets/Audio/Voice/ PaperCoffin/Assets/Audio/BGM/ PaperCoffin/Assets/Dialogue/ PaperCoffin/Assets/Resources/Dialogue/" ;;
+  刘一鸣) allowed="D_文档与交付/ outputs/纸灵_ PaperCoffin/Assets/Audio/Voice/ PaperCoffin/Assets/Audio/BGM/ PaperCoffin/Assets/Dialogue/ PaperCoffin/Assets/Resources/" ;;
   *) exit 0 ;;
 esac
 
