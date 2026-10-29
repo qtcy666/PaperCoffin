@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: s2_3
+  m_EditorClassIdentifier: Assembly-CSharp:PaperCoffin.Dialogue:DialogueAsset
+  dialogueId: s2_3
+  loop: 0
+  lines:
+  - speaker: 
+    text: "\u9999\u706B\u4E0D\u80FD\u65AD\uFF0C\u7075\u4E0D\u4F1A\u53BB\u71C3\u7740\u9999\u706B\u7684\u5730\u65B9\u3002"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: 79a7db53e15a2486588e723f0fe760ce, type: 3}
+    eventKey: 
+  - speaker: 
+    text: "\u5DF2\u89E3\u9501\u6307\u6807\uFF1A\u5FC3\u6C14\uFF08\u7406\u667A\u503C\uFF09\u73B0\u5728\uFF0C\u70B9\u71C3\u4F60\u624B\u4E2D\u7684\u9999\u2014\u2014\u628A\u5B83\u63D2\u8FDB\u9999\u7089\u91CC\u3002"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: 5e5ed326e41e84502b5cf98476b29604, type: 3}
+    eventKey: 
+  - speaker: 
+    text: "\u7075\u4EE5\u300C\u6C14\u300D\u4E3A\u98DF\u3002\u6C14\u8005\uFF0C\u5FC3\u795E\u4E5F\u3002\u4EBA\u60E7\u5219\u6C14\u6563\uFF0C\u6C14\u6563\u5219\u7075\u58EE\u3002\u9999\u706B\u53EF\u52A9\u60A8\u805A\u6C14\uFF0C\u82E5\u9B42\u98DE\u9B44\u6563\uFF0C\u9999\u706B\u4E5F\u53EF\u518D\u5851\u5F62\u4F53\u3002\u652F\u4E00\u9999\u53EF\u5B9A\u7075\uFF0C\u7075\u4E0D\u6562\u8FDB\u4E8E\u5185\uFF1B\u7ACB\u4E8C\u9999\u53EF\u58EE\u5FC3\uFF0C\u7075\u4E0D\u5E38\u8FD1\u4E8E\u8EAB\uFF1B\u77D7\u4E09\u9999\u5219\u53EF\u9A71\u7075\uFF0C\u71C3\u9999\u65B9\u5706\u4E4B\u5730\uFF0C\u7075\u4E0D\u6562\u8D38\u7136\u9760\u8FD1\u3002\u7136\u800C\u7075\u6709\u6C14\u76DB\u4E4B\u65F6\uFF0C\u82E5\u60A8\u4E0D\u614E\u6FC0\u5176\u55D4\u6012\uFF0C\u5219\u6050\u4E00\u9999\u96BE\u5FA1\u3002"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: 973c02d2deb324e94aa8e8a4ece4b705, type: 3}
+    eventKey: 
