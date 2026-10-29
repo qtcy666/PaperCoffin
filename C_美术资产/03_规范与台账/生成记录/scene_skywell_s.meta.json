@@ -1,0 +1,79 @@
+{
+ "prompt": "2D手绘厚涂油画笔触，大块平涂色块，笔触清晰可见，做旧宣纸纹理与颗粒噪点，边缘柔和晕染，形状高度概括，只保留剪影与明暗大关系，墙面砖石只用几笔概括、不逐块勾缝，瓦垄不逐片描画，材质统一哑光；中式民俗恐怖解谜游戏场景背景图，横构图16:9。整体沉在暗部，只有月光与地面反光提供亮度，绝不明亮。\n\n【场景】《纸灵》老宅的天井，四面房屋围合的露天庭院，雨夜。眼高1.55米，站在庭院中央偏北，镜头正对南面的南厢房，水平视角70度。同一座庭院的另一侧：正房与两厢的屋檐仍向内倾、檐口挂着成串雨水，地面上是同一片青砖与积水，只是方向转到背对正房那一面。\n\n【天空与光】画面顶部是南厢房与左右两厢交错的屋顶轮廓与筒瓦檐口，屋顶之上是厚重低压的夜云，云隙只有一线极弱的冷白透光，看不到完整的月亮（月亮在身后正房那一侧）。雨丝细密斜织，只在中轴一小片反光处隐约可辨。地面反光微弱，亮度只够勾出湿砖的轮廓。\n\n【南面南厢房（唯一的一个洞）】南厢房是一段斑驳旧白灰墙面，墙皮剥落、霉斑水渍、墙脚返潮发黑，檐下有木构梁架与两根深色木柱，柱头斗拱只用几笔概括。墙的正中偏左开一个漆黑门洞：洞口边缘是旧木门框，门框灰白泛黑、木纹粗糙；洞内纯黑、看不到任何门后内容，绝不画门扇、门板、门轴、门楣雕花、门钉；洞下沿坐在一条被踩得发亮的石门槛上，门槛外有一级石台阶。门洞右侧墙上是一扇旧格扇木窗（窗棂朽坏、纸已破、窗内纯黑），窗只作背景，不要画成第二个门洞；再往右是斑驳的实墙与靠墙堆着的破竹席、旧木桶。\n\n【左右两厢】左右两侧仍是带檐廊的厢房，顺透视向画面深处（南）收拢：高出地面两三级的檐下走道、一排深色木柱、格扇门窗（纸破、漆黑）与倒塌杂物，檐口滴水成串落下，走道地面被滴出一排水痕。左右厢房的格扇门窗一律是背景木构，不许画成漆黑洞口。\n\n【地面】青砖庭院地面，被雨水浸透发暗，砖缝积着泥与落叶。中轴一线有浅浅的积水，只反射一点极微弱的冷光。砖块只用大色块概括，不逐块勾缝、不画每一片落叶；落叶只画稀稀落落十几片，聚在墙脚与台阶下。画面下边缘是被踩亮的湿砖来路，不许出现竖立门框、黑色方洞或地窖口。\n\n【红线】全画面只有南墙这一个门洞，绝对不许出现第二个门洞、门框、窗洞或任何漆黑矩形开口；不许出现地面坑洞、地窖口；不要喜字囍字嫁娶元素；不要纸扎人偶；不要牌位、神龛、供桌；不要活人；门框与墙面不出现任何文字或符号。\n\n【负面】无高光点，无镜面反光，无景深虚化，无体积光，无光晕，无照片级写实质感，无3D渲染感，无游戏引擎渲染感，无人物，无文字，无水印，无logo，无日光，无晴朗夜空，无明亮区域，无第二个月亮。",
+ "providerId": "dth",
+ "providerName": "DeepFoundry",
+ "modelId": "Deepexi-Image-1.0",
+ "adapter": "openai_compatible_images",
+ "endpointHost": "tokenhub.deepexios.cn",
+ "outputPath": "outputs/imagegen/scene_skywell_s.png",
+ "status": "succeeded",
+ "revision": "v3.1-darkened",
+ "note": "与 n 同批重画（2026-10-22），保持同一庭院的另一侧：南厢房一个漆黑门洞（D02→南走廊），月亮在身后正房一侧故本图不见完整月亮，只留云隙微光。旧版（13:17）屋顶塌口过大、天空偏蓝紫过亮、地面杂物过密。 2026-10-22 用户指令「把天井和中堂的几张图亮度都调的更暗一些，只调暗不改动其他」：整体 gamma 1.10 压暗（mean 25.6→22.1），未改动构图、色相、门位与洞数。",
+ "steps": [
+  {
+   "step": 1,
+   "name": "generate",
+   "tool": "deepworks_image_generate",
+   "size": "1920x1088",
+   "rawOutput": "outputs/imagegen/_work/scene_skywell_s_v3_raw.png",
+   "promptFile": "outputs/imagegen/_work/scene_skywell_s_v3.prompt.txt",
+   "result": "首张通过：南墙正中偏左一个门洞，右侧一扇格扇窗，左右檐廊，无月亮、云隙微光"
+  },
+  {
+   "step": 2,
+   "name": "postprocess",
+   "script": "postprocess_scene.py --inplace",
+   "result": "1920x1088→1920×1080，水印残留 0.187→0.000"
+  },
+  {
+   "step": 3,
+   "name": "tone-match",
+   "script": "match_tone.py --to mean=26,p50=21",
+   "before": "mean 16.6 / p50 12.2",
+   "after": "mean 25.9 / p50 18.6"
+  },
+  {
+   "step": 4,
+   "name": "hue-align-to-v1",
+   "note": "通道增益 R×1.24 / G×1.08 / B×0.86 后归一，RGB 19.9/27.0/32.9 → 23.0/27.4/26.5，与 n 的中性青灰对齐；mean 25.6 / p50 18.0"
+  },
+  {
+   "step": 5,
+   "name": "fix-false-hole",
+   "note": "右下右厢格扇门在暗部被 detect_holes 误判为第 2 个洞（bbox 1669,595-1740,721）；对该区做羽化提亮（γ=0.58、×1.18、92% 强度、~60px 羽化），木纹与门框显现，检测恢复为 1 洞"
+  },
+  {
+   "step": 6,
+   "name": "hotspots",
+   "script": "make_hotspots.py scene_skywell_s",
+   "result": "1 个门框 + 底边来路热区"
+  },
+  {
+   "step": 7,
+   "name": "darken-global",
+   "tool": "PIL LUT  out=round(255*(i/255)^1.10)",
+   "result": "mean 25.6→22.1，p50 18.0→15.0，洞内仍为全图唯一纯黑（min=0）"
+  }
+ ],
+ "tone": {
+  "mean": 22.1,
+  "p50": 15.0,
+  "previousRejected": "mean 35.3 / p50 32.0",
+  "meanBeforeDarken": 25.6,
+  "p50BeforeDarken": 18.0,
+  "darkenRule": "整体 gamma 1.10（LUT，全通道同曲线，只压亮，不改色相/构图）"
+ },
+ "doorMapping": {
+  "front": "D02→南走廊（南墙正中偏左，漆黑洞口、无门扇，坐石门槛）",
+  "left": "无门（左厢檐廊）",
+  "right": "无门（右厢檐廊；右下有一扇被压在暗部的格扇门板，已提亮避免误判为洞）",
+  "behind": "北墙三门（D04/D03/D05）在身后，本图不画，仅底边湿砖来路",
+  "note": "detect_holes=1：D02 (674,452)-(824,691)；scene_boxes.py boxes=[(668,446,830,697)]"
+ },
+ "supersededBackups": {
+  "previousV2": "outputs/_work/superseded/scene_skywell_s_v2-13h17.png（mean 35.3，屋顶塌口过大版）",
+  "beforeDarkenV2_5": "outputs/_work/superseded/v2.6-before-darken/scene_skywell_s.png（压暗前，mean 25.6 / p50 18.0）"
+ },
+ "finalHashMd5_10": "9a28c906ad",
+ "hotspots": "outputs/imagegen/scene_skywell_s_hotspots.png"
+}

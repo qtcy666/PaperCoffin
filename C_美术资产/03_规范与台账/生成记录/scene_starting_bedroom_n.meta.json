@@ -1,0 +1,66 @@
+{
+  "scene": "scene_starting_bedroom_n",
+  "title": "起始卧室 · n（面朝北）",
+  "deliverable": {
+    "size": "1920x1080",
+    "mode": "RGB",
+    "alpha": false,
+    "watermarkResidue": 0.0,
+    "note": "全项目仅三处画实体门扇：起始卧室 D01、宅院大门 D14、中堂大门 D06"
+  },
+  "provenance": [
+    {
+      "step": 1,
+      "action": "adopt",
+      "source": "uploads/ses_e9e5ee863ffew1xbMdN0Gg3IeP/2d1d8a97b085b2e10308f34bb0f1d465.jpg",
+      "sourceSize": "1672x941",
+      "operator": "用户提供并指定采纳为终稿",
+      "transform": "按宽度等比放大到 1920x1081 → 顶部裁 1px → 1920x1080；gamma 0.92 轻度暗部抬升（mean 12.8→15.3，高光不动）",
+      "backup": "outputs/_work/superseded/scene_starting_bedroom_n_adopted-nodoor.png"
+    },
+    {
+      "step": 2,
+      "action": "edit-add-door",
+      "request": "给门洞补一扇紧闭的旧木门扇（门上挂锁），画面其他部分不变",
+      "providerId": "dth",
+      "providerName": "DeepFoundry",
+      "modelId": "Deepexi-Image-1.0",
+      "adapter": "openai_compatible_images",
+      "endpointHost": "tokenhub.deepexios.cn",
+      "maskPath": ".deepworks/tmp/edit/mask_open_keepchain.png",
+      "maskBBox": [372, 198, 794, 708],
+      "rawOutput": "outputs/imagegen/_work/scene_starting_bedroom_n_door.png",
+      "providerNote": "该 provider 只返回掩码包围盒内的生成内容，框外全部置黑 → 必须手动合成",
+      "composite": "取生成结果门板本体 (375,200)-(710,884) 归一化到洞口矩形 (378,207)-(788,700)，4px 羽化贴回原图；原图整条铁链(约 x420–775)本来就落在洞口内，已被门扇完整覆盖，无需清理门框"
+    },
+    {
+      "step": 3,
+      "action": "edit-add-tabletop-items",
+      "request": "在梳妆台铜镜右侧台面上增加一架小铜天平和一只旧木盒，画面其他所有细节不变",
+      "providerId": "dth",
+      "providerName": "DeepFoundry",
+      "modelId": "Deepexi-Image-1.0",
+      "adapter": "openai_compatible_images",
+      "endpointHost": "tokenhub.deepexios.cn",
+      "maskPath": ".deepworks/tmp/edit/mask_ti_portrait.png",
+      "maskBBox": [975, 310, 1135, 550],
+      "maskNote": "掩码尺寸必须等于源图尺寸；横向 212x134 小掩码会被整幅重新构图（返回缩放重画 + 右下角 DeepWorks AI 水印），必须用 ≈2:3 竖掩码",
+      "rawOutput": ".deepworks/tmp/edit/res_ti2.png",
+      "alignedOutput": ".deepworks/tmp/edit/aligned_ti2.png",
+      "alignment": "与源图牙板区 (x985–1145, y515–558) 互相关：dx=+7, dy=+19（MAE 6.56 vs 无位移 13.45）；对应 aligned[y,x]=ret[y+19,x+7]",
+      "composite": "脚本 .deepworks/tmp/edit/compose_items_v3.py：物件框并集 (970,406)-(1092,515) ∪ (1064,472)-(1127,517)，11px 高斯羽化、core 回填、aligned 亮度≤3 黑边自动排除（2px 腐蚀）；墙面色调增益匹配 gain≈1.00",
+      "items": {
+        "balance": "旧铜天平 x966–1090 / y406–515，无刻度无数字",
+        "box": "深褐色旧木盒 x1064–1127 / y472–517，带铜扣，盒面空白"
+      },
+      "backup": "outputs/_work/superseded/scene_starting_bedroom_n_door-noditems.png",
+      "note": "台面高光前沿 y≈509 未被破坏；除 x977–1125 / y378–528 的羽化过渡区外，全图像素与步骤 2 完全一致"
+    }
+  ],
+  "doorBox": [378, 207, 788, 700],
+  "doorIds": ["D01→主厅 · 实体门扇＋挂锁"],
+  "backExitHotspot": false,
+  "prompt": "2D手绘厚涂油画笔触，大块平涂色块，笔触清晰可见，做旧宣纸纹理与颗粒噪点，边缘柔和晕染，形状高度概括，只保留剪影与明暗大关系，材质统一哑光；中式民俗恐怖解谜游戏场景背景图，横构图16:9。【场景】《纸灵》老宅的起始卧室（玩家苏醒处），面朝北。【亮度·最关键】整间房极其昏暗，几乎全部沉在深阴影里，画面整体平均亮度很低、大面积是深灰到近黑的暗部，像夜里没点灯的老屋；唯一光源是右上那扇糊纸木格窗透进来的极淡冷月光，只在窗下与地面形成一小片冷色微光区；没有任何主光、没有任何补光、没有环境亮化、没有暖色灯光；暗部仍保留层次（墙面斑驳、木纹可辨），但整体必须很暗、很压抑。【机位】玩家站在房间南侧，眼高1.55米，镜头朝北偏右20度，水平视角70度。【门的清点：画面里恰好一个门洞】只有左侧墙（西墙）一个门洞，通向主厅，是这个房间唯一的出口。除这一个之外，画面里绝对没有第二个门洞、窗形洞口或其他黑色开口。【门洞画法·本图为例外，唯一画实体门扇的房间之一】门洞内是一扇紧闭的旧木门扇（深褐色竖向拼板木板、起皱霉斑积灰），门上横挂一道锈铁链、正中一把旧铜挂锁，锁面空白无字；其余房间的门一律只画漆黑入口、不画门扇。【布局·严格按此从左到右摆放】①画面最左侧：一口深色旧木立柜，双开门带铜门扣，柜子最下面一格抽屉被整个拉开、悬空抽在外面，抽屉里空空的什么也没有。②立柜右侧：上述挂锁木门。③画面中部偏左：一张旧中式梳妆台，桌上立着一面圆形铜镜（镜面灰暗无光、绝对没有倒影和人脸），铜镜右侧的台面上摆着一架很小的旧铜天平（两根细链吊两只浅铜盘、无刻度无数字）和一只深褐色旧木盒（方形、带一枚铜扣、盒面空白无字）。④画面右上方：一扇中式糊纸木格窗，透进极淡的冷月光；它是透光的纸窗，不是黑色洞口。⑤画面右侧靠墙：一堆纸扎人偶——三四个纸扎铺子手工糊出来的白纸人偶挤在一起堆靠在墙根，白纸起皱鼓包、接缝开裂翘边、露出竹篾骨架，脸上是一整张空白的素白纸面、完全没有五官，脸都朝着画面外。⑥画面中前景地面：一具干燥的人体白骨遗骸半趴在地上，头骨微微抬起朝向画面外，左手的骨指紧紧攥着一颗很小的暗红色石球（像一颗旧珠子，表面有陈旧的暗色斑痕）。⑦墙面斑驳剥落、墙脚蛛网与霉斑；地面上散落少量黄纸钱与纸灰。【红线】纸扎人偶的脸必须完全空白、绝对不画眼睛和五官；铜镜镜面绝对不映出任何倒影、人脸或身影；所有书本、纸条、白纸、锁面必须完全空白、不要写字；画面中绝对没有活人；画面中没有惊悚肢体、没有内脏、没有伤口。【负面】无明亮灯光，无大面积亮区，无日光，无补光泛光，无暖色灯，无高光点，无镜面反光，无景深虚化，无体积光，无光晕，无照片级写实质感，无3D渲染感，无游戏引擎渲染感，无孤立悬空木框，无地面坑洞，无下边缘竖立门框，无活人，无第二个门洞，无纸人面部五官，无纸人眼睛，无纸人嘴，无塑料模特，无光滑塑料假人，无人体模型，无橱窗模特，无日式人偶，无BJD娃娃，无镜中倒影，无镜中人脸，无惊悚肢体，无内脏，无伤口，无文字，无数字，无水印，无logo。",
+  "status": "succeeded",
+  "warnings": []
+}
