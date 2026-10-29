@@ -1,0 +1,50 @@
+#!/bin/sh
+# 《纸灵》分支隔离检查
+# 每条成员分支只能提交自己目录下的文件；main 不受限制。
+# 安装：git config core.hooksPath .githooks
+# 卸载：git config --unset core.hooksPath
+
+branch=$(git rev-parse --abbrev-ref HEAD)
+
+# 合并、变基过程中放行
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0
+[ -d "$(git rev-parse --git-dir)/rebase-merge" ] && exit 0
+[ -d "$(git rev-parse --git-dir)/rebase-apply" ] && exit 0
+
+case "$branch" in
+  赵知轩) allowed="A_核心代码/" ;;
+  郑瑞航) allowed="B_关卡内容/" ;;
+  吴宇桐) allowed="C_美术资产/" ;;
+  刘一鸣) allowed="D_文档与交付/ outputs/纸灵_" ;;
+  *) exit 0 ;;
+esac
+
+bad=""
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  ok=0
+  for p in $allowed; do
+    case "$f" in
+      "$p"*) ok=1; break ;;
+    esac
+  done
+  if [ "$ok" -eq 0 ]; then
+    bad="${bad}
+  $f"
+  fi
+done <<EOF
+$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMRDT)
+EOF
+
+if [ -n "$bad" ]; then
+  echo ""
+  echo "✗ 提交被拒绝：以下文件不属于「$branch」分支的工作范围"
+  echo "$bad"
+  echo ""
+  echo "  本分支只能提交：$allowed"
+  echo "  如果加错了，执行：git restore --staged <文件>"
+  echo ""
+  exit 1
+fi
+
+exit 0
