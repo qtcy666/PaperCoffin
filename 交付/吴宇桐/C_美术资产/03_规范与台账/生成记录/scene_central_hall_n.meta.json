@@ -1,0 +1,76 @@
+{
+ "prompt": "（非生成图）本图为「第一版中堂」原画复活：源文件 2026-10-21 第一版合集 images/09-中堂.png（1536×1024），画面内容＝暗红中堂／六支红烛／单孔三足空香炉／毛笔与细香／地面手抹五方血符／左右太师椅／两盏红帘。仅做尺寸适配与水印修复，不改构图、不改陈设。",
+ "providerId": "dth",
+ "providerName": "DeepFoundry",
+ "modelId": "Deepexi-Image-1.0",
+ "adapter": "legacy-archive-restore",
+ "outputPath": "outputs/imagegen/scene_central_hall_n.png",
+ "status": "succeeded",
+ "revision": "v3.1-darkened",
+ "note": "2026-10-22 用户指令：把第一版中堂弄回来，只加通道；判定我重画的新版「不好看且太亮」。同时确认剧情（设定与剧情 §九）中堂内没有纸扎人偶，上一版祭坛上悬挂的纸人是剧本外内容，已随旧版一并废弃。本图＝第一版原画，仅做 16:9 适配、水印修复、左右两扇木门压暗成封死隔板。 2026-10-22 用户指令「把天井和中堂的几张图亮度都调的更暗一些，只调暗不改动其他」：整体 gamma 1.10 压暗（mean 27.5→23.4），未改动构图、色相、门位与洞数。",
+ "steps": [
+  {
+   "step": 1,
+   "name": "extract-legacy",
+   "source": "纸灵-场景终稿-合集.zip（2026-10-21 12:08 第一版合集）→ images/09-中堂.png",
+   "savedAs": "outputs/imagegen/_work/scene_central_hall_n_v1-source.png",
+   "size": "1536x1024"
+  },
+  {
+   "step": 2,
+   "name": "watermark-removal",
+   "note": "旧水印「DeepWorks AI」实测 bbox x[1261,1499] y[953,990]；用 600 次 4 邻域扩散填充 mask 区，再从左侧干净地砖取高频纹理叠加，边缘 10/12px 羽化混合。残留 0"
+  },
+  {
+   "step": 3,
+   "name": "fit-1920x1080",
+   "note": "上下各裁 80px（1024→864）后 LANCZOS 放大至 1920×1080；构图主体、血符与横梁均完整保留"
+  },
+  {
+   "step": 4,
+   "name": "seal-side-doors",
+   "note": "左右两扇木门压成「封死的暗板隔断」：亮度×1.16+6（避免压成纯黑洞被误读为通道）、高光压缩 γ=1.06、去饱和 35%、0.9px 模糊、双开门中缝垂直填补（x=133 / x=1741）、8 个铜环模糊去反光、34px 羽化。实测门区 mean 10.2→14.9（左）/11.5→16.2（右），仍暗于红墙（37），但可辨木纹"
+  },
+  {
+   "step": 5,
+   "name": "postprocess",
+   "script": ".opencode/skills/paper-coffin-art/scripts/postprocess_scene.py --inplace",
+   "result": "已是 1920×1080，水印残留 0.000"
+  },
+  {
+   "step": 6,
+   "name": "hotspots",
+   "script": ".opencode/skills/paper-coffin-art/scripts/make_hotspots.py scene_central_hall_n",
+   "result": "0 个门框 + 底边来路热区（D06 在身后）"
+  },
+  {
+   "step": 7,
+   "name": "darken-global",
+   "tool": "PIL LUT  out=round(255*(i/255)^1.10)",
+   "result": "mean 27.5→23.4，p50 23.0→19.0，洞内仍为全图唯一纯黑（min=0）"
+  }
+ ],
+ "tone": {
+  "mean": 23.4,
+  "p50": 19.0,
+  "baselineV1": "mean 25.7 / p50 21.7",
+  "previousRejectedVersion": "mean 52.8 / p50 45.3（用户判定太亮）",
+  "meanBeforeDarken": 27.5,
+  "p50BeforeDarken": 23.0,
+  "darkenRule": "整体 gamma 1.10（LUT，全通道同曲线，只压亮，不改色相/构图）"
+ },
+ "doorMapping": {
+  "front": "无门（仪式祭坛主轴，正面为红墙）",
+  "left": "封死的木隔断（原第一版木门，已压暗去高光，不可通行）",
+  "right": "封死的木隔断（同上）",
+  "behind": "D06→中央走廊（南墙，实体门扇＋铁链＋挂锁），见 scene_central_hall_s",
+  "note": "detect_holes: 洞数=0；scene_boxes.py boxes=[]，仅底边来路热区"
+ },
+ "supersededBackups": {
+  "rejectedRedrawN": "outputs/_work/superseded/scene_central_hall_n_v3-redraw.png（旧版：mean 52.8、祭坛悬挂纸人，剧本外内容；从 20:02 合集 ZIP 回捞）",
+  "rejectedRedrawS": "outputs/_work/superseded/scene_central_hall_s_v3-redraw.png（旧版：D06 只有纯黑洞无门扇，违反 R1 实体门扇例外）",
+  "beforeDarkenV2_5": "outputs/_work/superseded/v2.6-before-darken/scene_central_hall_n.png（压暗前，mean 27.5 / p50 23.0）"
+ },
+ "finalHashMd5_10": "c3d119a965",
+ "hotspots": "outputs/imagegen/scene_central_hall_n_hotspots.png"
+}

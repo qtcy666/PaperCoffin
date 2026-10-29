@@ -1,0 +1,16 @@
+{
+  "prompt": "在这扇门洞里补上一扇紧闭的旧木门扇：深褐色竖向拼板木板，木纹粗糙，有霉斑、水渍与积灰，门缝紧闭，只在门缝透出极细的一线微光；门扇整体处于阴影中，色调极暗，与周围旧木门框一致；门框内沿用旧木门轴与门栓。保留画面上原有的铁链与旧铜挂锁，位置与形态不变。不改变画面其他任何部分（衣柜、抽屉、梳妆台、铜镜、窗户、纸人、白骨、地面、墙面一律保持原样）。锁面保持空白，门上与锁上不得出现任何文字、编号或标识。不要出现人物，不要婚庆元素。",
+  "providerId": "dth",
+  "providerName": "DeepFoundry",
+  "modelId": "Deepexi-Image-1.0",
+  "adapter": "openai_compatible_images",
+  "endpointHost": "tokenhub.deepexios.cn",
+  "outputPath": "outputs/imagegen/scene_starting_bedroom_n_door.png",
+  "status": "succeeded",
+  "durationMs": 78924,
+  "warnings": [],
+  "inputPaths": [
+    "outputs/imagegen/scene_starting_bedroom_n.png"
+  ],
+  "maskPath": ".deepworks/tmp/edit/mask_open_keepchain.png"
+}

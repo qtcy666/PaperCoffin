@@ -1,0 +1,16 @@
+{
+  "prompt": "在一块极暗的老屋梳妆台台面上（就在那面圆铜镜的右边）加两件小物件，除此之外画面一切保持不变：① 一架旧的黄铜小天平：中央一根细立柱，顶部一根横梁，横梁两端各用细链挂着一个浅浅的小圆秤盘，金属是氧化发暗的旧铜色、蒙着灰尘，绝对不要有任何刻度、数字或文字；② 一只很小的旧木盒：方形、盖着盖子、深褐色木纹、边角磨损积灰，表面完全空白、没有任何花纹文字或锁扣。两件物件都很小、并排放在台面靠前沿的位置，底座紧贴台面，投影很短很淡。台面木纹、镜台木框、圆铜镜（镜面依然灰暗、什么都不映照）、后面斑驳的墙面、地面、前景的白骨与黄纸钱，全部与原图完全一致、不许改动。画面依旧极暗，只有窗外极淡的冷月光，没有任何补光、没有亮部。2D手绘厚涂油画笔触，做旧宣纸纹理与颗粒噪点，材质统一哑光，暗部有层次。",
+  "providerId": "dth",
+  "providerName": "DeepFoundry",
+  "modelId": "Deepexi-Image-1.0",
+  "adapter": "openai_compatible_images",
+  "endpointHost": "tokenhub.deepexios.cn",
+  "outputPath": "outputs/imagegen/res_table_items.png",
+  "status": "succeeded",
+  "durationMs": 23805,
+  "warnings": [],
+  "inputPaths": [
+    "outputs/imagegen/scene_starting_bedroom_n.png"
+  ],
+  "maskPath": ".deepworks/tmp/edit/mask_table_items.png"
+}
