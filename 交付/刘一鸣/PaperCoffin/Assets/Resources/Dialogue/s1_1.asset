@@ -22,7 +22,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 0ecd49c7b4a8540fc8f7972d6ed8233c, type: 3}
+    voiceClip: {fileID: 8300000, guid: 3818b70b2c81f49bdbc5830096c91f07, type: 3}
     eventKey: 
   - speaker: 
     text: "\u5C4B\u5B50\u91CC\u7AD9\u6EE1\u4E86\u7EB8\u4EBA\u3002\u767D\u7684\u8138\uFF0C\u7EA2\u7684\u5507\uFF0C\u9ED1\u6F06\u6F06\u7684\u773C\u6D1E\uFF0C\u9F50\u9F50\u5730\u671D\u7740\u6211\u3002\u5E8A\u811A\u8FD8\u8EBA\u7740\u4E00\u5177\u9AB7\u9AC5\uFF0C\u9AA8\u5934\u4E0A\u7F20\u7740\u6CA1\u70E7\u5E72\u51C0\u7684\u7EA2\u7EB8\u3002\u5B83\u4EEC\u662F\u4EC0\u4E48\uFF1F\u4E3A\u4EC0\u4E48\u2026\u2026\u6211\u4F1A\u548C\u8FD9\u4E9B\u4E1C\u897F\u7761\u5728\u4E00\u8D77\uFF1F"
@@ -31,7 +31,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 5850acacbd0184f7ca6db20276a21435, type: 3}
+    voiceClip: {fileID: 8300000, guid: 8cd732c8593324a148d8cfd175a0bb75, type: 3}
     eventKey: 
   - speaker: "\u6211"
     text: "\u955C\u5B50\u91CC\u7684\u4EBA\uFF0C\u6211\u8BA4\u4E0D\u51FA\u3002\u5979\u597D\u50CF\u5F88\u5BB3\u6015\u2014\u2014\u53EF\u6211\u660E\u660E\u8FD8\u4EC0\u4E48\u90FD\u6CA1\u60F3\u8D77\u6765\u3002"
@@ -40,7 +40,7 @@ MonoBehaviour:
     punctuationPause: 0.25
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 9e9558a3698e641fe8edb4aea419e631, type: 3}
+    voiceClip: {fileID: 8300000, guid: 8d85f046224e245e2bf6566d2e5c6d58, type: 3}
     eventKey: 
   - speaker: 
     text: "\u3010\u79FB\u52A8\u3011\u4F7F\u7528\u65B9\u5411\u952E / WASD \u79FB\u52A8\uFF0C\u9F20\u6807\u6216\u53F3\u6447\u6746\u8F6C\u52A8\u89C6\u89D2\u3002\u52A8\u4F5C\u8981\u8F7B\u3002\u5B89\u9759\u7684\u5730\u65B9\uFF0C\u5F80\u5F80\u85CF\u7740\u4E0D\u8BE5\u60CA\u52A8\u7684\u4E1C\u897F\u3002"
@@ -49,5 +49,5 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 8ef6dba2a0e594dc5b1a5a5efec28969, type: 3}
+    voiceClip: {fileID: 8300000, guid: 2fa3ac2dd91a14770a92bf6277dfb74a, type: 3}
     eventKey: 

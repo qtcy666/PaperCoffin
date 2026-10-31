@@ -22,7 +22,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 243a4a77ad770442ab5036f3dada3dd1, type: 3}
+    voiceClip: {fileID: 8300000, guid: 8cdc4ec613bba43789bbb685cbf39503, type: 3}
     eventKey: 
   - speaker: "\u6211"
     text: "\uFF08\u65C1\u767D\uFF09\u7EB8\u7075\u5728\u649E\u95E8\u3002\u4E00\u4E0B\uFF0C\u4E24\u4E0B\u2014\u2014\u95E8\u677F\u4E0A\u7684\u88C2\u75D5\u5728\u6269\u5927\u3002\u4EEA\u5F0F\u8FD8\u6CA1\u6709\u8FDB\u884C\u5B8C\u3002"
@@ -31,7 +31,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 5e17cc107553e485c83769fa43feb58f, type: 3}
+    voiceClip: {fileID: 8300000, guid: a909294afa24b41df99b52905cc69e6a, type: 3}
     eventKey: 
   - speaker: "\u6211"
     text: "\u300C\u8F70\u2014\u2014\u300D\u95E8\u788E\u4E86\u3002\u7EB8\u7075\u95EF\u8FDB\u6765\uFF0C\u7EA2\u7EB8\u7FFB\u6D8C\u5982\u6D6A\uFF0C\u623F\u95F4\u6447\u6447\u6B32\u5760\u3002"
@@ -40,7 +40,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: e2d9e9027f9e94bbcb075550529c4a35, type: 3}
+    voiceClip: {fileID: 8300000, guid: 65cfddbd3f7664308b1b01455b8db8ee, type: 3}
     eventKey: 
   - speaker: "\u6211"
     text: "\uFF08\u65C1\u767D\uFF09\u7EB8\u7075\u6293\u4F4F\u4E3B\u89D2\u7684\u8116\u5B50\uFF0C\u628A\u5979\u6574\u4E2A\u4EBA\u63D0\u8D77\u6765\u3002\u7EA2\u7EB8\u7F20\u4E0A\u5979\u7684\u624B\u8155\uFF0C\u52D2\u51FA\u7EC6\u7EC6\u7684\u8840\u75D5\u3002\uFF08\u5BF9\u767D\xB7\u65B0\u589E\uFF09\u7EB8\u7075\u5589\u5499\u91CC\u6EDA\u51FA\u534A\u622A\u4EBA\u58F0\uFF0C\u542B\u7CCA\u5F97\u50CF\u9694\u7740\u4E00\u5C42\u7EB8\u2014\u2014\u300C\u2026\u2026\u8FD8\u2026\u2026\u6211\u2026\u2026\u300D\u300C\u2026\u2026\u70B9\u775B\u2026\u2026\u300D"
@@ -49,7 +49,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 0537b04a2dc904bcca7770f8f04d23b9, type: 3}
+    voiceClip: {fileID: 8300000, guid: eed0086b28ecc45908338149c1cceca1, type: 3}
     eventKey: 
   - speaker: "\u6211"
     text: "\uFF08\u65C1\u767D\uFF09\u5343\u94A7\u4E00\u53D1\u4E4B\u9645\uFF0C\u4E3B\u89D2\u628A\u624B\u4E2D\u7684\u8721\u70DB\u63B7\u5411\u7EB8\u7075\u3002\u706B\u5149\u5728\u5B83\u8EAB\u4E0A\u70B8\u5F00\uFF0C\u5B83\u60E8\u53EB\u7740\u5728\u623F\u95F4\u91CC\u4E1C\u7A9C\u897F\u7A9C\u3002\u540C\u4E00\u523B\uFF0C\u4EEA\u5F0F\u5B8C\u6210\u4E86\u2014\u2014\u4E00\u9053\u91D1\u8272\u7684\u9501\u4ECE\u8840\u8272\u7B26\u53F7\u4E2D\u817E\u8D77\uFF0C\u7262\u7262\u9501\u4F4F\u4E86\u7EB8\u7075\u3002"
@@ -58,7 +58,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 225c7b92ce4514e28b6deda150d5f20f, type: 3}
+    voiceClip: {fileID: 8300000, guid: 36a66a81a6051411bb4edd9706552309, type: 3}
     eventKey: 
   - speaker: "\u6211"
     text: "\uFF08\u65C1\u767D\uFF09\u4E3B\u89D2\u6361\u8D77\u6BDB\u7B14\uFF0C\u4E00\u6B65\u6B65\u8D70\u5230\u7EB8\u7075\u9762\u524D\u3002\u6B63\u8981\u4E0B\u7B14\u2014\u2014\u7EB8\u7075\u4E00\u534A\u7684\u8138\uFF0C\u6D41\u4E0B\u4E86\u4E00\u884C\u8840\u8272\u7684\u773C\u6CEA\u3002\u6CEA\u4ECE\u7EB8\u4EBA\u7684\u773C\u7736\u91CC\u6E17\u51FA\u6765\uFF0C\u987A\u7740\u7F1D\u7EBF\uFF0C\u4E00\u6EF4\u4E00\u6EF4\uFF0C\u843D\u5728\u5979\u811A\u8FB9\u3002"
@@ -67,7 +67,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: d40d6b42767a24494b083112965316e7, type: 3}
+    voiceClip: {fileID: 8300000, guid: d0cc3b2326c6640debf2ae28cf9d707f, type: 3}
     eventKey: 
   - speaker: 
     text: "\u9009\u62E9\uFF1A\u753B\u5706\u775B \u2014\u2014 \u8BA9\u5B83\u5F97\u507F\u6240\u613F\u9009\u62E9\uFF1A\u753B\u95ED\u775B
@@ -77,5 +77,5 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 7a107b3c1b32b45b9931ede718647589, type: 3}
+    voiceClip: {fileID: 8300000, guid: 007408923d58e4b3aaaee5daac274d4d, type: 3}
     eventKey: 

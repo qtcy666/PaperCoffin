@@ -22,7 +22,7 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: 7532f39e76e8d4249ba36e7aee095fee, type: 3}
+    voiceClip: {fileID: 8300000, guid: 9fb74ef008ead4027838cc3a9e257356, type: 3}
     eventKey: 
   - speaker: "\u6211"
     text: "\u706B\u7089\u2026\u2026\u7089\u5B50\u5728\u54EA\u513F\uFF1F\u8FD9\u53E3\u9505\u53C8\u662F\u62FF\u6765\u716E\u4EC0\u4E48\u7684\u2014\u2014\u6211\u4E0D\u592A\u60F3\u77E5\u9053\u7B54\u6848\u3002"
@@ -31,5 +31,5 @@ MonoBehaviour:
     punctuationPause: 0.25
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: bf9ede6461c724d1389ea5deda7785a0, type: 3}
+    voiceClip: {fileID: 8300000, guid: d3f8c9dcd28dc476b9552f25bed18121, type: 3}
     eventKey: 

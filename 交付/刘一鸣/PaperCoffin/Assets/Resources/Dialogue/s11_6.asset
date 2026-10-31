@@ -22,5 +22,5 @@ MonoBehaviour:
     punctuationPause: 0.3
     shake: 0
     autoHold: 0
-    voiceClip: {fileID: 8300000, guid: be2b9055a9eef4dd6961178f662745ae, type: 3}
+    voiceClip: {fileID: 8300000, guid: aed08c4afe65846f9997d52fa3766a39, type: 3}
     eventKey: 
