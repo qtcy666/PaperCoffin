@@ -166,7 +166,15 @@ namespace PaperCoffin.MVP
 
         bool ClickAt(Vector2 canvasPos)
         {
-            var sp = new Vector2((canvasPos.x + 960f) / 1920f * Screen.width,
+            // 坐标换算必须走 Canvas 真实变换：线性假设 (Screen/1920) 在非 16:9 屏幕下
+            // 与 CanvasScaler(match=0.5) 的实际缩放不一致，点击点会偏移到相邻热点（木盒/天平仅差10px）。
+            var hcGo = GameObject.Find("Hotspots");
+            var hotCv = hcGo != null ? hcGo.GetComponent<Canvas>() : null;
+            Vector2 sp;
+            if (hotCv != null)
+                sp = RectTransformUtility.WorldToScreenPoint(null, hotCv.transform.TransformPoint(canvasPos));
+            else
+                sp = new Vector2((canvasPos.x + 960f) / 1920f * Screen.width,
                                  (canvasPos.y + 540f) / 1080f * Screen.height);
             var ped = new PointerEventData(EventSystem.current) { position = sp };
             var res = new List<RaycastResult>();

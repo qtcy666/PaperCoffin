@@ -19,6 +19,9 @@ namespace PaperCoffin.MVP
         Canvas bgCanvas, hotCanvas, hudCanvas;
         Image bgImage;
         List<Button> hotButtons = new List<Button>();
+        Canvas propCanvas;
+        List<Image> propImages = new List<Image>();
+        PropConfig propConfig; bool propConfigLoaded;
         HeartMeterUI meter;
         InventoryUI inv;
         Text viewHint;
@@ -108,6 +111,10 @@ namespace PaperCoffin.MVP
             bgCanvas = UIFactory.CreateCanvas("BG", 0, transform);
             bgImage = UIFactory.CreateImage(bgCanvas.transform, "bg", Vector2.zero, new Vector2(1920, 1080));
 
+            // 道具叠图层：常驻画布（层序夹在背景与热点之间），RefreshRoom 只清子物体。
+            // 注意：与热点画布同理，严禁 Destroy 整画布后同帧重建（GraphicRegistry 射线失灵）。
+            propCanvas = UIFactory.CreateCanvas("Props", 5, transform);
+
             hotCanvas = UIFactory.CreateCanvas("Hotspots", 10, transform);
             VignetteFX.Create(UIFactory.CreateCanvas("Vignette", 15, transform).transform); // 反应式暗角（FR-03）
 
@@ -159,6 +166,7 @@ namespace PaperCoffin.MVP
             bgImage.sprite = tex != null ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f)) : null;
             bgImage.color = tex != null ? Color.white : new Color(0.05f, 0.04f, 0.03f, 1f);
             Debug.Log($"[BG] {state.currentRoom}/{state.facing}: {bgName} {(tex != null ? "OK" : "MISS!!")}");
+            RefreshProps(def, bgName);
             // 热点：只重建按钮；画布常驻。
             // 注意：整画布 Destroy+同帧重建会让 GraphicRegistry 射线注册错乱（按钮存在却点不中），严禁回退。
             foreach (var b in hotButtons) if (b != null) Destroy(b.gameObject);
@@ -200,6 +208,79 @@ namespace PaperCoffin.MVP
                 state.SetFlag("mh_intro");
                 Story.Play(this, "s2_1");
             }
+        }
+
+        // ========== 道具叠图层（配置驱动：StreamingAssets/Props/props.json）==========
+        // 配置由美术侧锚点表（道具锚点表-v1.md）导出，格式：
+        // {"props":[{"room":"skywell","view":"n","item_id":"incense","bbox":[x,y,w,h],"mode":"overlay","hide_when":"item:Incense"}]}
+        // bbox 为 1920×1080 像素、左上原点；mode: overlay=直接叠加 / replace=压暗0.20替换原画。
+        // hide_when 可选："item:<ItemId>"（持有该物品后隐藏）或 "flag:<flagKey>"（标记置位后隐藏）。
+        // image 可选：覆盖默认贴图名（默认 item_<item_id>），用于状态变体如 item_scale_2。
+        [System.Serializable] class PropEntry
+        {
+            public string room; public string view = "any"; public string item_id;
+            public string image; public float[] bbox; public string mode = "overlay"; public string hide_when;
+        }
+        [System.Serializable] class PropConfig { public List<PropEntry> props = new List<PropEntry>(); }
+
+        void LoadPropConfig()
+        {
+            propConfigLoaded = true;
+            var path = System.IO.Path.Combine(Application.streamingAssetsPath, "Props", "props.json");
+            if (!System.IO.File.Exists(path)) { Debug.Log("[PROP] 无 props.json —— 道具叠图未配置（跳过）"); return; }
+            try { propConfig = JsonUtility.FromJson<PropConfig>(System.IO.File.ReadAllText(path)); }
+            catch (System.Exception e) { Debug.LogWarning($"[PROP] props.json 解析失败: {e.Message}"); }
+            if (propConfig?.props != null) Debug.Log($"[PROP] 载入 {propConfig.props.Count} 条道具叠图配置");
+        }
+
+        void RefreshProps(RoomDef def, string bgName)
+        {
+            if (!propConfigLoaded) LoadPropConfig();
+            foreach (var img in propImages) if (img != null) Destroy(img.gameObject);
+            propImages.Clear();
+            if (propConfig?.props == null || propConfig.props.Count == 0) return;
+            string viewChar = state.facing == Direction.South ? "s" : "n";
+            foreach (var p in propConfig.props)
+            {
+                if (p == null || string.IsNullOrEmpty(p.room) || ParseRoomId(p.room) != state.currentRoom) continue;
+                if (p.view != "any" && p.view != viewChar) continue;
+                if (!string.IsNullOrEmpty(p.hide_when) && HideWhenMet(p.hide_when)) continue;
+                if (p.bbox == null || p.bbox.Length < 4) { Debug.LogWarning($"[PROP] {p.item_id} bbox 缺失"); continue; }
+                string texName = !string.IsNullOrEmpty(p.image) ? p.image : $"item_{p.item_id}";
+                var tex = Resources.Load<Texture2D>($"Art/Items/{texName}");
+                if (tex == null) { Debug.Log($"[PROP] MISS Art/Items/{texName}"); continue; }
+                var img = UIFactory.CreateImage(propCanvas.transform, $"prop_{p.item_id}", Vector2.zero,
+                    new Vector2(p.bbox[2], p.bbox[3]));
+                var rt = (RectTransform)img.transform;
+                // bbox 左上原点 → 画布中心原点：cx=(x+w/2)-960，cy=540-(y+h/2)
+                rt.anchoredPosition = new Vector2(p.bbox[0] + p.bbox[2] / 2f - 960f, 540f - (p.bbox[1] + p.bbox[3] / 2f));
+                img.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                // replace=按美术约定压暗至 0.20 融入原画；overlay=原样叠加
+                img.color = p.mode == "replace" ? new Color(0.2f, 0.2f, 0.2f, 1f) : Color.white;
+                img.raycastTarget = false; // 叠图绝不挡热点点击
+                propImages.Add(img);
+            }
+        }
+
+        bool HideWhenMet(string cond)
+        {
+            var i = cond.IndexOf(':');
+            if (i <= 0) return false;
+            var kind = cond.Substring(0, i); var arg = cond.Substring(i + 1);
+            if (kind == "item") return System.Enum.TryParse(arg, out ItemId it) && state.Has(it);
+            if (kind == "flag") return state.HasFlag(arg);
+            return false;
+        }
+
+        RoomId ParseRoomId(string s)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var part in s.Split('_'))
+            {
+                if (part.Length == 0) continue;
+                sb.Append(char.ToUpper(part[0])).Append(part.Substring(1).ToLower());
+            }
+            return System.Enum.TryParse(sb.ToString(), out RoomId r) ? r : (RoomId)(-1);
         }
 
         public void ToggleView()
