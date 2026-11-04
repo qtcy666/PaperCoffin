@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eab47da552799d1408248ed386d7a1d8, type: 3}
+  m_Name: Door_D04
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.DoorDefinition
+  doorId: D04
+  roomA: {fileID: 11400000, guid: cb791cc681d076748ac280856d8b4412, type: 2}
+  roomB: {fileID: 11400000, guid: ca2eb759bdc006c448a88ca0c4a85f25, type: 2}
+  anchorA: {x: 0.25, y: 1}
+  anchorB: {x: 0.4, y: 0}
+  lockKind: 0
+  requiredItemId: 
+  initialOpen: 0
+  sealedForPlayer: 0
+  confirmOpen: 0
+  dropsWarmthBaseline: 0
+  propPrefab: {fileID: 7680698720765854283, guid: dd941c998d42a5b4aae43ae5f3b8555c, type: 3}

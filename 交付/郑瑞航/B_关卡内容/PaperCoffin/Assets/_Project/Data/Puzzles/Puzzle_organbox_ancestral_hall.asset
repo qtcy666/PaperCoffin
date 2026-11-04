@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0f9ba2f166c5e94a81491760c6277d6, type: 3}
+  m_Name: Puzzle_organbox_ancestral_hall
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.PuzzleDefinition
+  puzzleId: organbox_ancestral_hall
+  solution: 02000000010000000300000000000000i
+  initialLayout: 01000000000000000200000003000000i
+  rewardItemId: key_hall
+  hostRoomId: ancestral_hall
+  hintReadableIds:
+  - book_complete
+  boxPrefab: {fileID: 4312825228898223146, guid: e56092d3270d0ae4cabc1860d7ffab7c, type: 3}

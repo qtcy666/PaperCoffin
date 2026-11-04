@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5ec7a3da027b0e4e8cd4c3f040a0be3, type: 3}
+  m_Name: MansionLayout
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.MansionLayout
+  rooms:
+  - {fileID: 11400000, guid: ecbad845da6a70049b041df67c838849, type: 2}
+  - {fileID: 11400000, guid: 8a8e329a82069bd4c849ca3eb877cd13, type: 2}
+  - {fileID: 11400000, guid: 8abc5d9385b177548869b2bfa858f1d4, type: 2}
+  - {fileID: 11400000, guid: b7e4e79c3a13b8a469a6a1ceed8427d1, type: 2}
+  - {fileID: 11400000, guid: ca2eb759bdc006c448a88ca0c4a85f25, type: 2}
+  - {fileID: 11400000, guid: 79fc8003ca7630746afdced343a8bef2, type: 2}
+  - {fileID: 11400000, guid: cb791cc681d076748ac280856d8b4412, type: 2}
+  - {fileID: 11400000, guid: 753ca05af7c90894799cb058ec859dc5, type: 2}
+  - {fileID: 11400000, guid: b3a59f3bdd9eca04fb55c8cb6ab7a9f2, type: 2}
+  - {fileID: 11400000, guid: e162e231a61a82f468ebbf378fde284b, type: 2}
+  - {fileID: 11400000, guid: 120d0db8e4bc6874fbea5e573aa37ca5, type: 2}
+  - {fileID: 11400000, guid: 361e3514fef3fa449a936ee797293fee, type: 2}
+  - {fileID: 11400000, guid: 2ce2b302ad9976049a9b1679985f8f46, type: 2}
+  - {fileID: 11400000, guid: 1d3d4f4715cd06b46b9e161dcae1a77c, type: 2}
+  - {fileID: 11400000, guid: b59f35d436659a743b06d358accc9f40, type: 2}
+  doors:
+  - {fileID: 11400000, guid: 8a03e0cee5a83e14caf7127572caf139, type: 2}
+  - {fileID: 11400000, guid: c2aad01be487d5640902d7e20f3a1a88, type: 2}
+  - {fileID: 11400000, guid: a1fc41b346ca16446a43037b86e8add9, type: 2}
+  - {fileID: 11400000, guid: e195978f144ee794cbdfb6af79e95eb4, type: 2}
+  - {fileID: 11400000, guid: 4952906c1676e3f40a33a66f592e4eee, type: 2}
+  - {fileID: 11400000, guid: bcecc7e5bc0e9e44f9fa153e11d2dd4c, type: 2}
+  - {fileID: 11400000, guid: 278d67ea2fbe49649b7eee40da7fc5c6, type: 2}
+  - {fileID: 11400000, guid: dfa319d5a71750f4c8b8a57cc2081c99, type: 2}
+  - {fileID: 11400000, guid: 546fdec83ccc7644aa80d45c9ab90086, type: 2}
+  - {fileID: 11400000, guid: 6313179bcc514084d8022ba1bc03bdc6, type: 2}
+  - {fileID: 11400000, guid: a63fd8714fcf55c4bb0b06ea85d6b6fa, type: 2}
+  - {fileID: 11400000, guid: 7be21258f2819d74cad7e7a021f622c4, type: 2}
+  - {fileID: 11400000, guid: 3ce8910f16f49fb4c805ccec6b7befef, type: 2}
+  - {fileID: 11400000, guid: 3c8f6705978a146448cb74c60aeb1e2e, type: 2}
+  - {fileID: 11400000, guid: 8cbd6b5e5c5c0454dacab2cec6b7857e, type: 2}
+  - {fileID: 11400000, guid: ab1a283296b43404fbd89119ef931d0c, type: 2}
+  - {fileID: 11400000, guid: 79baf255538a51540a08560ddd4ad4b8, type: 2}
+  items:
+  - {fileID: 11400000, guid: 69eb62500aa9cd94e9947bcbaf8b1cb1, type: 2}
+  - {fileID: 11400000, guid: 5d2b65fb40ee17249899ac3ffd764f44, type: 2}
+  - {fileID: 11400000, guid: c8fe8635ed5befe4ca29de1b0861e5c7, type: 2}
+  - {fileID: 11400000, guid: 4b9c320148feeef448dca531bb3fe992, type: 2}
+  - {fileID: 11400000, guid: d94e9eb0f4e5e7342b36fae74f79d56f, type: 2}
+  - {fileID: 11400000, guid: a94190163d22ef642b793080162c92cf, type: 2}
+  - {fileID: 11400000, guid: 3ce72fcd6f844e244b660d45bd3d6d39, type: 2}
+  - {fileID: 11400000, guid: 2c55a1638017f6d43aa6146ef57d9940, type: 2}
+  - {fileID: 11400000, guid: e47decfddfbe51e4aa15fded719dfcc3, type: 2}
+  - {fileID: 11400000, guid: 923467ad3db8b7c47839a24e8a4ec61d, type: 2}
+  - {fileID: 11400000, guid: 56a8fa7296b204d45a44e8c74c39ebfa, type: 2}
+  - {fileID: 11400000, guid: 24540956beabfec4da05ebc9b7832626, type: 2}
+  - {fileID: 11400000, guid: f381ecab6fe4c80499f819d82bcb77cd, type: 2}
+  - {fileID: 11400000, guid: 69225743f8f51ae45ae0bcd08db93e86, type: 2}
+  puzzles:
+  - {fileID: 11400000, guid: ec9ddf9bbd388ad43b8c70bb307e6ea8, type: 2}
+  readables:
+  - {fileID: 11400000, guid: e0a1674e2a780ea4a93e8cf671e86fb5, type: 2}
+  - {fileID: 11400000, guid: d11f360818c78374094ea1fac73a9f39, type: 2}
+  - {fileID: 11400000, guid: 43840510bc82c5042835c987401828ba, type: 2}
+  - {fileID: 11400000, guid: 4ae9b386b739c954d9f9f257f06f9124, type: 2}
+  - {fileID: 11400000, guid: b636cfd3c08298d4a9a6d4d9449fe55f, type: 2}
+  - {fileID: 11400000, guid: 8bd9133a281947c40b56683e0ec9dd32, type: 2}
+  scaleRecipes:
+  - {fileID: 11400000, guid: 3422590f0450a7a4cb2d82262a949a4f, type: 2}
+  - {fileID: 11400000, guid: e3924997bc213c34fb7f7058d0d46e59, type: 2}
+  startRoomId: starting_bedroom
+  startDoorId: D01
