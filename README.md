@@ -2,6 +2,13 @@
 
 以纸扎文化与守灵习俗为背景的第一人称恐怖解谜游戏（Unity）。
 
+## 融合版 v2.0（2026-11-04）
+
+- 下载：[GitHub Releases · v2.0-fusion](https://github.com/qtcy666/PaperCoffin/releases/tag/v2.0-fusion)
+- 平台：macOS（`.app` / `.zip`）、Windows（`.exe` 目录 / `.zip`）
+- 内容：9 房间主线、12 格图标物品栏、四类瞳眼机关、脑机自动重连、双结局
+- 说明：[融合说明](outputs/纸灵_融合版_v2_说明.md) · [操作说明](outputs/纸灵_融合版_v2_操作说明.md) · [通关攻略](outputs/纸灵_通关攻略.md)
+
 ## 目录导航
 
 | 目录 | 内容 |

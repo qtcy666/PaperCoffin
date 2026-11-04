@@ -47,6 +47,25 @@ namespace PaperCoffin.MVP
             ItemId.CentralHallKey => "开中堂 D06 的钥匙。",
             _ => "?"
         };
+
+        /// <summary>物品栏图标 key（Resources/Art/UI/ui_icon_*）。</summary>
+        public static string IconKey(ItemId id) => id switch
+        {
+            ItemId.BedroomKey => "key_bedroom",
+            ItemId.Incense => "incense_unlit",
+            ItemId.SpiritEye => "eye_dry",
+            ItemId.BrokenKey => "key_broken",
+            ItemId.FullKey => "key_complete",
+            ItemId.BrokenBook => "book_broken",
+            ItemId.FullBook => "book_complete",
+            ItemId.Candle => "candle_lit",
+            ItemId.Skull => "skull",
+            ItemId.RedPaper => "paper_red",
+            ItemId.BoneAsh => "bone_dust",
+            ItemId.Brush => "brush",
+            ItemId.CentralHallKey => "key_hall",
+            _ => null
+        };
     }
 
     // ========== 房间定义 ==========

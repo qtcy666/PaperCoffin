@@ -106,7 +106,7 @@ namespace PaperCoffin.MVP
             AddOutline(modeDesc.gameObject, new Color(0, 0, 0, 0.75f), new Vector2(1.5f, -1.5f));
 
             var tip = UIFactory.CreateText(canvas.transform, "Tip",
-                "操作：A/D 转头 · 点击热点交互 · 点击字幕推进对白",
+                "操作：A/D 转头 · 点击金色圆环交互 · 悬停查看名称 · 点击字幕推进对白",
                 20, TextAnchor.MiddleCenter, new Vector2(0, -462), new Vector2(1400, 36));
             tip.color = new Color(0.62f, 0.60f, 0.55f, 1f);
             AddOutline(tip.gameObject, new Color(0, 0, 0, 0.6f), new Vector2(1.2f, -1.2f));

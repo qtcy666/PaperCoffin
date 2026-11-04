@@ -144,10 +144,39 @@ namespace PaperCoffin.MVP
     {
         static Canvas canvas;
         static MVPGame game;
-        static int[] slots = { 0, 1, 2, 3 };   // 0=右上,1=右下,2=左上,3=左下
+        static int[] slots = { 0, 1, 2, 3 };   // 槽位：0=右上,1=右下,2=左上,3=左下；值=瞳眼种类
         static int selected = -1;
-        // 解法（完整书末页）：左上→右上→右下→左下（示意）
+        // 0=竖瞳 1=圆瞳 2=闭瞳 3=无瞳；解法与书末页一致：右上闭、右下竖、左上圆、左下无
         static readonly int[] solution = { 2, 0, 1, 3 };
+        static Image[] eyeImages = new Image[4];
+        static Text[] eyeLabels = new Text[4];
+        static readonly string[] eyeSpriteNames = { "ui_puzzle_eye_slit", "ui_puzzle_eye_round", "ui_puzzle_eye_shut", "ui_puzzle_eye_blank" };
+        static readonly string[] eyeKindNames = { "竖瞳", "圆瞳", "闭瞳", "无瞳" };
+        static readonly Dictionary<string, Sprite> eyeSprites = new Dictionary<string, Sprite>();
+
+        static Sprite EyeSprite(int kind)
+        {
+            var key = eyeSpriteNames[kind];
+            if (eyeSprites.TryGetValue(key, out var s)) return s;
+            s = Resources.Load<Sprite>("Art/UI/" + key);
+            eyeSprites[key] = s;
+            return s;
+        }
+
+        static void RefreshEyes()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                int kind = Mathf.Clamp(slots[i], 0, 3);
+                if (eyeImages[i] != null)
+                {
+                    eyeImages[i].sprite = EyeSprite(kind);
+                    eyeImages[i].enabled = eyeImages[i].sprite != null;
+                    eyeImages[i].color = selected == i ? new Color(1f, 0.82f, 0.45f, 1f) : Color.white;
+                }
+                if (eyeLabels[i] != null) eyeLabels[i].text = eyeKindNames[kind];
+            }
+        }
 
         public static void Open(MVPGame g)
         {
@@ -159,22 +188,29 @@ namespace PaperCoffin.MVP
             var bg = UIFactory.CreateImage(canvas.transform, "bg", Vector2.zero, new Vector2(1920, 1080));
             bg.color = new Color(0.04f, 0.02f, 0.02f, 0.96f);
             UIFactory.CreateText(canvas.transform, "title", "瞳眼机关盒", 52, TextAnchor.MiddleCenter, new Vector2(0, 420), new Vector2(800, 70));
-            UIFactory.CreateText(canvas.transform, "hint", "四个瞳眼可两两交换。按完整的书末页排列。", 28, TextAnchor.MiddleCenter, new Vector2(0, 350), new Vector2(1500, 44));
+            UIFactory.CreateText(canvas.transform, "hint", "点两枚瞳眼交换位置。\n目标：右上闭瞳 · 右下竖瞳 · 左上圆瞳 · 左下无瞳", 26, TextAnchor.MiddleCenter, new Vector2(0, 345), new Vector2(1600, 80));
 
-            // 4 个瞳眼按钮
+            // 4 个瞳眼按钮（正式素材来自郑瑞航分支的机关盒 UI）
             Vector2[] pos = { new Vector2(240, 180), new Vector2(240, -180), new Vector2(-240, 180), new Vector2(-240, -180) };
-            string[] names = { "右上", "右下", "左上", "左下" };
-            Button[] btns = new Button[4];
-            Text[] labels = new Text[4];
             for (int i = 0; i < 4; i++)
             {
                 int idx = i;
-                var b = UIFactory.CreateButton(canvas.transform, $"eye{i}", pos[i], new Vector2(220, 220), new Color(0.2f, 0.1f, 0.06f, 0.95f));
-                var lbl = UIFactory.CreateText(b.transform, "lbl", "瞳", 90, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(200, 200));
-                lbl.color = new Color(0.85f, 0.35f, 0.2f, 1f);
+                var b = UIFactory.CreateButton(canvas.transform, $"eye{i}", pos[i], new Vector2(224, 224), new Color(0.12f, 0.07f, 0.05f, 0.95f));
+                var frame = UIFactory.CreateImage(b.transform, "frame", Vector2.zero, new Vector2(224, 224));
+                frame.sprite = Resources.Load<Sprite>("Art/UI/ui_puzzle_frame");
+                frame.raycastTarget = false;
+                if (frame.sprite == null) frame.enabled = false;
+                var img = UIFactory.CreateImage(b.transform, "eye", new Vector2(0, 16), new Vector2(132, 132));
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+                var lbl = UIFactory.CreateText(b.transform, "name", "", 24, TextAnchor.MiddleCenter, new Vector2(0, -80), new Vector2(210, 30));
+                lbl.color = new Color(0.92f, 0.70f, 0.45f, 1f);
+                lbl.raycastTarget = false;
                 b.onClick.AddListener(() => ClickEye(idx));
-                btns[i] = b; labels[i] = lbl;
+                eyeImages[i] = img;
+                eyeLabels[i] = lbl;
             }
+            RefreshEyes();
 
             var closeBtn = UIFactory.CreateButton(canvas.transform, "close", new Vector2(0, -440), new Vector2(260, 76), new Color(0.12f, 0.10f, 0.08f, 0.9f));
             UIFactory.CreateText(closeBtn.transform, "t", "收起", 30, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(250, 70));
@@ -183,11 +219,12 @@ namespace PaperCoffin.MVP
 
         static void ClickEye(int idx)
         {
-            if (selected < 0) { selected = idx; Toast.Show("已选中：先点另一个瞳眼交换位置。"); return; }
-            if (selected == idx) { selected = -1; Toast.Show("已取消选择。"); return; }
+            if (selected < 0) { selected = idx; RefreshEyes(); Toast.Show("已选中：" + eyeKindNames[slots[idx]] + "，再点另一枚交换。"); return; }
+            if (selected == idx) { selected = -1; RefreshEyes(); Toast.Show("已取消选择。"); return; }
             // 交换
             (slots[selected], slots[idx]) = (slots[idx], slots[selected]);
             selected = -1;
+            RefreshEyes();
             // 检查解法
             bool ok = true;
             for (int i = 0; i < 4; i++) if (slots[i] != solution[i]) ok = false;

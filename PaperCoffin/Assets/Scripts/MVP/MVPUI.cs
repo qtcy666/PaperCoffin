@@ -10,6 +10,35 @@ namespace PaperCoffin.MVP
     {
         public static Font ChineseFont;
         static Font cached;
+        static Sprite ringSprite;
+
+        /// <summary>交互点圆环标记：运行时生成，避免依赖美术资源；白色，靠 Image.color 染色。</summary>
+        public static Sprite GetRingSprite()
+        {
+            if (ringSprite != null) return ringSprite;
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.name = "HotspotRing";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            var px = new Color32[size * size];
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                    float outer = Mathf.Clamp01((30f - d) / 2.5f);
+                    float inner = Mathf.Clamp01((d - 20f) / 2.5f);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Min(outer, inner) * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            ringSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            ringSprite.name = "HotspotRing";
+            return ringSprite;
+        }
 
         public static Font GetFont()
         {
@@ -161,6 +190,18 @@ namespace PaperCoffin.MVP
     {
         GameState state;
         List<Text> slots = new List<Text>();
+        List<Image> icons = new List<Image>();
+        static readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>();
+
+        static Sprite LoadUiSprite(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (spriteCache.TryGetValue(name, out var s)) return s;
+            s = Resources.Load<Sprite>("Art/UI/" + name);
+            spriteCache[name] = s;
+            if (s == null) Debug.LogWarning("[UI] 缺少图标 Resources/Art/UI/" + name);
+            return s;
+        }
 
         public static InventoryUI Create(Transform parent, GameState g)
         {
@@ -175,11 +216,21 @@ namespace PaperCoffin.MVP
             ui.state = g;
             for (int i = 0; i < 12; i++)
             {
-                var slot = UIFactory.CreateButton(go.transform, $"slot{i}", new Vector2(-550 + i * 100, 0), new Vector2(88, 60), new Color(0.10f, 0.08f, 0.06f, 0.85f));
-                var t = UIFactory.CreateText(slot.transform, "txt", "", 22, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(84, 56));
+                var slot = UIFactory.CreateButton(go.transform, $"slot{i}", new Vector2(-550 + i * 100, 0), new Vector2(88, 60), new Color(0.08f, 0.06f, 0.05f, 0.72f));
+                var frame = UIFactory.CreateImage(slot.transform, "frame", Vector2.zero, new Vector2(88, 60));
+                frame.sprite = LoadUiSprite("ui_slot_frame");
+                frame.raycastTarget = false;
+                if (frame.sprite == null) frame.enabled = false;
+                var icon = UIFactory.CreateImage(slot.transform, "icon", new Vector2(0, 9), new Vector2(36, 36));
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                icon.enabled = false;
+                var t = UIFactory.CreateText(slot.transform, "txt", "", 14, TextAnchor.MiddleCenter, new Vector2(0, -20), new Vector2(84, 18));
+                t.raycastTarget = false;
                 int idx = i;
                 slot.onClick.AddListener(() => ui.Describe(idx));
                 ui.slots.Add(t);
+                ui.icons.Add(icon);
             }
             return ui;
         }
@@ -202,8 +253,15 @@ namespace PaperCoffin.MVP
                     var id = list[i];
                     slots[i].text = Items.Name(id).Length <= 4 ? Items.Name(id) : Items.Name(id).Substring(0, 4);
                     slots[i].color = new Color(0.95f, 0.85f, 0.70f, 1f);
+                    var sprite = LoadUiSprite("ui_icon_" + Items.IconKey(id));
+                    icons[i].sprite = sprite;
+                    icons[i].enabled = sprite != null;
                 }
-                else { slots[i].text = ""; }
+                else
+                {
+                    slots[i].text = "";
+                    icons[i].enabled = false;
+                }
             }
         }
     }

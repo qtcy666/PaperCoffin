@@ -194,7 +194,7 @@ namespace PaperCoffin.MVP
             sb.AppendLine("    暗角加深、血色晕染、心跳声起。遭遇纸灵、被袭击都会让压力骤升。");
             sb.AppendLine();
             sb.AppendLine("【操作方式】");
-            sb.AppendLine("  · 纯鼠标模式：鼠标移动转头看四周，点击热点交互。");
+            sb.AppendLine("  · 纯鼠标模式：鼠标移动转头看四周，点击金色圆环交互，悬停显示名称。");
             sb.AppendLine("  · 辅助模式（默认，推荐）：脑机连接后，用注意力/放松控制，鼠标辅助点击。");
             sb.AppendLine("  · A / D 键可转头；Esc 无用（这不是选项，是提醒：别闭眼）。");
             sb.AppendLine();

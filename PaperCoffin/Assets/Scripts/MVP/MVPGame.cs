@@ -125,6 +125,17 @@ namespace PaperCoffin.MVP
             // 面向指示：右下角小字（左下角是心气面板，不占用）
             viewHint = UIFactory.CreateText(hudCanvas.transform, "viewHint", "北", 18, TextAnchor.MiddleCenter, new Vector2(910, -518), new Vector2(60, 30));
             viewHint.color = new Color(0.85f, 0.8f, 0.7f, 0.6f);
+
+            // 交互点说明：常驻左上角，解释金色圆环的含义；名字仍由悬停标签显示。
+            var legend = UIFactory.CreateText(hudCanvas.transform, "legend", "金色圆环 = 可交互 · 悬停查看名称", 18, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(480, 28));
+            var lrt = legend.rectTransform;
+            lrt.anchorMin = new Vector2(0, 1); lrt.anchorMax = new Vector2(0, 1);
+            lrt.pivot = new Vector2(0, 1); lrt.anchoredPosition = new Vector2(24, -24);
+            legend.color = new Color(1f, 0.86f, 0.62f, 0.66f);
+            legend.raycastTarget = false;
+            var legendOutline = legend.gameObject.AddComponent<Outline>();
+            legendOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            legendOutline.effectDistance = new Vector2(1.5f, -1.5f);
         }
 
         // ========== 房间视图 ==========
@@ -184,14 +195,23 @@ namespace PaperCoffin.MVP
                     new Vector2(hp.pos.x * 1920 - 960, hp.pos.y * 1080 - 540), hp.size * new Vector2(1920, 1080),
                     new Color(0, 0, 0, 0.01f));
                 btn.transform.SetAsLastSibling();
-                // 常显名字标签（悬停时更亮）
-                var tip = UIFactory.CreateText(btn.transform, "tip", hp.label, 26, TextAnchor.MiddleCenter, new Vector2(0, -52), new Vector2(360, 32));
+                // 名字标签（悬停显示）；贴底热点的名字放到圆环上方，避免被屏幕边缘裁掉
+                float tipY = hp.pos.y < 0.15f ? 52f : -52f;
+                var tip = UIFactory.CreateText(btn.transform, "tip", hp.label, 26, TextAnchor.MiddleCenter, new Vector2(0, tipY), new Vector2(360, 32));
                 tip.color = new Color(1f, 0.85f, 0.6f, 0.65f);
                 tip.raycastTarget = false;
                 var tipOut = tip.gameObject.AddComponent<Outline>();
                 tipOut.effectColor = new Color(0f, 0f, 0f, 0.85f);
                 tipOut.effectDistance = new Vector2(2, -2);
                 tip.gameObject.SetActive(false); // 悬停才显示名字标签
+                // 常显交互标记：金色圆环 + 黑描边，暗背景上也能看见
+                var glow = UIFactory.CreateImage(btn.transform, "glow", Vector2.zero, new Vector2(46, 46));
+                glow.sprite = UIFactory.GetRingSprite();
+                glow.color = new Color(1f, 0.78f, 0.4f, 0.72f);
+                glow.raycastTarget = false;
+                var glowOut = glow.gameObject.AddComponent<Outline>();
+                glowOut.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                glowOut.effectDistance = new Vector2(1.6f, -1.6f);
                 var key = hp.key;
                 btn.onClick.AddListener(() => HandleHotspot(key));
                 var btnImg = btn.GetComponent<Image>();
@@ -603,7 +623,7 @@ namespace PaperCoffin.MVP
         {
             // 热点常显标记：悬停时亮起；未悬停时金色光点脉动
             var mp = Input.mousePosition;
-            float pulse = 0.5f + 0.3f * Mathf.Sin(Time.time * 3f);
+            float pulse = 0.65f + 0.25f * Mathf.Sin(Time.time * 3f);
             foreach (var btn in hotButtons)
             {
                 if (btn == null) continue;
@@ -617,7 +637,12 @@ namespace PaperCoffin.MVP
                     tip.GetComponent<Text>().color = new Color(1f, 0.92f, 0.75f, 1f);
                 }
                 if (glow != null)
-                    glow.GetComponent<Text>().color = over ? new Color(1f, 0.9f, 0.5f, 1f) : new Color(1f, 0.78f, 0.4f, pulse);
+                {
+                    var gg = glow.GetComponent<Graphic>();
+                    if (gg != null)
+                        gg.color = over ? new Color(1f, 0.92f, 0.55f, 1f) : new Color(1f, 0.78f, 0.4f, pulse);
+                    glow.localScale = Vector3.one * (over ? 1.16f : 1f);
+                }
             }
         }
 

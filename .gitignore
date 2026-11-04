@@ -10,6 +10,10 @@ opencode.jsonc
 # 日志
 *.log
 
+# 本地凭据与 Python 环境（不要上传）
+cookies.txt
+.venv-bci/
+
 # 未来 Unity 工程（建在子目录后按需补充）
 # 注意：Unity 工程需单独的 .gitignore（.meta、Library、Temp 等），
 # 建议使用 GitHub 官方 Unity.gitignore 模板放入工程目录

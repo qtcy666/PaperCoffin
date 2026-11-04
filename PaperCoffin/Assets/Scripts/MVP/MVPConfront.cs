@@ -15,64 +15,101 @@ namespace PaperCoffin.MVP
         static TcpClient client;
         static NetworkStream stream;
         static StreamReader reader;
-        static Thread thread;
+        static Thread worker;
         static volatile float lastFear = 0.5f;
         static volatile string lastTarget = "none";
         static volatile bool connected = false;
+        static volatile bool wantConnection = false;
+        static long lastPacketTicks = 0;
         static readonly object lockObj = new object();
 
         public static bool Connected => connected;
+        /// <summary>最近 4 秒内收到过有效数据；断流时玩法自动回退模拟。</summary>
+        public static bool Live => connected && lastPacketTicks > 0 &&
+            (DateTime.UtcNow.Ticks - Interlocked.Read(ref lastPacketTicks)) < TimeSpan.TicksPerSecond * 4;
+        /// <summary>辅助模式正在尝试连接/重连。</summary>
+        public static bool Waiting => wantConnection && !Live;
 
         public static void Connect()
         {
-            if (connected) return;
-            try
+            if (wantConnection) return;
+            wantConnection = true;
+            if (worker == null || !worker.IsAlive)
             {
-                client = new TcpClient();
-                var r = client.BeginConnect("127.0.0.1", 9000, null, null);
-                bool ok = r.AsyncWaitHandle.WaitOne(800, false);
-                if (!ok) { Disconnect(); return; }
-                client.EndConnect(r);
-                client.NoDelay = true;
-                stream = client.GetStream();
-                reader = new StreamReader(stream);
-                connected = true;
-                thread = new Thread(ReadLoop);
-                thread.IsBackground = true;
-                thread.Start();
-                Debug.Log("[MVP] BCI 已连接 localhost:9000");
-            }
-            catch (Exception e)
-            {
-                connected = false;
-                Debug.Log("[MVP] BCI 未连接，降级模式：" + e.Message);
+                worker = new Thread(Maintain);
+                worker.IsBackground = true;
+                worker.Name = "PaperCoffin-BCI";
+                worker.Start();
             }
         }
 
-        static void ReadLoop()
+        /// <summary>后台维护 TCP 9000：断线、桥重启、头环掉线都会自动重连，绝不卡主线程。</summary>
+        static void Maintain()
         {
-            try
+            while (wantConnection)
             {
-                string line;
-                while (connected && (line = reader.ReadLine()) != null)
+                if (!connected)
                 {
-                    line = line.Trim();
-                    if (!line.StartsWith("{")) continue;
                     try
                     {
-                        // 简易解析（避免 JSON 依赖）
-                        var fear = Extract(line, "fear");
-                        var target = Extract(line, "target");
-                        lock (lockObj)
+                        var c = new TcpClient();
+                        var r = c.BeginConnect("127.0.0.1", 9000, null, null);
+                        if (!r.AsyncWaitHandle.WaitOne(800, false))
                         {
-                            if (fear != null) lastFear = Mathf.Clamp01(float.Parse(fear));
-                            if (target != null) lastTarget = target;
+                            c.Close();
+                            throw new IOException("connect timeout");
+                        }
+                        c.EndConnect(r);
+                        c.NoDelay = true;
+                        client = c;
+                        stream = c.GetStream();
+                        stream.ReadTimeout = 5000;   // 桥在但不再发数据 -> 主动重连
+                        reader = new StreamReader(stream);
+                        connected = true;
+                        lastPacketTicks = DateTime.UtcNow.Ticks;
+                        Debug.Log("[MVP] BCI 已连接 localhost:9000");
+
+                        string line;
+                        while (wantConnection && connected && (line = reader.ReadLine()) != null)
+                        {
+                            line = line.Trim();
+                            if (!line.StartsWith("{")) continue;
+                            try
+                            {
+                                var fear = Extract(line, "fear");
+                                var target = Extract(line, "target");
+                                lock (lockObj)
+                                {
+                                    if (fear != null) lastFear = Mathf.Clamp01(float.Parse(fear));
+                                    if (target != null) lastTarget = target;
+                                }
+                                Interlocked.Exchange(ref lastPacketTicks, DateTime.UtcNow.Ticks);
+                            }
+                            catch { }
                         }
                     }
-                    catch { }
+                    catch (Exception e)
+                    {
+                        if (wantConnection) Debug.Log("[MVP] BCI 未连接/已断开，5 秒后重试：" + e.Message);
+                    }
+                    finally
+                    {
+                        connected = false;
+                        CloseSockets();
+                    }
                 }
+
+                for (int i = 0; i < 50 && wantConnection; i++) Thread.Sleep(100);
             }
-            catch { }
+            worker = null;
+        }
+
+        static void CloseSockets()
+        {
+            try { if (reader != null) reader.Close(); } catch { }
+            try { if (stream != null) stream.Close(); } catch { }
+            try { if (client != null) client.Close(); } catch { }
+            reader = null; stream = null; client = null;
         }
 
         static string Extract(string json, string key)
@@ -102,10 +139,9 @@ namespace PaperCoffin.MVP
 
         public static void Disconnect()
         {
+            wantConnection = false;
             connected = false;
-            try { if (reader != null) reader.Close(); } catch { }
-            try { if (stream != null) stream.Close(); } catch { }
-            try { if (client != null) client.Close(); } catch { }
+            CloseSockets();
         }
     }
 

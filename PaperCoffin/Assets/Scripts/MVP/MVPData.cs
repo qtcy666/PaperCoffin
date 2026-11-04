@@ -42,7 +42,8 @@ namespace PaperCoffin.MVP
             { message = "一具尸体吊在梁上，随风轻轻晃。脚边有香炉，香火未断。" });
             hall.hotspots.Add(new Hotspot("mh_incense", "香炉（常燃香）", HotspotAction.Incense, new Vector2(0.50f, 0.13f), Direction.North)
             { label = "插香（存档+聚气）", giveItem = ItemId.Incense, message = "香炉旁的竹签筒里还有一支余香。（拾取：香）" });
-            hall.hotspots.Add(new Hotspot("mh_note", "纸条", HotspotAction.Note, new Vector2(0.37f, 0.06f), Direction.North)
+            // 纸条原坐标 (0.37, 0.06) 会被常驻物品栏压住；上移到栏顶以上，保留原水平位置。
+            hall.hotspots.Add(new Hotspot("mh_note", "纸条", HotspotAction.Note, new Vector2(0.37f, 0.145f), Direction.North)
             { message = "正面：『它来了。』（烛火闪烁）……翻到背面：『香火不能断，灵不会去燃着香火的地方。』" });
             hall.hotspots.Add(new Hotspot("mh_gate14", "大门 D14", HotspotAction.GateSeal, new Vector2(0.115f, 0.42f), Direction.North)
             { label = "大门", message = "大门被红纸封条封死。『封印未破，出不去。』" });
