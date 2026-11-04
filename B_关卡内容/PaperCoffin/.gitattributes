@@ -1,0 +1,73 @@
+# Unity 工程 .gitattributes 模板
+# 放置位置：Unity 工程根目录，重命名为 .gitattributes
+#
+# 为什么需要它：Unity 默认可能用二进制序列化存场景/预制体，那样 Git 无法合并，
+# 两个人改同一个场景就只能"二选一"。强制文本序列化后至少能看到差异行。
+# 配套设置：Unity → Edit → Project Settings → Editor → Asset Serialization = Force Text
+#           （新版 Unity 默认已是 Force Text，但仍应确认一次）
+
+* text=auto eol=lf
+
+# --- Unity 资产按文本处理，让 diff / merge 可用 ---
+*.unity        text
+*.prefab       text
+*.asset        text
+*.meta         text
+*.controller   text
+*.anim         text
+*.mat          text
+*.mask         text
+*.overrideController text
+*.physicMaterial     text
+*.physicsMaterial2D  text
+*.playable           text
+*.preset             text
+*.renderTexture      text
+*.terrainlayer       text
+*.mixer              text
+
+# C# / Shader 源码
+*.cs     text diff=csharp
+*.shader text
+*.compute text
+*.hlsl   text
+*.cginc  text
+*.glsl   text
+*.json   text
+*.asmdef text
+
+# --- 二进制资产：不做行尾转换，也不尝试文本合并 ---
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.tga  binary
+*.psd  binary
+*.exr  binary
+*.hdr  binary
+*.fbx  binary
+*.obj  binary
+*.blend binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.aiff binary
+*.ttf  binary
+*.otf  binary
+*.dll  binary
+*.so   binary
+*.dylib binary
+*.bytes binary
+*.unitypackage binary
+
+# --- Git LFS（启用条件：美术资产超过 100 MB，或仓库超过 1 GB 后打开）---
+# 打开方法：先安装 git-lfs（git lfs install），再把下面的 # 去掉后重新 add 一次
+#
+# *.psd  filter=lfs diff=lfs merge=lfs -text
+# *.png  filter=lfs diff=lfs merge=lfs -text
+# *.tga  filter=lfs diff=lfs merge=lfs -text
+# *.exr  filter=lfs diff=lfs merge=lfs -text
+# *.fbx  filter=lfs diff=lfs merge=lfs -text
+# *.blend filter=lfs diff=lfs merge=lfs -text
+# *.wav  filter=lfs diff=lfs merge=lfs -text
+# *.mp3  filter=lfs diff=lfs merge=lfs -text
+# *.ogg  filter=lfs diff=lfs merge=lfs -text
