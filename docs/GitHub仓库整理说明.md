@@ -28,6 +28,15 @@
   禁止提交清单、保密检查、`main` 保护设置、常见问题。
 - 新增 `.github/PULL_REQUEST_TEMPLATE.md` 与 `.github/ISSUE_TEMPLATE/{task,bug_report}.md`。
 - `README.md` 增加「协作方式」入口。
+- 参考课程示例仓库（bear-run、binary-repair）补齐：
+  - `.gitattributes`：统一换行，Unity 序列化资源与二进制资源不做文本转换。
+  - `CHANGELOG.md`：按 Keep a Changelog 记录 v0.1 / v1.0-mvp / v2.0-fusion。
+  - `LICENSE`：MIT（代码），美术资源版权归团队。
+  - `.github/workflows/repo-check.yml`：PR 自动拦截依赖库、构建产物、凭据、>50MB 大文件、缺失 `.meta`。
+  - `docs/team-contribution.md`：四人各 25% 的分工、验收口径、每周贡献证据要求。
+  - `docs/review-checklist.md`：评审人逐项清单。
+  - `docs/release.md`：版本号、出包、SHA256、Release 流程。
+  - `docs/README.md`：文档索引。
 
 未做的（需要管理员在网页端操作，见第四节）：开启 `main` 分支保护、指派成员、删除无用分支。
 
@@ -64,9 +73,13 @@
 
 - [ ] Settings → Branches：为 `main` 添加保护规则（要求 PR + 1 approval，禁止强推/删除）。
 - [ ] 在 `CONTRIBUTING.md` 第一节补齐 4 位成员的 GitHub 用户名。
+- [ ] **统一 Git 身份**：当前 26 次提交作者为 `l <l@example.com>`，不会计入任何人的贡献图。
+      每人执行 `git config user.name "姓名"` 与
+      `git config user.email "<GitHubID>@users.noreply.github.com"`，此后提交才可归属。
 - [ ] 在 Issues 中为本周任务建卡并指派负责人。
 - [ ] 确认仓库为 Private，且协作者权限为 Write。
 - [ ] 保密复核：`uploads/` 中的课程资料是否可留在仓库内。
+- [ ] Settings → Actions：确认允许运行工作流（`repo-check` 需要在 PR 上执行）。
 
 ## 五、提交前自查（复制到 PR 描述）
 

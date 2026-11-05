@@ -1,0 +1,78 @@
+name: 仓库规范检查
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: 仓库规范检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 禁止提交依赖库与构建产物
+        run: |
+          set -eu
+          pattern='(^|/)(node_modules|Library|Temp|Obj|Builds?|Logs|UserSettings|MemoryCaptures|__pycache__|\.venv[^/]*|venv)(/|$)'
+          bad=$(git ls-files | grep -E "$pattern" || true)
+          if [ -n "$bad" ]; then
+            echo "::error::以下文件属于依赖库或构建产物，不应入库："
+            echo "$bad"
+            exit 1
+          fi
+          echo "OK：未发现依赖库/构建产物"
+
+      - name: 禁止提交本地凭据
+        run: |
+          set -eu
+          bad=$(git ls-files | grep -Ei '(^|/)(cookies\.txt|\.env|\.env\.(local|production|development)|id_rsa|id_ed25519)$|\.(pem|key|p12|pfx)$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::以下文件疑似凭据或密钥，请从仓库移除："
+            echo "$bad"
+            exit 1
+          fi
+          echo "OK：未发现本地凭据"
+
+      - name: 检查大文件（>50MB）
+        run: |
+          set -eu
+          fail=0
+          while IFS= read -r -d '' f; do
+            [ -f "$f" ] || continue
+            size=$(wc -c < "$f")
+            if [ "$size" -gt 52428800 ]; then
+              echo "::error file=$f::文件 ${size} 字节，超过 50MB，请改用 Releases 或 Git LFS"
+              fail=1
+            fi
+          done < <(git ls-files -z)
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+          echo "OK：未发现超过 50MB 的文件"
+
+      - name: Unity 资源与 .meta 成对检查
+        run: |
+          set -eu
+          fail=0
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            case "$f" in
+              *.meta)
+                if [ ! -e "${f%.meta}" ]; then
+                  echo "::error file=$f::多余的 .meta（对应资源不存在）"
+                  fail=1
+                fi
+                ;;
+              *)
+                if [ ! -e "$f.meta" ]; then
+                  echo "::error file=$f::缺少同名 .meta，队友拉取后会丢引用"
+                  fail=1
+                fi
+                ;;
+            esac
+          done < <(git ls-files 'PaperCoffin/Assets')
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+          echo "OK：Unity 资源与 .meta 全部成对"
