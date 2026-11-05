@@ -20,9 +20,7 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
-if [ -n "$(git log --oneline --branches --not --remotes 2>/dev/null | head -1)" ]; then
-  echo "提示：本地有未推送提交，切换后会丢失。确认已备份后继续。"
-fi
+echo "提示：重写后本地旧分支会显示为“未推送”，属正常现象，脚本会直接重置。"
 
 echo "==> 拉取重写后的历史"
 git fetch origin --prune --tags --force

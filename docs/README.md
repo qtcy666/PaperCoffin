@@ -12,6 +12,7 @@
 | [review-checklist.md](review-checklist.md) | PR 评审人逐项检查清单 |
 | [release.md](release.md) | 版本号、出包、Release 与校验和流程 |
 | [final-archive.md](final-archive.md) | 期末归档：分支合并到 `main` 的 `交付/`，命令、验收、回滚 |
+| [rewrite-sync.md](rewrite-sync.md) | 历史重写后的同步操作指南（分角色步骤、邮箱绑定、FAQ） |
 
 ## 项目与技术
 
