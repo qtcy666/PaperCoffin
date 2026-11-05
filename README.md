@@ -28,7 +28,30 @@
 
 > 首次克隆后执行一次 `git config core.hooksPath .githooks`，启用目录隔离与提交信息检查。
 
-## 融合版 v2.0（2026-11-04）
+## 融合版 v3.1（2026-11-05）
+
+- 平台：macOS（`.app` / `.zip`）、Windows（`.exe` 目录 / `.zip`）
+- 底座：可通关 9 房间 MVP + 真实脑机 TCP 9000 + 纯脑机扫描
+- 融合：郑瑞航关卡工程的阅读面板 / 音频分层 / 存档 / 会话记录；吴宇桐第 4 批纸灵形象；全员配音与双 BGM
+- 内容：9 房间主线、12 格图标物品栏、四类瞳眼机关、压力音频分层、全屏纸页阅读、双结局
+- **v3.1 新增：交互点呼吸亮点，`H` 键开关；不画整件轮廓、不显示名称**
+- 验证：macOS / Windows 构建成功；`PLAYTEST_PASS`、`BCI_SMOKE_PASS`
+- 交付目录：[outputs/纸灵_融合版_v3.1](outputs/纸灵_融合版_v3.1)
+- 说明：[融合说明](outputs/纸灵_融合版_v3.1_说明.md) · [操作说明](outputs/纸灵_融合版_v3.1_操作说明.md) · [通关攻略](outputs/纸灵_融合版_v3.1_通关攻略.md)
+- 构建入口：Unity 菜单 `PaperCoffin/Build/v3 Mac Build` / `v3 Windows Build`
+
+## 历史版本 · 融合版 v3.0（2026-11-05）
+
+- 平台：macOS（`.app` / `.zip`）、Windows（`.exe` 目录 / `.zip`）
+- 底座：可通关 9 房间 MVP + 真实脑机 TCP 9000 + 纯脑机扫描
+- 融合：郑瑞航关卡工程的阅读面板 / 音频分层 / 存档 / 会话记录；吴宇桐第 4 批纸灵形象；全员配音与双 BGM
+- 内容：9 房间主线、12 格图标物品栏、四类瞳眼机关、压力音频分层、全屏纸页阅读、双结局
+- 验证：macOS / Windows 构建成功；`PLAYTEST_PASS`、`BCI_SMOKE_PASS`
+- 交付目录：[outputs/纸灵_融合版_v3](outputs/纸灵_融合版_v3)（历史包）
+- 说明：[融合说明](outputs/纸灵_融合版_v3_说明.md) · [操作说明](outputs/纸灵_融合版_v3_操作说明.md) · [通关攻略](outputs/纸灵_融合版_v3_通关攻略.md)
+- 构建入口：Unity 菜单 `PaperCoffin/Build/v3 Mac Build` / `v3 Windows Build`
+
+## 历史版本 · 融合版 v2.0（2026-11-04）
 
 - 下载：[GitHub Releases · v2.0-fusion](https://github.com/qtcy666/PaperCoffin/releases/tag/v2.0-fusion)
 - 平台：macOS（`.app` / `.zip`）、Windows（`.exe` 目录 / `.zip`）

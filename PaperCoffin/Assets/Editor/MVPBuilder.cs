@@ -84,5 +84,44 @@ namespace PaperCoffin.EditorTools
                 Debug.LogError("BUILD_FAILED: " + rep.summary.result);
             }
         }
+
+        // ========== 融合版 v3 出包 ==========
+        [MenuItem("PaperCoffin/Build/v3 Mac Build")]
+        public static void BuildV3Mac()
+        {
+            BuildScene();
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/v3.1/macOS/PaperCoffin_Fusion_v3.app",
+                target = BuildTarget.StandaloneOSX,
+                options = BuildOptions.None
+            };
+            var rep = BuildPipeline.BuildPlayer(opts);
+            if (rep.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                Debug.Log("BUILD_OK v3 Mac: " + rep.summary.outputPath + " 大小 " + rep.summary.totalSize / 1048576f + "MB");
+            else
+                Debug.LogError("BUILD_FAILED v3 Mac: " + rep.summary.result);
+        }
+
+        [MenuItem("PaperCoffin/Build/v3 Windows Build")]
+        public static void BuildV3Windows()
+        {
+            BuildScene();
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/v3.1/Windows/PaperCoffin_Fusion_v3/PaperCoffin_Fusion_v3.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            };
+            var rep = BuildPipeline.BuildPlayer(opts);
+            if (rep.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                Debug.Log("BUILD_OK v3 Windows: " + rep.summary.outputPath + " 大小 " + rep.summary.totalSize / 1048576f + "MB");
+            else
+                Debug.LogError("BUILD_FAILED v3 Windows: " + rep.summary.result);
+        }
     }
 }

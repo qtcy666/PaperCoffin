@@ -58,12 +58,22 @@ namespace PaperCoffin.MVP
             { targetRoom = RoomId.StartingBedroom, doorId = "D01", label = "回起始卧室" });
             Rooms[RoomId.MainHall] = hall;
 
-            // ---- 南走廊（单视向 _n / 无香炉）----
-            var sc = new RoomDef(RoomId.SouthCorridor, "南走廊", "scene_corridor_main_n", false, false, false, false);
-            sc.hotspots.Add(new Hotspot("sc_door17", "门 D17", HotspotAction.Door, new Vector2(0.79f, 0.44f), Direction.North)
-            { targetRoom = RoomId.MainHall, doorId = "D17", label = "回主厅" });
-            sc.hotspots.Add(new Hotspot("sc_door02", "门 D02", HotspotAction.Door, new Vector2(0.18f, 0.46f), Direction.North)
-            { targetRoom = RoomId.Skywell, doorId = "D02", label = "通往天井" });
+            // ---- 南走廊（双视向：北看天井 / 南看主厅；接入郑瑞航版南走廊实景）----
+            var sc = new RoomDef(RoomId.SouthCorridor, "南走廊", "scene_south_corridor_n", true, false, false, false);
+            sc.hotspots.Add(new Hotspot("sc_door02", "门 D02", HotspotAction.Door, new Vector2(0.5125f, 0.475f), Direction.North)
+            {
+                targetRoom = RoomId.Skywell, doorId = "D02", label = "通往天井",
+                size = new Vector2(0.125f, 0.510f)
+            });
+            sc.hotspots.Add(new Hotspot("sc_rain", "门外的雨", HotspotAction.Note, new Vector2(0.500f, 0.760f), Direction.North)
+            { message = "雨声从门外的天井传来，走廊里只有你的脚步。", size = new Vector2(0.300f, 0.120f) });
+            sc.hotspots.Add(new Hotspot("sc_door17", "门 D17", HotspotAction.Door, new Vector2(0.5115f, 0.4825f), Direction.South)
+            {
+                targetRoom = RoomId.MainHall, doorId = "D17", label = "回主厅",
+                size = new Vector2(0.133f, 0.455f)
+            });
+            sc.hotspots.Add(new Hotspot("sc_candle", "门缝里的烛光", HotspotAction.Note, new Vector2(0.200f, 0.300f), Direction.South)
+            { message = "门缝里透出一点红烛的光，主厅的香火还没有断。", size = new Vector2(0.160f, 0.140f) });
             Rooms[RoomId.SouthCorridor] = sc;
 
             // ---- 天井（可插香 / 双视向）----
@@ -75,25 +85,92 @@ namespace PaperCoffin.MVP
             sky.hotspots.Add(new Hotspot("sw_door02", "门 D02", HotspotAction.Door, new Vector2(0.06f, 0.42f), Direction.North)
             { targetRoom = RoomId.SouthCorridor, doorId = "D02", label = "回南走廊" });
             sky.hotspots.Add(new Hotspot("sw_door03", "门 D03", HotspotAction.Door, new Vector2(0.51f, 0.48f), Direction.North)
-            { targetRoom = RoomId.CentralCorridor, doorId = "D03", label = "通往中央走廊" });
+            { targetRoom = RoomId.CentralCorridor, doorId = "D03", entryFacing = Direction.North, label = "通往中央走廊" });
             sky.hotspots.Add(new Hotspot("sw_door04", "门 D04", HotspotAction.Door, new Vector2(0.675f, 0.46f), Direction.North)
             { targetRoom = RoomId.AncestralHall, doorId = "D04", label = "通往祠堂" });
             sky.hotspots.Add(new Hotspot("sw_door05", "门 D05", HotspotAction.Door, new Vector2(0.335f, 0.46f), Direction.North)
             { targetRoom = RoomId.Study, doorId = "D05", isEnabled = g => g.phonePicked, lockedMessage = "书房的门还锁着。", label = "通往书房" });
             Rooms[RoomId.Skywell] = sky;
 
-            // ---- 中央走廊（电话所在 / 单视向走廊图）----
+            // ---- 中央走廊（电话所在 / 四视向：北东南西）----
+            // 坐标来自郑瑞航分支 RoomViewArt.asset 的四页 UV；每页只显示当前视向能看到的门。
             var cc = new RoomDef(RoomId.CentralCorridor, "中央走廊", "scene_corridor_main_n", false, false, false, false);
-            cc.hotspots.Add(new Hotspot("cc_door03", "门 D03", HotspotAction.Door, new Vector2(0.48f, 0.50f), Direction.North)
-            { targetRoom = RoomId.Skywell, doorId = "D03", label = "回天井" });
-            cc.hotspots.Add(new Hotspot("cc_door15", "门 D15", HotspotAction.Door, new Vector2(0.18f, 0.46f), Direction.North)
-            { targetRoom = RoomId.AncestralHall, doorId = "D15", label = "通往祠堂" });
-            cc.hotspots.Add(new Hotspot("cc_door16", "门 D16", HotspotAction.Door, new Vector2(0.625f, 0.44f), Direction.North)
-            { targetRoom = RoomId.Study, doorId = "D16", isEnabled = g => g.phonePicked, lockedMessage = "书房的门还锁着。", label = "通往书房" });
-            cc.hotspots.Add(new Hotspot("cc_door06", "门 D06", HotspotAction.Door, new Vector2(0.79f, 0.44f), Direction.North)
-            { targetRoom = RoomId.CentralHall, doorId = "D06", requiredItem = ItemId.CentralHallKey, lockedMessage = "铁门锁着。需要中堂钥匙。", label = "通往中堂" });
-            cc.hotspots.Add(new Hotspot("cc_phone", "电话", HotspotAction.Phone, new Vector2(0.26f, 0.55f), Direction.North)
+            cc.hasEastView = true;
+            cc.hasWestView = true;
+
+            void CcDoor(string key, string label, Direction view, Vector2 pos, RoomId target, string doorId,
+                ItemId required = ItemId.None, string locked = "", System.Func<GameState, bool> enabled = null)
+            {
+                cc.hotspots.Add(new Hotspot(key, label, HotspotAction.Door, pos, view)
+                {
+                    targetRoom = target,
+                    doorId = doorId,
+                    requiredItem = required,
+                    lockedMessage = locked,
+                    isEnabled = enabled,
+                    label = label
+                });
+            }
+
+            // 北视向：D15 / D06 / D16 / 电话
+            CcDoor("cc_door15", "门 D15", Direction.North, new Vector2(0.165f, 0.48f), RoomId.AncestralHall, "D15");
+            CcDoor("cc_door06", "门 D06", Direction.North, new Vector2(0.505f, 0.495f), RoomId.CentralHall, "D06",
+                ItemId.CentralHallKey, "铁门锁着。需要中堂钥匙。");
+            CcDoor("cc_door16", "门 D16", Direction.North, new Vector2(0.795f, 0.47f), RoomId.Study, "D16",
+                ItemId.None, "书房的门还锁着。", g => g.phonePicked);
+            cc.hotspots.Add(new Hotspot("cc_phone", "电话", HotspotAction.Phone, new Vector2(0.905f, 0.58f), Direction.North)
             { label = "电话（响铃中）" });
+
+            // 东视向：D06 / D16 / D03 / 电话
+            CcDoor("cc_door06", "门 D06", Direction.East, new Vector2(0.11f, 0.475f), RoomId.CentralHall, "D06",
+                ItemId.CentralHallKey, "铁门锁着。需要中堂钥匙。");
+            CcDoor("cc_door16", "门 D16", Direction.East, new Vector2(0.51f, 0.46f), RoomId.Study, "D16",
+                ItemId.None, "书房的门还锁着。", g => g.phonePicked);
+            CcDoor("cc_door03", "门 D03", Direction.East, new Vector2(0.89f, 0.49f), RoomId.Skywell, "D03");
+            cc.hotspots.Add(new Hotspot("cc_phone", "电话", HotspotAction.Phone, new Vector2(0.74f, 0.565f), Direction.East)
+            { label = "电话（响铃中）" });
+
+            // 南视向：D16 / D03 / D15 / 电话
+            CcDoor("cc_door16", "门 D16", Direction.South, new Vector2(0.23f, 0.53f), RoomId.Study, "D16",
+                ItemId.None, "书房的门还锁着。", g => g.phonePicked);
+            CcDoor("cc_door03", "门 D03", Direction.South, new Vector2(0.49f, 0.44f), RoomId.Skywell, "D03");
+            CcDoor("cc_door15", "门 D15", Direction.South, new Vector2(0.775f, 0.465f), RoomId.AncestralHall, "D15");
+            cc.hotspots.Add(new Hotspot("cc_phone", "电话", HotspotAction.Phone, new Vector2(0.105f, 0.57f), Direction.South)
+            { label = "电话（响铃中）" });
+
+            // 西视向：D03 / D15 / D06 / 电话
+            CcDoor("cc_door03", "门 D03", Direction.West, new Vector2(0.175f, 0.525f), RoomId.Skywell, "D03");
+            CcDoor("cc_door15", "门 D15", Direction.West, new Vector2(0.5125f, 0.50f), RoomId.AncestralHall, "D15");
+            CcDoor("cc_door06", "门 D06", Direction.West, new Vector2(0.7825f, 0.545f), RoomId.CentralHall, "D06",
+                ItemId.CentralHallKey, "铁门锁着。需要中堂钥匙。");
+            cc.hotspots.Add(new Hotspot("cc_phone", "电话", HotspotAction.Phone, new Vector2(0.885f, 0.565f), Direction.West)
+            { label = "电话（响铃中）" });
+
+            // 各视向的点击区域来自分支 UV；同一扇门在不同页面尺寸不同，不能用统一 HitSizes。
+            foreach (var h in cc.hotspots)
+            {
+                h.size = (h.view, h.key) switch
+                {
+                    (Direction.North, "cc_door15") => new Vector2(0.21f, 0.76f),
+                    (Direction.North, "cc_door06") => new Vector2(0.17f, 0.47f),
+                    (Direction.North, "cc_door16") => new Vector2(0.11f, 0.74f),
+                    (Direction.North, "cc_phone") => new Vector2(0.09f, 0.18f),
+                    (Direction.East, "cc_door06") => new Vector2(0.18f, 0.89f),
+                    (Direction.East, "cc_door16") => new Vector2(0.16f, 0.48f),
+                    (Direction.East, "cc_door03") => new Vector2(0.12f, 0.82f),
+                    (Direction.East, "cc_phone") => new Vector2(0.08f, 0.17f),
+                    (Direction.South, "cc_door16") => new Vector2(0.14f, 0.82f),
+                    (Direction.South, "cc_door03") => new Vector2(0.12f, 0.58f),
+                    (Direction.South, "cc_door15") => new Vector2(0.15f, 0.77f),
+                    (Direction.South, "cc_phone") => new Vector2(0.09f, 0.20f),
+                    (Direction.West, "cc_door03") => new Vector2(0.13f, 0.91f),
+                    (Direction.West, "cc_door15") => new Vector2(0.145f, 0.44f),
+                    (Direction.West, "cc_door06") => new Vector2(0.125f, 0.81f),
+                    (Direction.West, "cc_phone") => new Vector2(0.07f, 0.17f),
+                    _ => new Vector2(0.10f, 0.55f)
+                };
+            }
+
             Rooms[RoomId.CentralCorridor] = cc;
 
             // ---- 祠堂（残书 / 机关盒 / 2支香 / 双视向）----
@@ -107,9 +184,9 @@ namespace PaperCoffin.MVP
             ah.hotspots.Add(new Hotspot("ah_hallkey", "主厅箱子钥匙", HotspotAction.Pickup, new Vector2(0.50f, 0.40f), Direction.North)
             { message = "神龛下压着一把钥匙，像是开主厅角落那个盒子的。", onUse = g => g.SetFlag("hall_box_key") });
             ah.hotspots.Add(new Hotspot("ah_door15", "门 D15", HotspotAction.Door, new Vector2(0.895f, 0.33f), Direction.North)
-            { targetRoom = RoomId.CentralCorridor, doorId = "D15", label = "回中央走廊" });
+            { targetRoom = RoomId.CentralCorridor, doorId = "D15", entryFacing = Direction.East, label = "回中央走廊" });
             ah.hotspots.Add(new Hotspot("ah_door04", "门 D04", HotspotAction.Door, new Vector2(0.50f, 0.47f), Direction.South)
-            { targetRoom = RoomId.Skywell, doorId = "D04", label = "回天井" });
+            { targetRoom = RoomId.Skywell, doorId = "D04", entryFacing = Direction.South, label = "回天井" });
             ah.hotspots.Add(new Hotspot("ah_s_doorway_l", "侧门", HotspotAction.UnopenableDoor, new Vector2(0.12f, 0.55f), Direction.South)
             { lockedMessage = "门后堆着淋透的纸扎，塞得密不透风。" });
             ah.hotspots.Add(new Hotspot("ah_s_doorway_r", "侧门", HotspotAction.UnopenableDoor, new Vector2(0.85f, 0.53f), Direction.South)
@@ -125,9 +202,9 @@ namespace PaperCoffin.MVP
             st.hotspots.Add(new Hotspot("st_book", "书案", HotspotAction.Note, new Vector2(0.47f, 0.33f), Direction.North)
             { message = "满案的书：《物灵考》、血书……墙上嵌着一只竖瞳的眼。它在看你。" });
             st.hotspots.Add(new Hotspot("st_door16", "门 D16", HotspotAction.Door, new Vector2(0.085f, 0.43f), Direction.North)
-            { targetRoom = RoomId.CentralCorridor, doorId = "D16", label = "回中央走廊" });
+            { targetRoom = RoomId.CentralCorridor, doorId = "D16", entryFacing = Direction.West, label = "回中央走廊" });
             st.hotspots.Add(new Hotspot("st_door05", "门 D05", HotspotAction.Door, new Vector2(0.50f, 0.45f), Direction.South)
-            { targetRoom = RoomId.Skywell, doorId = "D05", label = "回天井" });
+            { targetRoom = RoomId.Skywell, doorId = "D05", entryFacing = Direction.South, label = "回天井" });
             st.hotspots.Add(new Hotspot("st_s_ghost", "书案上的纸人", HotspotAction.Note, new Vector2(0.72f, 0.62f), Direction.South)
             { message = "书案上伏着一只没画完的纸人——脸是空白的，旁边压着一本翻开的花名册。" });
             Rooms[RoomId.Study] = st;
@@ -141,7 +218,7 @@ namespace PaperCoffin.MVP
             ch.hotspots.Add(new Hotspot("ch_ritual", "仪式台", HotspotAction.Ritual, new Vector2(0.50f, 0.13f), Direction.North)
             { label = "仪式" });
             ch.hotspots.Add(new Hotspot("ch_door06", "门 D06", HotspotAction.Door, new Vector2(0.94f, 0.42f), Direction.North)
-            { targetRoom = RoomId.CentralCorridor, doorId = "D06", label = "回中央走廊" });
+            { targetRoom = RoomId.CentralCorridor, doorId = "D06", entryFacing = Direction.South, label = "回中央走廊" });
             ch.hotspots.Add(new Hotspot("ch_s_gate", "封锁的大门", HotspotAction.UnopenableDoor, new Vector2(0.50f, 0.47f), Direction.South)
             { lockedMessage = "大门被铁链封死，铜锁锈成了一团——出去的路早就锁上了。" });
             ch.hotspots.Add(new Hotspot("ch_s_candle", "长明红烛", HotspotAction.Note, new Vector2(0.26f, 0.20f), Direction.South)
@@ -187,11 +264,6 @@ namespace PaperCoffin.MVP
             { "sw_door03", new Vector2(0.08f, 0.25f) },
             { "sw_door04", new Vector2(0.07f, 0.22f) },
             { "sw_door05", new Vector2(0.07f, 0.22f) },
-            { "cc_door03", new Vector2(0.12f, 0.60f) },
-            { "cc_door15", new Vector2(0.10f, 0.60f) },
-            { "cc_door16", new Vector2(0.10f, 0.60f) },
-            { "cc_door06", new Vector2(0.10f, 0.60f) },
-            { "cc_phone", new Vector2(0.07f, 0.12f) },
             { "ah_book", new Vector2(0.12f, 0.09f) },
             { "ah_eyebox", new Vector2(0.13f, 0.12f) },
             { "ah_incense", new Vector2(0.11f, 0.11f) },

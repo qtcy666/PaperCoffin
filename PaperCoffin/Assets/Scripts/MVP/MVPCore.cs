@@ -7,7 +7,7 @@ namespace PaperCoffin.MVP
     // ========== 枚举 ==========
     public enum ItemId { None, BedroomKey, Incense, SpiritEye, BrokenKey, FullKey, BrokenBook, FullBook, Candle, RedPaper, Skull, BoneAsh, Brush, CentralHallKey }
     public enum RoomId { StartingBedroom, MainHall, Gate, SouthCorridor, Skywell, CentralCorridor, AncestralHall, Study, CentralHall }
-    public enum Direction { North, South }
+    public enum Direction { North, East, South, West }
     public enum HotspotAction { Door, Pickup, ScaleLeft, ScaleRight, ScaleSwap, EyePuzzle, Phone, Incense, GateSeal, Note, UnopenableDoor, Chest, Ritual }
 
     // ========== 物品定义 ==========
@@ -76,6 +76,8 @@ namespace PaperCoffin.MVP
         // 背景图：n/s 双视向；状态变体后缀
         public string bgName;          // 如 scene_main_hall
         public bool hasSouthView;      // 是否有 _s
+        public bool hasEastView;       // 是否有 _e（中央走廊四视角）
+        public bool hasWestView;       // 是否有 _w（中央走廊四视角）
         public string stateVariant;    // 当前状态变体后缀（_blood/_tension），null 无
         public bool canIncense;
         public bool ghostNeverEnter;   // 绝对安全区
@@ -96,6 +98,8 @@ namespace PaperCoffin.MVP
         public Vector2 pos;                   // 归一化坐标 (0-1)
         public Vector2 size = new Vector2(0.07f, 0.09f);
         public Direction view = Direction.North;
+        // 从这扇门进入目标房间时的初始朝向；默认北向，南向门可覆盖。
+        public Direction entryFacing = Direction.North;
         public RoomId targetRoom = RoomId.StartingBedroom;
         public string doorId = "";            // D01...
         public ItemId requiredItem = ItemId.None;

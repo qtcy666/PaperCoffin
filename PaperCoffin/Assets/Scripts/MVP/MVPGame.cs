@@ -7,7 +7,7 @@ namespace PaperCoffin.MVP
 {
     // ========== 主控制器：房间视图 / 交互 / 事件线 / 香火心气 / 纸灵 / 仪式 ==========
     /// <summary>输入模式：纯鼠标 / 两者辅助。</summary>
-    public enum InputMode { MouseOnly, Assistive }
+    public enum InputMode { MouseOnly, Assistive, BciOnly }
 
     public class MVPGame : MonoBehaviour
     {
@@ -40,7 +40,7 @@ namespace PaperCoffin.MVP
         public static bool SuppressEncounters = false; // 自动化测试期间压制随机遭遇
         public static bool AutoTestMode = false;       // 自动化测试：关闭鼠标贴边转头等真实输入依赖
         /// <summary>BCI 设备当前是否参与输入（辅助模式）。</summary>
-        public static bool BciActive => Mode == InputMode.Assistive && BCIClient.Connected;
+        public static bool BciActive => Mode != InputMode.MouseOnly && BCIClient.Connected;
 
         // ========== 入口 ==========
         void Awake()
@@ -55,28 +55,57 @@ namespace PaperCoffin.MVP
         {
             BuildUI();
             HelpUI.Create(transform); // 说明书按钮常驻右上角，开场前也能看
-            // 开场介绍：点「开始游戏」后 →（辅助模式）仪式校准 → 正式流程
-            IntroUI.Show(this, () =>
-            {
-                if (Mode != InputMode.MouseOnly) BCIClient.Connect();
-                if (Mode == InputMode.Assistive)
-                {
-                    CalibUI.Show(() => BeginPlay());   // FR-02：30s 基线仪式
-                }
-                else BeginPlay();
-            });
+            // 先连一次脑机：纯脑机用户可以在开场页用眨眼选择模式；
+            // 鼠标用户如果没有桥接器，后台重连不会影响界面。
+            BCIClient.Connect();
+            // 开场介绍：新游戏走校准；有存档时可直接「继续游戏」。
+            IntroUI.Show(this, OnNewGame, OnContinueGame);
+            BCIScanUI.Create(transform);
         }
 
-        void BeginPlay()
+        void OnNewGame()
         {
-            EnterRoom(state.currentRoom);
+            MVPSave.Delete(); // 新游戏覆盖旧存档，避免继续到上一局
+            if (Mode == InputMode.MouseOnly)
+            {
+                BCIClient.Disconnect();
+                BeginPlay(false);
+                return;
+            }
+            BCIClient.Connect();
+            CalibUI.Show(() => BeginPlay(false));   // FR-02：30s 基线仪式
+        }
+
+        void OnContinueGame()
+        {
+            string spawn; RoomId room; Direction facing;
+            if (!MVPSave.Load(state, out spawn, out room, out facing))
+            {
+                Toast.Show("没有找到可用的插香存档，将开始新游戏。");
+                OnNewGame();
+                return;
+            }
+            spawnRoom = spawn;
+            state.currentRoom = room;
+            state.facing = facing;
+            if (Mode == InputMode.MouseOnly) BCIClient.Disconnect();
+            else BCIClient.Connect();
+            BeginPlay(true);
+        }
+
+        void BeginPlay(bool loaded)
+        {
+            EnterRoom(state.currentRoom, state.facing);
             SetupAudio();
             AmbientLoop();
-            StartCoroutine(PlayIntro());
+            MVPSession.Begin(Mode);
+            if (loaded) Toast.Show("已读取最近一次插香的存档。");
+            else StartCoroutine(PlayIntro());
         }
 
         void OnApplicationQuit()
         {
+            MVPSession.Abort();
             BCIClient.Disconnect(); // BR-08：退出释放设备句柄
         }
 
@@ -97,6 +126,7 @@ namespace PaperCoffin.MVP
             sfxGo.transform.SetParent(transform);
             sfx = sfxGo.GetComponent<AudioSource>();
             sfx.volume = 0.8f;
+            AdaptiveAudio.Bind(bgm);   // v3：压力驱动 BGM 低通 + 心跳（融合郑瑞航音频分层）
             PlayBgm("Audio/BGM/BGM_Ghost_Story");
         }
 
@@ -121,28 +151,37 @@ namespace PaperCoffin.MVP
             hudCanvas = UIFactory.CreateCanvas("HUD", 20, transform);
             meter = HeartMeterUI.Create(hudCanvas.transform, state);
             inv = InventoryUI.Create(hudCanvas.transform, state);
+            BackpackUI.Create(transform);               // 独立背包详情面板（融合郑瑞航版）
             StressHudUI.Create(hudCanvas.transform);   // 压力 HUD（FR-01）
             // 面向指示：右下角小字（左下角是心气面板，不占用）
             viewHint = UIFactory.CreateText(hudCanvas.transform, "viewHint", "北", 18, TextAnchor.MiddleCenter, new Vector2(910, -518), new Vector2(60, 30));
             viewHint.color = new Color(0.85f, 0.8f, 0.7f, 0.6f);
 
-            // 交互点说明：常驻左上角，解释金色轮廓的含义；名字仍由悬停标签显示。
-            var legend = UIFactory.CreateText(hudCanvas.transform, "legend", "金色轮廓 = 可交互物品 · 点击物品任意位置", 18, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(600, 28));
-            var lrt = legend.rectTransform;
-            lrt.anchorMin = new Vector2(0, 1); lrt.anchorMax = new Vector2(0, 1);
-            lrt.pivot = new Vector2(0, 1); lrt.anchoredPosition = new Vector2(24, -24);
-            legend.color = new Color(1f, 0.86f, 0.62f, 0.66f);
-            legend.raycastTarget = false;
-            var legendOutline = legend.gameObject.AddComponent<Outline>();
-            legendOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            legendOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            // 离散转身：现有 MVP 只有南北两张视向，按钮等价于 A/D 换视向。
+            // 纯脑机模式会把「转身」当作普通可扫描按钮，不需要连续转头。
+            var turnBtn = UIFactory.CreateButton(hudCanvas.transform, "turnBtn",
+                new Vector2(790, -500), new Vector2(150, 54), new Color(0.12f, 0.09f, 0.07f, 0.86f));
+            var turnLabel = UIFactory.CreateText(turnBtn.transform, "Label", "转身", 24, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(150, 54));
+            turnLabel.color = new Color(0.94f, 0.84f, 0.66f, 1f);
+            turnLabel.raycastTarget = false;
+            turnBtn.onClick.AddListener(ToggleView);
+
+            // 背包：常驻按钮 + B 键；纯脑机模式会把它纳入扫描环。
+            var bagBtn = UIFactory.CreateButton(hudCanvas.transform, "BackpackBtn",
+                new Vector2(620, -500), new Vector2(150, 54), new Color(0.12f, 0.09f, 0.07f, 0.86f));
+            var bagLabel = UIFactory.CreateText(bagBtn.transform, "Label", "背包 [B]", 22, TextAnchor.MiddleCenter,
+                Vector2.zero, new Vector2(150, 54));
+            bagLabel.color = new Color(0.94f, 0.84f, 0.66f, 1f);
+            bagLabel.raycastTarget = false;
+            bagBtn.onClick.AddListener(() => BackpackUI.Toggle(state));
         }
 
         // ========== 房间视图 ==========
-        public void EnterRoom(RoomId room)
+        public void EnterRoom(RoomId room, Direction entryFacing = Direction.North)
         {
             state.currentRoom = room;
-            state.facing = Direction.North;
+            state.facing = entryFacing;
+            MVPSession.Event("enter", room + "/" + entryFacing);
             if (room == RoomId.AncestralHall) OnEnterAncestralHallFirst();
             if (room == RoomId.Gate && !state.HasFlag("gate_seen"))
             {
@@ -161,11 +200,16 @@ namespace PaperCoffin.MVP
         void RefreshRoom()
         {
             var def = defs[state.currentRoom];
-            // 背景（含状态变体：走廊高压 / 天井血红；南向视角用 _s 图，无对应图时兜底回北向）
+            // 背景（含状态变体：走廊高压 / 天井血红；南北/东西视向按后缀取图）
             string bgName = def.bgName;
-            if (state.facing == Direction.South && bgName.EndsWith("_n"))
-                bgName = bgName.Substring(0, bgName.Length - 2) + "_s";
-            if (state.facing != Direction.South)
+            if (bgName.EndsWith("_n"))
+            {
+                if (state.facing == Direction.South) bgName = bgName.Substring(0, bgName.Length - 2) + "_s";
+                else if (state.facing == Direction.East) bgName = bgName.Substring(0, bgName.Length - 2) + "_e";
+                else if (state.facing == Direction.West) bgName = bgName.Substring(0, bgName.Length - 2) + "_w";
+            }
+            // 走廊高压/天井血红变体只做北向原图；其他视向保持对应视角，避免串图。
+            if (state.facing == Direction.North)
             {
                 if (bgName.Contains("corridor") && (state.phoneRinging || state.ghostReleased && !state.phonePicked))
                     bgName = "scene_corridor_main_n_tension";
@@ -217,30 +261,11 @@ namespace PaperCoffin.MVP
                 tipOut.effectDistance = new Vector2(2, -2);
                 tip.gameObject.SetActive(false); // 悬停才显示名字标签
 
-                // 常显交互标记：沿整件物品的范围画金色细框 + 四角，替代原来的小圆点。
-                var marker = new GameObject("marker", typeof(RectTransform), typeof(CanvasGroup));
-                marker.transform.SetParent(btn.transform, false);
-                var mrt = (RectTransform)marker.transform;
-                mrt.anchorMin = Vector2.zero; mrt.anchorMax = Vector2.one;
-                mrt.offsetMin = Vector2.zero; mrt.offsetMax = Vector2.zero;
-                var cg = marker.GetComponent<CanvasGroup>();
-                cg.alpha = 0.66f; cg.blocksRaycasts = false; cg.interactable = false;
-                Color frameColor = new Color(1f, 0.70f, 0.28f, 0.42f);
-                Color cornerColor = new Color(1f, 0.86f, 0.52f, 0.95f);
-                AddMarkerLine(marker.transform, "frame_t", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 2), frameColor);
-                AddMarkerLine(marker.transform, "frame_b", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 2), frameColor);
-                AddMarkerLine(marker.transform, "frame_l", new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), Vector2.zero, new Vector2(2, 0), frameColor);
-                AddMarkerLine(marker.transform, "frame_r", new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(2, 0), frameColor);
-                float arm = Mathf.Clamp(Mathf.Min(pxSize.x, pxSize.y) * 0.30f, 9f, 24f);
-                AddMarkerLine(marker.transform, "c_tl_h", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(arm, 2), cornerColor);
-                AddMarkerLine(marker.transform, "c_tl_v", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(2, arm), cornerColor);
-                AddMarkerLine(marker.transform, "c_tr_h", new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, new Vector2(arm, 2), cornerColor);
-                AddMarkerLine(marker.transform, "c_tr_v", new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, new Vector2(2, arm), cornerColor);
-                AddMarkerLine(marker.transform, "c_bl_h", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), Vector2.zero, new Vector2(arm, 2), cornerColor);
-                AddMarkerLine(marker.transform, "c_bl_v", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), Vector2.zero, new Vector2(2, arm), cornerColor);
-                AddMarkerLine(marker.transform, "c_br_h", new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), Vector2.zero, new Vector2(arm, 2), cornerColor);
-                AddMarkerLine(marker.transform, "c_br_v", new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), Vector2.zero, new Vector2(2, arm), cornerColor);
                 tip.transform.SetAsLastSibling();
+
+                // v3.1：热点中心呼吸亮点，提示“这里能点”，不显示名称。
+                HotspotGlint.Create(btn.transform);
+
                 var key = hp.key;
                 btn.onClick.AddListener(() => HandleHotspot(key));
                 var btnImg = btn.GetComponent<Image>();
@@ -249,7 +274,14 @@ namespace PaperCoffin.MVP
             }
             meter.Refresh(state);
             inv.Refresh(state);
-            viewHint.text = state.facing == Direction.North ? "北" : "南";
+            viewHint.text = state.facing switch
+            {
+                Direction.North => "北",
+                Direction.East => "东",
+                Direction.South => "南",
+                Direction.West => "西",
+                _ => ""
+            };
             // 大厅安全区提示
             if (state.currentRoom == RoomId.MainHall && !state.HasFlag("mh_intro"))
             {
@@ -287,7 +319,13 @@ namespace PaperCoffin.MVP
             foreach (var img in propImages) if (img != null) Destroy(img.gameObject);
             propImages.Clear();
             if (propConfig?.props == null || propConfig.props.Count == 0) return;
-            string viewChar = state.facing == Direction.South ? "s" : "n";
+            string viewChar = state.facing switch
+            {
+                Direction.South => "s",
+                Direction.East => "e",
+                Direction.West => "w",
+                _ => "n"
+            };
             foreach (var p in propConfig.props)
             {
                 if (p == null || string.IsNullOrEmpty(p.room) || ParseRoomId(p.room) != state.currentRoom) continue;
@@ -334,9 +372,23 @@ namespace PaperCoffin.MVP
         public void ToggleView()
         {
             var def = defs[state.currentRoom];
-            if (!def.hasSouthView) { Toast.Show("这里只有一面视向。"); return; }
+            bool fourView = def.hasEastView && def.hasWestView;
+            if (!def.hasSouthView && !fourView) { Toast.Show("这里只有一面视向。"); return; }
             lastViewSwitch = Time.time;
-            state.facing = state.facing == Direction.North ? Direction.South : Direction.North;
+            if (fourView)
+            {
+                state.facing = state.facing switch
+                {
+                    Direction.North => Direction.East,
+                    Direction.East => Direction.South,
+                    Direction.South => Direction.West,
+                    _ => Direction.North
+                };
+            }
+            else
+            {
+                state.facing = state.facing == Direction.North ? Direction.South : Direction.North;
+            }
             RefreshRoom();
         }
 
@@ -378,7 +430,7 @@ namespace PaperCoffin.MVP
                         }
                         else Toast.Show(hp.message + "（提示：骷髅头或许能砸开井底的东西……）");
                     }
-                    else Toast.Show(hp.message);
+                    else OpenReadable(hp);   // v3：纸条 / 日记等改为全屏阅读（融合郑瑞航可读物面板）
                     break;
                 case HotspotAction.GateSeal:
                     if (hp.key == "mh_gate14" && !state.HasFlag("gate14_talk")) { state.SetFlag("gate14_talk"); Story.Say(this, "v_s2_5_01"); }
@@ -409,6 +461,7 @@ namespace PaperCoffin.MVP
 
         void TryDoor(Hotspot hp)
         {
+            MVPSession.Event("door", hp.doorId + "->" + hp.targetRoom);
             if (hp.doorId.Length > 0 && !state.DoorOpen(hp.doorId) && hp.requiredItem != ItemId.None)
             {
                 if (state.Has(hp.requiredItem))
@@ -417,7 +470,7 @@ namespace PaperCoffin.MVP
                     if (hp.consumeItem) state.Remove(hp.requiredItem);
                     Toast.Show($"门开了。（{hp.doorId}）");
                     if (hp.doorId == "D06") Story.Play(this, "s8_1");
-                    EnterRoom(hp.targetRoom);
+                    EnterRoom(hp.targetRoom, hp.entryFacing);
                 }
                 else
                 {
@@ -427,7 +480,7 @@ namespace PaperCoffin.MVP
                 }
                 return;
             }
-            EnterRoom(hp.targetRoom);
+            EnterRoom(hp.targetRoom, hp.entryFacing);
         }
 
         void DoPickup(Hotspot hp)
@@ -446,7 +499,52 @@ namespace PaperCoffin.MVP
             if (hp.key == "ah_hallkey" && !state.HasFlag("ah_hallkey_talk")) { state.SetFlag("ah_hallkey_talk"); Story.Say(this, "v_s5_2_02"); }
             if (hp.key == "ch_brush" && !state.HasFlag("ch_brush_talk")) { state.SetFlag("ch_brush_talk"); Story.Say(this, "v_s8_2_02"); }
             if (hp.key == "bd_skull" && !state.HasFlag("bd_skull_talk")) { state.SetFlag("bd_skull_talk"); state.SetFlag("bd_skull_taken"); }
+            MVPSession.Event("pickup", hp.key + "/" + hp.giveItem);
             RefreshRoom();
+        }
+
+        // ========== 阅读面板（v3，融合郑瑞航可读物交互） ==========
+        void OpenReadable(Hotspot hp)
+        {
+            // 无头自动通关不弹模态面板，保持测试确定性；真机与纯脑机模式正常打开。
+            if (AutoTestMode) { Toast.Show(hp.message); return; }
+
+            string title = string.IsNullOrEmpty(hp.label) ? "纸页" : hp.label;
+            List<string> pages;
+            switch (hp.key)
+            {
+                case "bd_drawer":
+                    pages = new List<string>
+                    {
+                        "抽屉里压着一张对折的纸条，纸边发脆。\n\n正面写着：\n\n『以物易物，各得其所。\n灵物置左，凡物置右。』",
+                        "背面是一行更小的字：\n\n『天平不认价钱，只认来历。\n从死人身上取下的，算灵；\n活人手里用旧的，算凡。』\n\n落款处按着一枚暗红的指印。"
+                    };
+                    break;
+                case "mh_note":
+                    pages = new List<string>
+                    {
+                        "一张被烛火熏黄的纸条。\n\n正面：\n\n『它来了。』\n\n纸角有被指甲掐出的月牙痕。",
+                        "翻到背面，字迹更急：\n\n『香火不能断。灵不会去燃着香火的地方。\n听见电话响，务必去接——那是它在学人说话。\n别让它学会你的声音。』"
+                    };
+                    break;
+                case "st_s_ghost":
+                    pages = new List<string>
+                    {
+                        "书案上伏着一只没画完的纸人——脸是空白的，旁边压着一本翻开的花名册。\n\n纸人的手指很细，指尖沾着干墨，像是曾握着笔。",
+                        "花名册上，同一个名字被反复写下，又被反复划掉。\n\n最后一页只剩一行：\n\n『第七夜，她回来了。别点她的眼睛。』"
+                    };
+                    break;
+                case "ch_s_candle":
+                    pages = new List<string>
+                    {
+                        "烛泪积了厚厚一层——很久以前有人点上了它，就再也没回来吹灭。\n\n烛身上刻着一行小字：\n\n『长明不熄，照的是活人的路，也是死人的。』"
+                    };
+                    break;
+                default:
+                    pages = ReadableUI.Paginate(hp.message);
+                    break;
+            }
+            ReadableUI.Show(title, pages);
         }
 
         // ========== 香火 ==========
@@ -464,6 +562,7 @@ namespace PaperCoffin.MVP
             state.incenseTimers[key] = Mathf.Min(baseDur + add, 600f);
             spawnRoom = key;
             Save();
+            MVPSession.Event("incense", key);
             if (!state.HasFlag("incense_first"))
             { state.SetFlag("incense_first"); Story.Play(this, "s2_3"); }
             else Story.Say(this, "v_s11_2_01");
@@ -473,10 +572,25 @@ namespace PaperCoffin.MVP
         // ========== 心气 / 积温 tick ==========
         void Update()
         {
+            float bdt = Time.deltaTime;
+
+            // H：显示 / 隐藏交互点亮点（默认开）
+            if (Input.GetKeyDown(KeyCode.H)) HotspotGlint.ToggleHints();
+
+            // 阅读面板：Esc / 右键合上；打开期间冻结背后输入，避免误点热点。
+            ReadableUI.Tick();
+            AdaptiveAudio.Tick(bdt);
+            if (ReadableUI.IsOpen) return;
+
+            // 背包：B 打开/关闭；开场与对峙期间不响应，避免盖住模态界面。
+            if (!IntroUI.IsVisible && !ConfrontationUI.IsActive && Input.GetKeyDown(KeyCode.B))
+                BackpackUI.Toggle(state);
+            if (BackpackUI.IsOpen && Input.GetKeyDown(KeyCode.Escape)) BackpackUI.Close();
+
             if (state.ritualDone) return;
             // BCI 闭环推进（暂停/结局时 dt=0 自然冻结，BR-08）
-            float bdt = Time.deltaTime;
             MVPStress.Tick(bdt);
+            MVPSession.Tick(bdt);
             VignetteFX.Tick(bdt);
             StressHudUI.Tick();
             CalibUI.Tick(bdt);
@@ -485,17 +599,19 @@ namespace PaperCoffin.MVP
             TickPhone();
             TickGhost();
             // 转头：A/D 键 或 鼠标贴到屏幕左右边缘（0.6s 防抖，交互更跟手）
-            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) ||
-                Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
-                ToggleView();
-            else if (!AutoTestMode && Time.time - lastViewSwitch > 0.6f &&
-                     (Input.mousePosition.x < 48f || Input.mousePosition.x > Screen.width - 48f))
+            // 纯脑机模式完全由扫描器接管输入，不响应鼠标/键盘。
+            if (Mode != InputMode.BciOnly)
             {
-                lastViewSwitch = Time.time;
-                ToggleView();
+                if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) ||
+                    Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+                    ToggleView();
+                else if (!AutoTestMode && Time.time - lastViewSwitch > 0.6f &&
+                         (Input.mousePosition.x < 48f || Input.mousePosition.x > Screen.width - 48f))
+                {
+                    lastViewSwitch = Time.time;
+                    ToggleView();
+                }
             }
-            // 鼠标悬停提示
-            UpdateHover();
             meter.Refresh(state);
         }
 
@@ -543,11 +659,25 @@ namespace PaperCoffin.MVP
 
         void Die()
         {
+            MVPSession.Event("death", state.currentRoom.ToString());
             Story.Say(this, "v_s11_2_02");
-            state.heart = 1; state.warmth = 50f;
-            var target = state.RoomHasIncense(RoomId.StartingBedroom) ? RoomId.StartingBedroom : RoomId.Skywell;
-            if (spawnRoom != "StartingBedroom") target = (RoomId)System.Enum.Parse(typeof(RoomId), spawnRoom);
-            EnterRoom(target);
+            // 融合郑瑞航版：死亡回到最近一次「主动插香」的完整存档，而不是只换房间。
+            string spawn; RoomId room; Direction facing;
+            if (MVPSave.Load(state, out spawn, out room, out facing))
+            {
+                spawnRoom = spawn;
+                EnterRoom(room, facing);
+                Toast.Show("你回到了最近一次插香的地方。");
+            }
+            else
+            {
+                state.Reset();
+                state.Add(ItemId.Incense);
+                state.Add(ItemId.Incense);
+                spawnRoom = RoomId.StartingBedroom.ToString();
+                EnterRoom(RoomId.StartingBedroom);
+                Toast.Show("没有可用的插香存档，你在起始卧室醒来。");
+            }
         }
 
         // ========== 电话事件 ==========
@@ -574,6 +704,7 @@ namespace PaperCoffin.MVP
             }
             state.phoneRinging = false;
             state.phonePicked = true;
+            MVPSession.Event("phone", "picked");
             Toast.Show("你接起电话……那头没有声音。身后，D16 的方向，纸灵缓缓走进来。");
             StartCoroutine(PhoneConfront());
         }
@@ -581,12 +712,15 @@ namespace PaperCoffin.MVP
         IEnumerator PhoneConfront()
         {
             yield return new WaitForSeconds(1.2f);
+            // 纸灵从画面深处缓缓立起（融合郑瑞航演出方案），再进入教学对峙。
+            yield return SpiritStage.Emerge(transform, 4.2f);
             // 教学对峙（只要求 1 区）
             ConfrontationUI.StartConfront(this, teachingMode: true, end: OnPhoneConfrontEnd);
         }
 
         void OnPhoneConfrontEnd(bool victory)
         {
+            MVPSession.Event("confront", "phone/" + (victory ? "win" : "lose"));
             // 骨粉 + 解锁纸灵
             if (!state.Has(ItemId.BoneAsh))
             {
@@ -623,11 +757,14 @@ namespace PaperCoffin.MVP
         IEnumerator DelayedEncounter()
         {
             yield return new WaitForSeconds(0.6f);
+            // 自由遭遇同样先给一个短剪影出场，避免"突然弹界面"。
+            yield return SpiritStage.Emerge(transform, 2.4f);
             ConfrontationUI.StartConfront(this, teachingMode: false, end: OnFreeEncounterEnd);
         }
 
         void OnFreeEncounterEnd(bool victory)
         {
+            MVPSession.Event("confront", "free/" + (victory ? "win" : "lose"));
             // 胜利无事；失败已扣心气（在 Confront 内处理）
         }
 
@@ -643,49 +780,11 @@ namespace PaperCoffin.MVP
             }
             // 仪式高潮对白（材料齐→撞门→锁灵→选择提示）播完再进结局
             state.ritualDone = true;
+            MVPSession.Event("ritual", "materials_complete");
             Story.Play(this, "s8_3", () => Story.Play(this, "s8_4", () => EndingUI.Show(this)));
         }
 
         // ========== 其他 ==========
-        static void AddMarkerLine(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
-            Vector2 pivot, Vector2 anchoredPos, Vector2 size, Color color)
-        {
-            var img = UIFactory.CreateImage(parent, name, anchoredPos, size);
-            var rt = img.rectTransform;
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = size;
-            img.color = color;
-            img.raycastTarget = false;
-        }
-
-        void UpdateHover()
-        {
-            // 热点常显标记：悬停时整件物品的金色轮廓亮起；未悬停时轻微脉动
-            var mp = Input.mousePosition;
-            float pulse = 0.56f + 0.14f * Mathf.Sin(Time.time * 3f);
-            foreach (var btn in hotButtons)
-            {
-                if (btn == null) continue;
-                var rt = (RectTransform)btn.transform;
-                bool over = RectTransformUtility.RectangleContainsScreenPoint(rt, mp, null);
-                var tip = rt.Find("tip");
-                var marker = rt.Find("marker");
-                if (tip != null)
-                {
-                    tip.gameObject.SetActive(over); // 悬停显示、离开隐藏
-                    tip.GetComponent<Text>().color = new Color(1f, 0.92f, 0.75f, 1f);
-                }
-                if (marker != null)
-                {
-                    var cg = marker.GetComponent<CanvasGroup>();
-                    if (cg != null) cg.alpha = over ? 1f : pulse;
-                }
-            }
-        }
-
         void AmbientLoop()
         {
             // 环境提示循环（第一阶段预热）
@@ -715,12 +814,10 @@ namespace PaperCoffin.MVP
             }
         }
 
-        // ========== 存档 ==========
+        // ========== 存档（插香 = 完整存档） ==========
         public void Save()
         {
-            PlayerPrefs.SetString("mvp_spawn", spawnRoom);
-            PlayerPrefs.SetInt("mvp_heart", state.heart);
-            PlayerPrefs.Save();
+            MVPSave.Save(state, spawnRoom);
         }
 
         public static void CreateScene()
@@ -753,20 +850,33 @@ namespace PaperCoffin.MVP
 
             var b1 = UIFactory.CreateButton(canvas.transform, "end1", new Vector2(-300, -120), new Vector2(480, 110), new Color(0.18f, 0.1f, 0.08f, 0.95f));
             UIFactory.CreateText(b1.transform, "t", "把灵还给他，你留下", 34, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(470, 100));
-            b1.onClick.AddListener(() => Ending(canvas, "你撕下纸人，把灵还进弟弟的身体。\n他醒了，喊你『姐姐』。\n你笑了笑，把那颗干枯的灵眼放进自己的眼眶里。", "结局·替身"));
+            b1.onClick.AddListener(() => Ending(canvas, "你撕下纸人，把灵还进弟弟的身体。\n他醒了，喊你『姐姐』。\n你笑了笑，把那颗干枯的灵眼放进自己的眼眶里。", "结局·替身", "ending_substitute"));
 
             var b2 = UIFactory.CreateButton(canvas.transform, "end2", new Vector2(300, -120), new Vector2(480, 110), new Color(0.16f, 0.12f, 0.08f, 0.95f));
             UIFactory.CreateText(b2.transform, "t", "烧掉纸人，你活下去", 34, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(470, 100));
-            b2.onClick.AddListener(() => Ending(canvas, "纸人燃起。火焰里，弟弟最后喊了一声你的名字。\n你活着。只是从此，纸灰的味道再也散不去。", "结局·灰"));
+            b2.onClick.AddListener(() => Ending(canvas, "纸人燃起。火焰里，弟弟最后喊了一声你的名字。\n你活着。只是从此，纸灰的味道再也散不去。", "结局·灰", "ending_ashes"));
         }
 
-        static void Ending(Canvas canvas, string text, string title)
+        static void Ending(Canvas canvas, string text, string title, string endingId)
         {
+            // 结局即通关：清掉插香存档，避免「继续游戏」回到已结束的一局。
+            MVPSave.Delete();
+            string summary = MVPSession.End(endingId);
             foreach (Transform c in canvas.transform) if (c.name != "bg" && c.name != "title" && c.name != "desc") Destroy(c.gameObject);
             var t = canvas.transform.Find("title");
             if (t != null) t.GetComponent<Text>().text = title;
             var d = canvas.transform.Find("desc");
             if (d != null) d.GetComponent<Text>().text = text;
+
+            if (!string.IsNullOrEmpty(summary))
+            {
+                var s = UIFactory.CreateText(canvas.transform, "sessionSummary", summary, 20,
+                    TextAnchor.MiddleCenter, new Vector2(0, -350), new Vector2(1600, 110));
+                s.color = new Color(0.72f, 0.66f, 0.56f, 0.95f);
+                s.horizontalOverflow = HorizontalWrapMode.Wrap;
+                s.verticalOverflow = VerticalWrapMode.Overflow;
+                s.raycastTarget = false;
+            }
         }
 
         static void Destroy(Object o) => Object.Destroy(o);

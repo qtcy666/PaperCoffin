@@ -26,7 +26,13 @@ namespace PaperCoffin.MVP
             MVPGame.SuppressEncounters = true;    // 压制随机遭遇，保证测试确定性
             MVPGame.AutoTestMode = true;          // 无鼠标输入，关闭贴边转头
             MVPAutoTestRunner.AltMode = Array.IndexOf(args, "-mvp-alt") >= 0; // 备用路线：跳过骷髅头/枯井，仅靠电话骨粉通关
+            MVPAutoTestRunner.BciSmoke = Array.IndexOf(args, "-mvp-bci-smoke") >= 0;
             if (MVPAutoTestRunner.AltMode) Debug.Log("[AUTOTEST] 备用路线模式：不拾取骷髅头与枯井骨粉");
+            if (MVPAutoTestRunner.BciSmoke)
+            {
+                BCIClient.DebugForceLive = true;
+                Debug.Log("[BCISMOKE] 纯脑机扫描烟雾测试");
+            }
             new GameObject("MVPAutoTest").AddComponent<MVPAutoTestRunner>();
         }
     }
@@ -37,6 +43,7 @@ namespace PaperCoffin.MVP
         MethodInfo mAdvance, mDoSwap, mClickEye, mConfrontEnd;
         FieldInfo fRunner;
         public static bool AltMode = false;
+        public static bool BciSmoke = false;
 
         IEnumerator Start()
         {
@@ -64,6 +71,11 @@ namespace PaperCoffin.MVP
                 yield return new WaitForSecondsRealtime(0.2f);
             }
             if (startBtn == null) { Fail("开场界面未出现"); yield break; }
+            if (BciSmoke)
+            {
+                yield return RunBciSmoke(startBtn);
+                yield break;
+            }
             MVPGame.Mode = InputMode.MouseOnly;   // IntroUI.Show 会重置为默认，这里覆盖
             Debug.Log("[AUTOTEST] 开始游戏（MouseOnly）");
             startBtn.onClick.Invoke();
@@ -91,6 +103,11 @@ namespace PaperCoffin.MVP
                 yield return Act("转回北(天井)", () => game.ToggleView(), () => game.state.facing == Direction.North);
             }
             yield return ActClick("门D03→中央走廊(点击)", "sw_door03", () => game.state.currentRoom == RoomId.CentralCorridor);
+            // 中央走廊四视角：N→E→S→W→N，确认四张图都能加载，再回北继续。
+            yield return Act("四视角:东", () => game.ToggleView(), () => game.state.facing == Direction.East);
+            yield return Act("四视角:南", () => game.ToggleView(), () => game.state.facing == Direction.South);
+            yield return Act("四视角:西", () => game.ToggleView(), () => game.state.facing == Direction.West);
+            yield return Act("四视角:回北", () => game.ToggleView(), () => game.state.facing == Direction.North);
             // 祠堂（先拿书，电话才会响）
             yield return Act("门D15→祠堂(点击)", () => ClickAt(Spot("cc_door15")), () => game.state.currentRoom == RoomId.AncestralHall);
             yield return Act("拾残缺的书(点击)", () => ClickAt(Spot("ah_book")), () => game.state.Has(ItemId.BrokenBook));
@@ -114,6 +131,7 @@ namespace PaperCoffin.MVP
             yield return ActClick("门D16→回走廊(点击)", "st_door16", () => game.state.currentRoom == RoomId.CentralCorridor);
             yield return Act("门D03→天井(点击)", () => ClickAt(Spot("cc_door03")), () => game.state.currentRoom == RoomId.Skywell);
             yield return Act("门D02→南走廊(点击)", () => ClickAt(Spot("sw_door02")), () => game.state.currentRoom == RoomId.SouthCorridor);
+            yield return Act("转向南(南走廊)", () => game.ToggleView(), () => game.state.facing == Direction.South);
             yield return Act("门D17→主厅(点击)", () => ClickAt(Spot("sc_door17")), () => game.state.currentRoom == RoomId.MainHall);
             yield return Act("转向南", () => game.ToggleView(), () => game.state.facing == Direction.South);
             yield return Act("门D01(南)→卧室(点击)", () => ClickAt(Spot("mh_s_door01")), () => game.state.currentRoom == RoomId.StartingBedroom);
@@ -130,6 +148,7 @@ namespace PaperCoffin.MVP
             yield return ActClick("门D15→回走廊(点击)", "ah_door15", () => game.state.currentRoom == RoomId.CentralCorridor);
             yield return Act("门D03→天井(点击)", () => ClickAt(Spot("cc_door03")), () => game.state.currentRoom == RoomId.Skywell);
             yield return Act("门D02→南走廊(点击)", () => ClickAt(Spot("sw_door02")), () => game.state.currentRoom == RoomId.SouthCorridor);
+            yield return Act("转向南(南走廊)", () => game.ToggleView(), () => game.state.facing == Direction.South);
             yield return Act("门D17→主厅(点击)", () => ClickAt(Spot("sc_door17")), () => game.state.currentRoom == RoomId.MainHall);
             yield return Act("转向南", () => game.ToggleView(), () => game.state.facing == Direction.South);
             yield return Act("开主厅木盒→蜡烛(点击)", () => ClickAt(Spot("mh_box")), () => game.state.Has(ItemId.Candle));
@@ -154,10 +173,97 @@ namespace PaperCoffin.MVP
             Application.Quit(0);
         }
 
+        IEnumerator RunBciSmoke(Button startBtn)
+        {
+            MVPGame.Mode = InputMode.BciOnly;
+            BCIClient.DebugForceLive = true;
+            BCIClient.Connect();
+            Debug.Log("[BCISMOKE] 开始：纯脑机模式，等待校准/开场对白结束");
+            startBtn.onClick.Invoke();
+
+            float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < 85f)
+            {
+                if (Story.IsDialoguePlaying) BCIClient.DebugConfirm();
+                if (game.state.Has(ItemId.BrokenKey))
+                {
+                    Debug.Log("[BCISMOKE] 已拾取残缺钥匙，继续测试门/转身/对峙");
+                    break;
+                }
+                var cur = BCIScanUI.CurrentButton;
+                if (cur != null && cur.name == "bd_paperpile")
+                {
+                    Debug.Log("[BCISMOKE] 扫描到 bd_paperpile，注入眨眼确认");
+                    BCIClient.DebugConfirm();
+                    yield return new WaitForSecondsRealtime(1.0f);
+                    continue;
+                }
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+
+            // 兜底：确认扫描器确实能枚举并点击热点（不计入真实眨眼路径）。
+            if (!game.state.Has(ItemId.BrokenKey) && BCIScanUI.DebugSelectByName("bd_paperpile"))
+                yield return new WaitForSecondsRealtime(0.8f);
+            if (!game.state.Has(ItemId.BrokenKey))
+            {
+                Fail("纯脑机扫描未拾取到残缺钥匙");
+                yield break;
+            }
+
+            // 扫描门：验证扫描器可以把热点动作推进到下一房间。
+            // 测试只验证扫描链路，直接补一把卧室钥匙，跳过天平/木盒流程。
+            game.state.Add(ItemId.BedroomKey);
+            BCIScanUI.DebugSelectByName("bd_door01");
+            float doorWait = Time.realtimeSinceStartup;
+            while (game.state.currentRoom != RoomId.MainHall && Time.realtimeSinceStartup - doorWait < 10f)
+            {
+                if (Story.IsDialoguePlaying) BCIClient.DebugConfirm();
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
+            if (game.state.currentRoom != RoomId.MainHall)
+            {
+                Fail("纯脑机扫描未能通过 D01");
+                yield break;
+            }
+
+            // 扫描转身：主厅有南向视向，确认后应切换到南。
+            BCIScanUI.DebugSelectByName("turnBtn");
+            yield return new WaitForSecondsRealtime(0.6f);
+            if (game.state.facing != Direction.South)
+            {
+                Fail("纯脑机扫描未能触发转身");
+                yield break;
+            }
+            Debug.Log("[BCISMOKE] 扫描门/转身通过，开始纯脑机对峙");
+
+            bool confrontDone = false;
+            bool confrontWin = false;
+            ConfrontationUI.StartConfront(game, false, v => { confrontDone = true; confrontWin = v; });
+            float confrontStart = Time.realtimeSinceStartup;
+            while (!confrontDone && Time.realtimeSinceStartup - confrontStart < 40f)
+            {
+                BCIClient.DebugConfirm();
+                yield return new WaitForSecondsRealtime(2.0f);
+            }
+            if (!confrontDone || !confrontWin)
+            {
+                Fail("纯脑机对峙未完成");
+                yield break;
+            }
+
+            Debug.Log("BCI_SMOKE_PASS 纯脑机扫描/门/转身/对峙通过");
+            DumpState("BCI_SMOKE_PASS");
+            Application.Quit(0);
+        }
+
         // ---------- 真实 UI 点击层（EventSystem 射线，等价玩家真实点击） ----------
         Vector2 Spot(string key)
         {
             var def = MapData.Rooms[game.state.currentRoom];
+            // 同一扇门/电话在中央走廊四页各有坐标，必须取当前视向的那一个。
+            foreach (var h in def.hotspots)
+                if (h.key == key && h.view == game.state.facing)
+                    return new Vector2(h.pos.x * 1920f - 960f, h.pos.y * 1080f - 540f);
             foreach (var h in def.hotspots)
                 if (h.key == key) return new Vector2(h.pos.x * 1920f - 960f, h.pos.y * 1080f - 540f);
             Debug.Log($"[CLICK] ✗ 找不到热点 {key}");

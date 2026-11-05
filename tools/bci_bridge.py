@@ -7,7 +7,8 @@ Xmuse / Muse 头环 -> 《纸灵》脑机桥
     Muse 头环 --BLE--> muselsl --> 本脚本(EEG -> 紧张度) --TCP--> 游戏 BCIClient(127.0.0.1:9000)
 
 游戏端协议(已内置, 无需改 Unity):
-    每行一个 JSON: {"fear": 0.0~1.0, "target": "left|right|center|none"}
+    每行一个 JSON: {"fear": 0.0~1.0, "target": "left|right|center|none", "blink": bool, "jaw": bool}
+    blink/jaw 是睡意之外的单次确认事件；旧版游戏会忽略这两个字段。
 
 支持头环型号:
     - Muse 2 / Muse S (经典协议, 12 行 = 4 通道 x 3 采样)
@@ -15,6 +16,7 @@ Xmuse / Muse 头环 -> 《纸灵》脑机桥
 
 用法:
     python3 tools/bci_bridge.py --simulate           # 无头环: 发送模拟数据, 先验证游戏链路
+    python3 tools/bci_bridge.py --simulate --simulate-blink  # 无头环测试纯脑机扫描+确认
     python3 tools/bci_bridge.py --list               # 只扫描, 列出附近头环
     python3 tools/bci_bridge.py                      # 自动扫描并连接头环(自动识别型号)
     python3 tools/bci_bridge.py -a <地址>            # 指定设备地址
@@ -51,8 +53,8 @@ class GameLink:
         self.running = True
         threading.Thread(target=self._run, daemon=True).start()
 
-    def send(self, fear, target="none"):
-        item = (float(fear), target)
+    def send(self, fear, target="none", blink=False, jaw=False):
+        item = (float(fear), target, bool(blink), bool(jaw))
         try:
             self.q.put_nowait(item)
         except queue.Full:
@@ -90,10 +92,15 @@ class GameLink:
                     self.conn = conn
                     print(f"[bridge] 游戏已连接（{addr[0]}）", flush=True)
                 try:
-                    fear, target = self.q.get(timeout=1.0)
+                    fear, target, blink, jaw = self.q.get(timeout=1.0)
                 except queue.Empty:
                     continue
-                line = json.dumps({"fear": round(fear, 4), "target": target}) + "\n"
+                line = json.dumps({
+                    "fear": round(fear, 4),
+                    "target": target,
+                    "blink": bool(blink),
+                    "jaw": bool(jaw),
+                }) + "\n"
                 self.conn.sendall(line.encode("utf-8"))
             except Exception as e:
                 if self.conn is not None:
@@ -141,6 +148,8 @@ class StressEstimator:
         self.buf = {c: [] for c in ("AF7", "AF8", "TP9", "TP10")}
         self.smoothed = 0.3
         self.last = 0.3
+        self.pending_blink = False
+        self.last_blink_at = 0.0
 
     def feed(self, channels):
         for name, values in channels.items():
@@ -149,6 +158,36 @@ class StressEstimator:
             self.buf[name].extend(float(v) for v in values)
             if len(self.buf[name]) > WINDOW * 2:
                 del self.buf[name][:-WINDOW * 2]
+        self._detect_blink()
+
+    def _detect_blink(self):
+        """用 AF7/AF8 的短时高幅伪迹检测眨眼；只产生一次边沿，0.5s 不应期。"""
+        now = time.time()
+        if now - self.last_blink_at < 0.5:
+            return
+        chunks = []
+        for name in ("AF7", "AF8"):
+            x = self.buf.get(name, [])
+            if len(x) >= 16:
+                chunks.append(np.asarray(x[-64:], dtype=float))
+        if not chunks:
+            return
+        x = np.concatenate(chunks)
+        x = x[np.isfinite(x)]
+        if x.size < 16:
+            return
+        med = float(np.median(x))
+        mad = float(np.median(np.abs(x - med))) + 1e-6
+        peak = float(np.max(np.abs(x - med)))
+        # 经验阈值：正常 EEG 起伏通常远低于 90；超过基线 8×MAD 也视为眨眼。
+        if peak > max(90.0, 8.0 * mad):
+            self.pending_blink = True
+            self.last_blink_at = now
+
+    def consume_blink(self):
+        hit = self.pending_blink
+        self.pending_blink = False
+        return hit
 
     def estimate(self):
         spectra = []
@@ -180,9 +219,9 @@ class StressEstimator:
 # --------------------------------------------------------------------------
 # 模拟数据源（无头环也能验证整条游戏链路）
 # --------------------------------------------------------------------------
-def run_simulate(link):
+def run_simulate(link, simulate_blink=False):
     print("[bridge] 模拟模式：不需要头环，向游戏发送模拟紧张度")
-    print("[bridge] 游戏里选「辅助模式」才会启用脑机联动（鼠标模式不显示压力）")
+    print("[bridge] 游戏里选「纯脑机扫描」即可测试扫描；--simulate-blink 会模拟眨眼确认")
     t = 0.0
     try:
         while True:
@@ -190,9 +229,11 @@ def run_simulate(link):
             base = 0.35 + 0.22 * np.sin(t * 0.15) + 0.08 * np.sin(t * 0.7)
             noise = float(np.random.normal(0, 0.02))
             fear = min(max(base + noise, 0.02), 0.98)
-            link.send(fear)
+            # 每 3 秒触发一次确认，方便无头环走通扫描流程。
+            blink = simulate_blink and int(t / 3.0) != int(max(t - 0.25, 0.0) / 3.0)
+            link.send(fear, "none", blink=blink)
             if int(t * 4) % 8 == 0:
-                print(f"[bridge] fear={fear:.2f}")
+                print(f"[bridge] fear={fear:.2f}" + ("  blink" if blink else ""))
             t += 0.25
             time.sleep(0.25)
     except KeyboardInterrupt:
@@ -286,8 +327,9 @@ def run_muse(args, link):
     try:
         while True:
             fear = est.estimate()
+            blink = est.consume_blink()
             if fear is not None:
-                link.send(fear)
+                link.send(fear, "none", blink=blink)
                 now = time.time()
                 if now - last_print > 2.0:
                     print(f"[bridge] fear={fear:.2f}")
@@ -307,6 +349,7 @@ def run_muse(args, link):
 def main():
     p = argparse.ArgumentParser(description="Xmuse/Muse -> 纸灵 脑机桥")
     p.add_argument("--simulate", action="store_true", help="模拟模式（无头环）")
+    p.add_argument("--simulate-blink", action="store_true", help="模拟模式每 3 秒发一次眨眼确认")
     p.add_argument("--list", dest="list_only", action="store_true", help="只扫描并列出附近头环")
     p.add_argument("-a", "--address", help="头环蓝牙地址")
     p.add_argument("--model", default="auto", choices=("auto", "athena", "legacy"),
@@ -317,7 +360,7 @@ def main():
 
     link = GameLink(port=args.port)
     if args.simulate:
-        run_simulate(link)
+        run_simulate(link, simulate_blink=args.simulate_blink)
         return 0
     try:
         return run_muse(args, link)

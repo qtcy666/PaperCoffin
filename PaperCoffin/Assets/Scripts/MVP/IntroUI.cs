@@ -31,8 +31,10 @@ namespace PaperCoffin.MVP
 
         static List<ModeButton> modeBtns;
         static Text modeDesc;
+        static Canvas canvas;
+        public static bool IsVisible => canvas != null;
 
-        public static void Show(MVPGame game, Action onStart)
+        public static void Show(MVPGame game, Action onStart, Action onContinue = null)
         {
             // UI 按钮点击依赖 EventSystem，场景里没有则补建
             if (UnityEngine.EventSystems.EventSystem.current == null)
@@ -41,7 +43,7 @@ namespace PaperCoffin.MVP
                 UnityEngine.Object.DontDestroyOnLoad(es);
             }
 
-            var canvas = UIFactory.CreateCanvas("Intro", 200, game.transform);
+            canvas = UIFactory.CreateCanvas("Intro", 200, game.transform);
             var group = canvas.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
 
@@ -76,7 +78,7 @@ namespace PaperCoffin.MVP
             AddOutline(title.gameObject, new Color(0.08f, 0.02f, 0.02f, 1f), new Vector2(3.5f, -3.5f));
             AddOutline(title.gameObject, new Color(0.5f, 0.16f, 0.12f, 0.55f), new Vector2(-2f, 2f));
 
-            var sub = UIFactory.CreateText(canvas.transform, "Sub", "脑机接口 · 恐怖解谜小游戏", 26, TextAnchor.MiddleCenter, new Vector2(0, 132), new Vector2(1200, 40));
+            var sub = UIFactory.CreateText(canvas.transform, "Sub", "脑机接口 · 恐怖解谜小游戏　|　" + MVPVersion.Label, 26, TextAnchor.MiddleCenter, new Vector2(0, 132), new Vector2(1200, 40));
             sub.color = GoldDim;
             AddOutline(sub.gameObject, new Color(0, 0, 0, 0.7f), new Vector2(1.5f, -1.5f));
 
@@ -97,29 +99,52 @@ namespace PaperCoffin.MVP
             AddOutline(modeLabel.gameObject, new Color(0, 0, 0, 0.7f), new Vector2(1.5f, -1.5f));
 
             modeBtns = new List<ModeButton>();
-            BuildModeButton(canvas.transform, InputMode.MouseOnly, "纯鼠标", new Vector2(-230, -318));
-            BuildModeButton(canvas.transform, InputMode.Assistive, "两者辅助", new Vector2(230, -318));
+            BuildModeButton(canvas.transform, InputMode.MouseOnly, "纯鼠标", new Vector2(-330, -318));
+            BuildModeButton(canvas.transform, InputMode.Assistive, "两者辅助", new Vector2(0, -318));
+            BuildModeButton(canvas.transform, InputMode.BciOnly, "纯脑机扫描", new Vector2(330, -318));
             MVPGame.Mode = InputMode.Assistive; // 默认推荐
 
             modeDesc = UIFactory.CreateText(canvas.transform, "ModeDesc", "", 22, TextAnchor.MiddleCenter, new Vector2(0, -402), new Vector2(1500, 44));
             modeDesc.color = Paper;
             AddOutline(modeDesc.gameObject, new Color(0, 0, 0, 0.75f), new Vector2(1.5f, -1.5f));
 
+            string saveSummary;
+            bool hasSave = MVPSave.TryGetSummary(out saveSummary) && onContinue != null;
             var tip = UIFactory.CreateText(canvas.transform, "Tip",
-                "操作：A/D 转头 · 点击金色圆环交互 · 悬停查看名称 · 点击字幕推进对白",
-                20, TextAnchor.MiddleCenter, new Vector2(0, -462), new Vector2(1400, 36));
-            tip.color = new Color(0.62f, 0.60f, 0.55f, 1f);
+                hasSave ? saveSummary : "鼠标：A/D 或「转身」切换视向，点击可疑物品。纯脑机：自动扫描，眨眼确认。",
+                19, TextAnchor.MiddleCenter, new Vector2(0, -462), new Vector2(1500, 36));
+            tip.color = hasSave ? new Color(0.86f, 0.72f, 0.50f, 1f) : new Color(0.62f, 0.60f, 0.55f, 1f);
             AddOutline(tip.gameObject, new Color(0, 0, 0, 0.6f), new Vector2(1.2f, -1.2f));
 
-            // ---- 开始按钮（外框 + 底 + 文字）----
-            var frame = UIFactory.CreateImage(canvas.transform, "StartFrame", new Vector2(0, -540), new Vector2(396, 106));
+            // ---- 开始 / 继续按钮（有存档时并排）----
+            float startX = hasSave ? -190f : 0f;
+            var frame = UIFactory.CreateImage(canvas.transform, "StartFrame", new Vector2(startX, -540), new Vector2(396, 106));
             frame.color = new Color(Gold.r, Gold.g, Gold.b, 0.55f);
             frame.raycastTarget = false;
-            var btn = UIFactory.CreateButton(canvas.transform, "StartBtn", new Vector2(0, -540), new Vector2(382, 92), new Color(0.50f, 0.14f, 0.11f, 1f));
-            var btnText = UIFactory.CreateText(btn.transform, "Label", "开 始 游 戏", 34, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(382, 92));
+            var btn = UIFactory.CreateButton(canvas.transform, "StartBtn", new Vector2(startX, -540), new Vector2(382, 92), new Color(0.50f, 0.14f, 0.11f, 1f));
+            var btnText = UIFactory.CreateText(btn.transform, "Label", hasSave ? "开始新游戏" : "开 始 游 戏", 34, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(382, 92));
             btnText.color = new Color(0.98f, 0.92f, 0.82f, 1f);
             AddOutline(btnText.gameObject, new Color(0.1f, 0.02f, 0.02f, 1f), new Vector2(2f, -2f));
             btnText.raycastTarget = false;
+
+            if (hasSave)
+            {
+                var contFrame = UIFactory.CreateImage(canvas.transform, "ContinueFrame", new Vector2(190, -540), new Vector2(396, 106));
+                contFrame.color = new Color(Gold.r, Gold.g, Gold.b, 0.55f);
+                contFrame.raycastTarget = false;
+                var contBtn = UIFactory.CreateButton(canvas.transform, "ContinueBtn", new Vector2(190, -540), new Vector2(382, 92), new Color(0.30f, 0.22f, 0.12f, 1f));
+                var contText = UIFactory.CreateText(contBtn.transform, "Label", "继 续 游 戏", 34, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(382, 92));
+                contText.color = new Color(0.98f, 0.92f, 0.82f, 1f);
+                AddOutline(contText.gameObject, new Color(0.1f, 0.02f, 0.02f, 1f), new Vector2(2f, -2f));
+                contText.raycastTarget = false;
+                contBtn.onClick.AddListener(() =>
+                {
+                    var closing = canvas;
+                    canvas = null;
+                    UnityEngine.Object.Destroy(closing.gameObject);
+                    if (onContinue != null) onContinue();
+                });
+            }
 
             // 角落装饰（四角暗红短竖线）
             DecorateCorners(canvas.transform);
@@ -128,7 +153,9 @@ namespace PaperCoffin.MVP
 
             btn.onClick.AddListener(() =>
             {
-                UnityEngine.Object.Destroy(canvas.gameObject);
+                var closing = canvas;
+                canvas = null;
+                UnityEngine.Object.Destroy(closing.gameObject);
                 if (onStart != null) onStart();
             });
 
@@ -165,10 +192,13 @@ namespace PaperCoffin.MVP
             switch (MVPGame.Mode)
             {
                 case InputMode.MouseOnly:
-                    modeDesc.text = "纯鼠标：鼠标凝视 + 键盘转头，无需任何设备";
+                    modeDesc.text = "纯鼠标：鼠标凝视 + 键盘转身，无需任何设备";
+                    break;
+                case InputMode.BciOnly:
+                    modeDesc.text = "纯脑机：自动扫描交互项，眨眼确认；不碰鼠标键盘";
                     break;
                 default:
-                    modeDesc.text = "两者辅助：脑机优先，未连接设备时自动用鼠标操作";
+                    modeDesc.text = "两者辅助：脑机压力联动，鼠标/扫描辅助操作";
                     break;
             }
         }

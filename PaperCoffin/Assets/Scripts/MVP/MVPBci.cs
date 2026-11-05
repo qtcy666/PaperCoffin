@@ -28,13 +28,13 @@ namespace PaperCoffin.MVP
         public static bool OverThreshold => Value01 > 0.7f;          // PRD: 压力>70%
 
         public static string SourceLabel =>
-            MVPGame.Mode != InputMode.Assistive ? "模拟"
+            MVPGame.Mode == InputMode.MouseOnly ? "模拟"
             : BCIClient.Live ? "真实"
             : BCIClient.Waiting ? "重连"
             : "模拟";
 
-        /// <summary>脑机闭环总开关：仅辅助模式启用（鼠标模式=纯玩，无压力系统）。</summary>
-        public static bool BciEnabled => MVPGame.Mode == InputMode.Assistive;
+        /// <summary>脑机闭环总开关：辅助/纯脑机模式启用（纯鼠标=纯玩，无压力系统）。</summary>
+        public static bool BciEnabled => MVPGame.Mode != InputMode.MouseOnly;
 
         /// <summary>事件唤醒（对峙开始/被袭/掉心气等）：立即抬高压力，随后缓慢回落。</summary>
         public static void Kick(float amount) { if (BciEnabled) excite = Mathf.Min(excite + amount, 0.75f); }
@@ -62,7 +62,7 @@ namespace PaperCoffin.MVP
 
         static float RawSource()
         {
-            if (MVPGame.Mode == InputMode.Assistive && BCIClient.Live)
+            if (MVPGame.Mode != InputMode.MouseOnly && BCIClient.Live)
             {
                 float fear; string _; BCIClient.Get(out fear, out _);
                 return fear;
@@ -195,7 +195,7 @@ namespace PaperCoffin.MVP
             signalText.color = BciOn() ? new Color(0.6f, 0.85f, 0.6f, 0.9f) : new Color(0.9f, 0.65f, 0.4f, 0.9f);
         }
 
-        static bool BciOn() => MVPGame.Mode == InputMode.Assistive && BCIClient.Live;
+        static bool BciOn() => MVPGame.Mode != InputMode.MouseOnly && BCIClient.Live;
 
         public static void Tick(float dt)
         {

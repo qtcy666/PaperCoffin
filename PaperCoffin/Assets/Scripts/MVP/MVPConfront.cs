@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace PaperCoffin.MVP
 {
-    // ========== BCI 客户端（TCP 9000，JSON {"fear":0~1,"target":"left|right|center"}） ==========
+    // ========== BCI 客户端（TCP 9000，JSON {"fear":0~1,"target":"left|right|center","blink":bool,"jaw":bool}） ==========
     public static class BCIClient
     {
         static TcpClient client;
@@ -21,12 +21,14 @@ namespace PaperCoffin.MVP
         static volatile bool connected = false;
         static volatile bool wantConnection = false;
         static long lastPacketTicks = 0;
+        static int confirmPulse = 0;
+        public static bool DebugForceLive = false; // 仅自动化烟雾测试使用
         static readonly object lockObj = new object();
 
         public static bool Connected => connected;
         /// <summary>最近 4 秒内收到过有效数据；断流时玩法自动回退模拟。</summary>
-        public static bool Live => connected && lastPacketTicks > 0 &&
-            (DateTime.UtcNow.Ticks - Interlocked.Read(ref lastPacketTicks)) < TimeSpan.TicksPerSecond * 4;
+        public static bool Live => DebugForceLive || (connected && lastPacketTicks > 0 &&
+            (DateTime.UtcNow.Ticks - Interlocked.Read(ref lastPacketTicks)) < TimeSpan.TicksPerSecond * 4);
         /// <summary>辅助模式正在尝试连接/重连。</summary>
         public static bool Waiting => wantConnection && !Live;
 
@@ -67,6 +69,7 @@ namespace PaperCoffin.MVP
                         reader = new StreamReader(stream);
                         connected = true;
                         lastPacketTicks = DateTime.UtcNow.Ticks;
+                        Interlocked.Exchange(ref confirmPulse, 0);
                         Debug.Log("[MVP] BCI 已连接 localhost:9000");
 
                         string line;
@@ -83,6 +86,9 @@ namespace PaperCoffin.MVP
                                     if (fear != null) lastFear = Mathf.Clamp01(float.Parse(fear));
                                     if (target != null) lastTarget = target;
                                 }
+                                // 眨眼/咬牙只作为离散确认事件，不参与连续值滤波。
+                                if (IsTrue(Extract(line, "blink")) || IsTrue(Extract(line, "jaw")))
+                                    Interlocked.Increment(ref confirmPulse);
                                 Interlocked.Exchange(ref lastPacketTicks, DateTime.UtcNow.Ticks);
                             }
                             catch { }
@@ -127,10 +133,20 @@ namespace PaperCoffin.MVP
                 int end = json.IndexOf('"', start + 1);
                 return end > start ? json.Substring(start + 1, end - start - 1) : null;
             }
+            if (string.Compare(json, start, "true", 0, 4, StringComparison.OrdinalIgnoreCase) == 0) return "true";
+            if (string.Compare(json, start, "false", 0, 5, StringComparison.OrdinalIgnoreCase) == 0) return "false";
             int end2 = start;
             while (end2 < json.Length && (char.IsDigit(json[end2]) || json[end2] == '.' || json[end2] == '-')) end2++;
             return end2 > start ? json.Substring(start, end2 - start) : null;
         }
+
+        static bool IsTrue(string s) => string.Equals(s, "true", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>取一次确认脉冲；每帧最多消费一次，避免连发。</summary>
+        public static bool ConsumeConfirm() => Interlocked.Exchange(ref confirmPulse, 0) > 0;
+
+        /// <summary>自动化测试注入确认；真实游戏不使用。</summary>
+        public static void DebugConfirm() => Interlocked.Increment(ref confirmPulse);
 
         public static void Get(out float fear, out string target)
         {
@@ -141,6 +157,7 @@ namespace PaperCoffin.MVP
         {
             wantConnection = false;
             connected = false;
+            Interlocked.Exchange(ref confirmPulse, 0);
             CloseSockets();
         }
     }
@@ -173,8 +190,15 @@ namespace PaperCoffin.MVP
         static float fearAccum;     // 积温消耗
         static bool fearSpikePlayed; // 每场对峙只播一次恐怖升级警告
         static Image bgDark;        // 恐怖阶段暗角
+        static Image spiritBg;      // 纸灵脸部（8 种缝线组合）
         static Image flash;         // 跳脸闪
         static Text infoText;
+
+        static int scanIndex;       // 纯脑机：当前扫描的缝合口
+        static int activeZone = -1; // 纯脑机：已锁定、正在累计注视的缝合口
+        static float scanTimer;
+
+        public static bool IsActive => canvas != null;
 
         public static void StartConfront(MVPGame g, bool teachingMode, Action<bool> end)
         {
@@ -187,21 +211,34 @@ namespace PaperCoffin.MVP
             var st = game.state;
             st.confrontTeaching = teaching ? 1 : st.confrontTeaching;
 
-            BCIClient.Connect();
             if (MVPGame.Mode == InputMode.MouseOnly) BCIClient.Disconnect(); // 纯鼠标：不依赖脑机
+            else BCIClient.Connect();
             canvas = UIFactory.CreateCanvas("Confront", 80, g.transform);
+
+            // 底：纸灵脸部特写（吴宇桐第 4 批）。缺图时退回纯黑，保证可玩。
             bgDark = UIFactory.CreateImage(canvas.transform, "dark", Vector2.zero, new Vector2(1920, 1080));
             bgDark.color = new Color(0.008f, 0.004f, 0.004f, 1f);
+            spiritBg = UIFactory.CreateImage(canvas.transform, "spiritFace", Vector2.zero, new Vector2(1920, 1080));
+            spiritBg.sprite = SpiritArt.Face(false, false, false);
+            spiritBg.preserveAspect = false;
+            spiritBg.raycastTarget = false;
+            spiritBg.enabled = spiritBg.sprite != null;
+
+            // 压暗一层，保证提示文字可读，同时保留脸部的暗部细节。
+            var tint = UIFactory.CreateImage(canvas.transform, "spiritTint", Vector2.zero, new Vector2(1920, 1080));
+            tint.color = new Color(0.02f, 0.012f, 0.008f, 0.34f);
+            tint.raycastTarget = false;
+
             flash = UIFactory.CreateImage(canvas.transform, "flash", Vector2.zero, new Vector2(1920, 1080));
             flash.color = new Color(1f, 0.2f, 0.1f, 0f);
             flash.raycastTarget = false;
             infoText = UIFactory.CreateText(canvas.transform, "info", "不要闭眼。看着它。", 46, TextAnchor.MiddleCenter, new Vector2(0, -440), new Vector2(1600, 60));
             infoText.color = new Color(0.92f, 0.5f, 0.3f, 1f);
 
-            // 3 个缝合口（占位美术）
+            // 3 个缝合口：位置对齐脸部素材（1920×1080）上的左眼窝 / 右眼窝 / 额头竖缝。
             zones.Clear();
             var freqs = new float[] { 12f, 13f, 15f };
-            var positions = new Vector2[] { new Vector2(-280, 120), new Vector2(280, 120), new Vector2(0, -40) };
+            var positions = new Vector2[] { new Vector2(-320, 85), new Vector2(350, 85), new Vector2(0, 356) };
             string[] zoneNames = { "左眼窝", "右眼窝", "额头竖缝" };
             for (int i = 0; i < 3; i++)
             {
@@ -209,18 +246,20 @@ namespace PaperCoffin.MVP
                 z.freq = freqs[i];
                 z.pos = positions[i];
                 z.phase = i * 2.1f;
-                z.dot = UIFactory.CreateImage(canvas.transform, $"zone{i}", z.pos, new Vector2(190, 150));
-                z.dot.color = new Color(0.35f, 0.05f, 0.05f, 0.15f);
+                z.dot = UIFactory.CreateImage(canvas.transform, $"zone{i}", z.pos, new Vector2(210, 210));
+                z.dot.sprite = UIFactory.GetRingSprite();
+                z.dot.preserveAspect = true;
+                z.dot.color = new Color(0.42f, 0.06f, 0.06f, 0.15f);
                 z.dot.raycastTarget = false;
-                var label = UIFactory.CreateText(canvas.transform, $"zl{i}", zoneNames[i], 22, TextAnchor.MiddleCenter, z.pos + new Vector2(0, -95), new Vector2(200, 30));
-                label.color = new Color(0.8f, 0.7f, 0.6f, 0.5f);
+                var label = UIFactory.CreateText(canvas.transform, $"zl{i}", zoneNames[i], 22, TextAnchor.MiddleCenter, z.pos + new Vector2(0, -118), new Vector2(200, 30));
+                label.color = new Color(0.86f, 0.74f, 0.62f, 0.55f);
                 zones.Add(z);
             }
 
             // 教学：只要求点亮第 1 区
             if (teaching)
             {
-                infoText.text = "教学对峙：把视线/光标停在【左眼窝】上，累计 3 秒。";
+                infoText.text = "教学对峙：扫描到【左眼窝】后眨眼锁定，累计 3 秒。";
             }
 
             timer = 30f;
@@ -228,6 +267,9 @@ namespace PaperCoffin.MVP
             blinkTimer = 0f;
             immunity = 0f;
             fearSpikePlayed = false;
+            scanIndex = 0;
+            activeZone = -1;
+            scanTimer = 0f;
             var runner = canvas.gameObject.AddComponent<CoroutineRunner>();
             runner.StartTask(Loop());
         }
@@ -242,25 +284,61 @@ namespace PaperCoffin.MVP
                 float fear; string target;
                 BCIClient.Get(out fear, out target);
                 // 辅助模式：BCI 优先，未连接则鼠标；纯鼠标模式不使用脑机
+                bool bciOnly = MVPGame.Mode == InputMode.BciOnly;
                 bool usingBCI = BCIClient.Connected && MVPGame.Mode == InputMode.Assistive;
-                bool useMouse = !usingBCI;
+                bool useMouse = !usingBCI && !bciOnly;
+
+                // 纯脑机：自动扫描未打开的缝合口；确认后自动累计 3 秒。
+                if (bciOnly && activeZone < 0)
+                {
+                    if (BCIClient.Live)
+                    {
+                        scanIndex = NextUnopened(scanIndex);
+                        scanTimer += dt;
+                        if (scanTimer >= 2.2f)
+                        {
+                            scanTimer = 0f;
+                            scanIndex = NextUnopened(scanIndex + 1);
+                        }
+                        if (BCIClient.ConsumeConfirm() && scanIndex >= 0)
+                        {
+                            activeZone = scanIndex;
+                            scanTimer = 0f;
+                            Info($"已锁定：{ZoneName(scanIndex)}，保持 3 秒。");
+                        }
+                    }
+                }
+                if (bciOnly && activeZone >= 0)
+                {
+                    var az = zones[activeZone];
+                    if (az.opened) activeZone = -1;
+                }
 
                 // ---- 闪烁渲染 ----
-                foreach (var z in zones)
+                for (int zi = 0; zi < zones.Count; zi++)
                 {
+                    var z = zones[zi];
                     z.phase += z.freq * dt * Mathf.PI * 2f;
                     float flicker = Mathf.Sin(z.phase) * 0.5f + 0.5f;
-                    // 注视中 → 60% 调制；未注视 → 15%
-                    float mod = z.watching ? 0.60f : 0.15f;
+                    bool selected = bciOnly && activeZone < 0 && zi == scanIndex && !z.opened;
+                    // 注视中 → 60% 调制；未注视 → 15%；扫描选中 → 更亮的红金色
+                    float mod = z.watching ? 0.60f : (selected ? 0.42f : 0.15f);
                     float alpha = Mathf.Clamp01(0.12f + flicker * mod);
-                    z.dot.color = new Color(0.42f, 0.06f, 0.06f, alpha);
+                    z.dot.color = selected
+                        ? new Color(0.85f, 0.46f, 0.12f, Mathf.Max(alpha, 0.55f))
+                        : new Color(0.42f, 0.06f, 0.06f, alpha);
                 }
 
                 // ---- 注视判定 ----
-                foreach (var z in zones)
+                for (int zi = 0; zi < zones.Count; zi++)
                 {
+                    var z = zones[zi];
                     bool watching = false;
-                    if (usingBCI && target == "left" && z == zones[0]) watching = true;
+                    if (bciOnly)
+                    {
+                        watching = activeZone == zi && !z.opened;
+                    }
+                    else if (usingBCI && target == "left" && z == zones[0]) watching = true;
                     else if (usingBCI && target == "right" && z == zones[1]) watching = true;
                     else if (usingBCI && target == "center" && z == zones[2]) watching = true;
                     // 降级：鼠标悬停在缝合口上 = 注视（纯鼠标 / 辅助模式未连 BCI）
@@ -284,10 +362,11 @@ namespace PaperCoffin.MVP
                         if (z.progress >= 3f)
                         {
                             z.opened = true;
-                            // 崩开表现：放大 + 变亮
+                            // 崩开表现：放大 + 变亮，并把整张脸换成对应缝线组合。
                             var rt = (RectTransform)z.dot.transform;
-                            rt.sizeDelta = new Vector2(240, 190);
-                            z.dot.color = new Color(0.6f, 0.1f, 0.05f, 0.9f);
+                            rt.sizeDelta = new Vector2(300, 300);
+                            z.dot.color = new Color(0.7f, 0.12f, 0.06f, 0.95f);
+                            RefreshSpiritFace();
                             if (teaching)
                             {
                                 // 教学完成
@@ -296,6 +375,12 @@ namespace PaperCoffin.MVP
                             }
                             int opened = 0;
                             foreach (var zz in zones) if (zz.opened) opened++;
+                            if (bciOnly)
+                            {
+                                activeZone = -1;
+                                scanTimer = 0f;
+                                scanIndex = NextUnopened(0);
+                            }
                             if (opened == 1) Info("它裂开了——还有两处。");
                             if (opened == 2) Info("快！还剩额头那道缝。");
                             if (opened == 3) { End(true); yield break; }
@@ -305,7 +390,7 @@ namespace PaperCoffin.MVP
 
                 // ---- 走神/闭眼（降级） ----
                 // 恐怖升级：BCI 恐惧过高时播一次警告配音
-                if (usingBCI && fear > 0.75f && !fearSpikePlayed)
+                if ((usingBCI || bciOnly) && fear > 0.75f && !fearSpikePlayed)
                 {
                     fearSpikePlayed = true;
                     MVPStress.Kick(0.35f);
@@ -346,9 +431,99 @@ namespace PaperCoffin.MVP
 
                 // ---- 超时 ----
                 if (timer <= 0f) { Attack("30 秒到了——你没有把它看穿。"); yield break; }
-                infoText.text = teaching ? $"教学对峙：注视左眼窝（{Mathf.FloorToInt(zones[0].progress)}s / 3s）" : $"注视缝合口  剩余 {Mathf.CeilToInt(timer)}s";
+                if (bciOnly)
+                {
+                    if (!BCIClient.Live) infoText.text = "等待脑机信号…";
+                    else if (activeZone >= 0)
+                        infoText.text = $"注视中：{ZoneName(activeZone)}（{Mathf.FloorToInt(zones[activeZone].progress)}s / 3s）";
+                    else
+                        infoText.text = $"扫描：{ZoneName(scanIndex)}    ·    眨眼锁定    ·    剩余 {Mathf.CeilToInt(timer)}s";
+                }
+                else
+                {
+                    infoText.text = teaching ? $"教学对峙：注视左眼窝（{Mathf.FloorToInt(zones[0].progress)}s / 3s）" : $"注视缝合口  剩余 {Mathf.CeilToInt(timer)}s";
+                }
                 immunity -= dt;
             }
+        }
+
+        /// <summary>按三处缝线的开合状态切换纸灵脸部（base / open_1 / open_12 / open_123 …）。</summary>
+        static void RefreshSpiritFace()
+        {
+            if (spiritBg == null) return;
+            bool left = zones.Count > 0 && zones[0].opened;
+            bool right = zones.Count > 1 && zones[1].opened;
+            bool forehead = zones.Count > 2 && zones[2].opened;
+            var sp = SpiritArt.Face(left, right, forehead);
+            if (sp != null) { spiritBg.sprite = sp; spiritBg.enabled = true; }
+            if (canvas != null)
+            {
+                var runner = canvas.gameObject.GetComponent<CoroutineRunner>();
+                if (runner == null) runner = canvas.gameObject.AddComponent<CoroutineRunner>();
+                runner.StartTask(PulseFace());
+            }
+        }
+
+        static IEnumerator PulseFace()
+        {
+            if (spiritBg == null) yield break;
+            var rt = (RectTransform)spiritBg.transform;
+            for (float t = 0f; t < 0.22f; t += Time.deltaTime)
+            {
+                rt.localScale = Vector3.one * Mathf.Lerp(1f, 1.022f, t / 0.22f);
+                yield return null;
+            }
+            for (float t = 0f; t < 0.18f; t += Time.deltaTime)
+            {
+                rt.localScale = Vector3.one * Mathf.Lerp(1.022f, 1f, t / 0.18f);
+                yield return null;
+            }
+            rt.localScale = Vector3.one;
+        }
+
+        static IEnumerator JumpscareRoutine()
+        {
+            if (canvas == null) yield break;
+            var scare = UIFactory.CreateImage(canvas.transform, "jumpscare", Vector2.zero, new Vector2(1920, 1080));
+            scare.sprite = SpiritArt.Jumpscare;
+            scare.preserveAspect = false;
+            scare.raycastTarget = false;
+            scare.transform.SetAsLastSibling();
+            MVPStress.Kick(0.9f);
+            var rt = (RectTransform)scare.transform;
+            for (float t = 0f; t < 0.55f; t += Time.deltaTime)
+            {
+                float k = Mathf.Clamp01(t / 0.55f);
+                scare.color = new Color(1f, 1f, 1f, 1f - k * 0.15f);
+                rt.anchoredPosition = new Vector2(UnityEngine.Random.Range(-26f, 26f), UnityEngine.Random.Range(-20f, 20f));
+                rt.localScale = Vector3.one * (1f + k * 0.06f);
+                yield return null;
+            }
+            if (scare != null) UnityEngine.Object.Destroy(scare.gameObject);
+        }
+
+        static IEnumerator VictoryRoutine()
+        {
+            if (spiritBg != null && SpiritArt.Rage != null) spiritBg.sprite = SpiritArt.Rage;
+            if (infoText != null) infoText.text = "它退去了。";
+            yield return new WaitForSeconds(0.5f);
+        }
+
+        static int NextUnopened(int from)
+        {
+            for (int i = 0; i < zones.Count; i++)
+            {
+                int idx = (from + i) % zones.Count;
+                if (!zones[idx].opened) return idx;
+            }
+            return -1;
+        }
+
+        static string ZoneName(int i)
+        {
+            if (i == 0) return "左眼窝";
+            if (i == 1) return "右眼窝";
+            return "额头竖缝";
         }
 
         static void Info(string s) => infoText.text = s;
@@ -397,6 +572,9 @@ namespace PaperCoffin.MVP
 
         static IEnumerator FadeOut(bool victory)
         {
+            if (victory) yield return VictoryRoutine();
+            else yield return JumpscareRoutine();
+
             var fade = UIFactory.CreateImage(canvas.transform, "fade", Vector2.zero, new Vector2(1920, 1080));
             fade.color = new Color(0, 0, 0, 0);
             fade.transform.SetAsLastSibling();
@@ -407,9 +585,13 @@ namespace PaperCoffin.MVP
                 yield return null;
             }
             if (victory) Toast.Show("纸灵退去了……你把它看穿了。");
-            BCIClient.Disconnect();
+            // 纯脑机对峙结束后仍要继续扫描探索，不能把唯一输入源关掉。
+            if (MVPGame.Mode != InputMode.BciOnly) BCIClient.Disconnect();
             if (canvas != null) UnityEngine.Object.Destroy(canvas.gameObject);
             canvas = null;
+            spiritBg = null;
+            bgDark = null;
+            infoText = null;
             var cb = onEnd;
             onEnd = null;
             if (cb != null) cb(victory);

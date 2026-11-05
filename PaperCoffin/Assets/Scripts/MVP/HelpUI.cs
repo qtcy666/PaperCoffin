@@ -177,6 +177,11 @@ namespace PaperCoffin.MVP
         static string BuildManual()
         {
             var sb = new StringBuilder();
+            sb.AppendLine("【" + MVPVersion.Label + "】");
+            sb.AppendLine("  " + MVPVersion.BuildNote);
+            sb.AppendLine("  本版融合：可通关 9 房间 MVP + 郑瑞航关卡工程（存档 / 阅读面板 / 音频分层）");
+            sb.AppendLine("  + 吴宇桐第 4 批纸灵形象 + 全员最新配音与美术。");
+            sb.AppendLine();
             sb.AppendLine("【玩法目标】");
             sb.AppendLine("  收集 红纸、蜡烛、骨粉、毛笔 四件祭物，在祠堂对面的中堂完成仪式，");
             sb.AppendLine("  把「它」送回锁灵阵。集齐前会有「它」出没，注意保持心气。");
@@ -187,16 +192,17 @@ namespace PaperCoffin.MVP
             sb.AppendLine("  · 电话响铃必须去接，久不接听会流失积温，积温耗尽会掉心气。");
             sb.AppendLine();
             sb.AppendLine("【仪式与压力】");
-            sb.AppendLine("  · 辅助模式开局先进行 30 秒「仪式」：静坐不动，让纸灵读取你的心神。");
+            sb.AppendLine("  · 辅助/纯脑机模式开局先进行 30 秒「仪式」：静坐不动，让纸灵读取你的心神。");
             sb.AppendLine("    读不到信号可重试；两次失败后可走「凡人之路」（无脑环联动）。");
             sb.AppendLine("  · 顶部「压力」条实时反映你的紧张程度（脑环连接时为真实脑波，");
             sb.AppendLine("    未连接时为游戏内模拟）。压力超过 70%，宅子会回应你的恐惧——");
             sb.AppendLine("    暗角加深、血色晕染、心跳声起。遭遇纸灵、被袭击都会让压力骤升。");
             sb.AppendLine();
             sb.AppendLine("【操作方式】");
-            sb.AppendLine("  · 纯鼠标模式：鼠标移动转头看四周，点击金色圆环交互，悬停显示名称。");
-            sb.AppendLine("  · 辅助模式（默认，推荐）：脑机连接后，用注意力/放松控制，鼠标辅助点击。");
-            sb.AppendLine("  · A / D 键可转头；Esc 无用（这不是选项，是提醒：别闭眼）。");
+            sb.AppendLine("  · 纯鼠标模式：A/D 或右下角「转身」切换视向（中央走廊四视角）；观察场景，点击可疑物品交互。\n    可交互物中心有缓慢呼吸的暖色亮点；按 H 可一键显示/隐藏。画面不画整件物品轮廓，也不显示悬停名称。");
+            sb.AppendLine("  · 两者辅助：脑机压力联动氛围，鼠标点击交互。\n  · 纯脑机扫描：自动轮流高亮可交互项，眨眼确认；不碰鼠标键盘。");
+            sb.AppendLine("  · 纸条 / 日记 / 花名册：现在会摊开成一张可翻页的纸，点「合上」或 Esc 收起。");
+            sb.AppendLine("  · A / D 键可转头；H 开关交互亮点；Esc 无用（这不是选项，是提醒：别闭眼）。");
             sb.AppendLine();
             sb.AppendLine("【香炉 = 存档点】");
             sb.AppendLine("  插香会保存当前进度并持续聚气。但香是消耗品，省着用。");
@@ -213,11 +219,11 @@ namespace PaperCoffin.MVP
             sb.AppendLine();
             sb.AppendLine("【关于「它」】");
             sb.AppendLine("  · 「它来了。」——听到这句，立刻环顾四周。不要闭眼。");
-            sb.AppendLine("  · 对峙时：视线从它身上移开、或闭眼超过片刻，会直接掉心气。");
+            sb.AppendLine("  · 对峙时：纯鼠标用鼠标停在缝合口；纯脑机自动扫描三个缝合口，眨眼锁定。");
             sb.AppendLine("  · 蜡烛驱散它一次；剩下的，靠你的心气撑到仪式完成。");
             sb.AppendLine();
             sb.AppendLine("【脑机小贴士】");
-            sb.AppendLine("  辅助模式下，越专注它走得越慢；越恐惧它来得越快。");
+            sb.AppendLine("  当前版本真实头环主要驱动压力/氛围；左右注视尚未接入，\n  对峙请使用鼠标，或选择纯脑机扫描模式。");
             sb.AppendLine("  放松、放空，是你唯一的武器。");
             return sb.ToString();
         }

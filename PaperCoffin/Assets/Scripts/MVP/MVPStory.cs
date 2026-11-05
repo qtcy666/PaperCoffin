@@ -44,6 +44,13 @@ namespace PaperCoffin.MVP
         };
 
         public static bool IsPlaying => runner != null && runner.IsPlaying || sayShowing;
+        public static bool IsDialoguePlaying => runner != null && runner.IsPlaying;
+
+        /// <summary>纯脑机：一次确认推进一句对白；没有对白时无副作用。</summary>
+        public static void AdvanceCurrent()
+        {
+            if (runner != null && runner.IsPlaying) runner.Advance();
+        }
 
         public static void Init(MVPGame game)
         {

@@ -12,6 +12,36 @@ namespace PaperCoffin.MVP
         static Font cached;
         static Sprite ringSprite;
 
+        static Sprite glowSprite;
+
+        /// <summary>热点光点：运行时生成的径向渐变软光晕，白色，靠 Image.color 染色。</summary>
+        public static Sprite GetGlowSprite()
+        {
+            if (glowSprite != null) return glowSprite;
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.name = "HotspotGlow";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            var px = new Color32[size * size];
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c;
+                    float a = Mathf.Clamp01(1f - d);
+                    a = a * a;
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            glowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            glowSprite.name = "HotspotGlow";
+            return glowSprite;
+        }
+
         /// <summary>交互点圆环标记：运行时生成，避免依赖美术资源；白色，靠 Image.color 染色。</summary>
         public static Sprite GetRingSprite()
         {
