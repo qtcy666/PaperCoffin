@@ -88,7 +88,7 @@ git config user.useConfigOnly true
 | `吴宇桐` | `3ba67e1` |
 | `赵知轩` | `8625137` |
 | `郑瑞航` | `c664898` |
-| `chore/repo-standards` | `a9f34a3` |
+| `chore/repo-standards` | 以远端为准 |
 | `v2.0-fusion` | `a110f93` |
 
 ## 五、注意

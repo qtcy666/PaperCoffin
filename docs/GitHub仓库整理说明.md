@@ -15,7 +15,7 @@
 | `吴宇桐` | `a3fefd0` | `3ba67e1` |
 | `赵知轩` | `e685cd2` | `8625137` |
 | `郑瑞航` | `dc5ca33` | `c664898` |
-| `chore/repo-standards` | `2a51bf5` | `cb3b64f` |
+| `chore/repo-standards` | `2a51bf5` | 以远端为准 |
 | `v2.0-fusion` | `ae810a3` | `a110f93` |
 
 结果：
