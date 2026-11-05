@@ -5,6 +5,23 @@
 
 仓库：<https://github.com/qtcy666/PaperCoffin>
 
+## 当前配置状态（2026-11-05）
+
+| 项目 | 状态 | 说明 |
+| --- | --- | --- |
+| About 描述 / Topics | 已配置 | 描述与 8 个 Topics 已写入 |
+| Issues | 已开启 | Wiki 保持关闭 |
+| Labels | 已创建 | `task`、`blocked`、`docs`、`A-程序`、`B-关卡`、`C-美术`、`D-文档` |
+| Actions | 已启用 | `仓库规范检查` 已在 PR 与 main push 上运行并通过；workflow 权限为只读 |
+| Issue / PR 模板 | 已生效 | 新建 Issue/PR 会自动带模板 |
+| 分支保护 / Rulesets | **未启用** | 私有仓库 + GitHub Free 调用 API 返回 403，需 GitHub Pro 或改为公开仓库 |
+| 示范 Issue / PR | 已创建 | Issue #3、评审型 PR #4 |
+
+> 由于当前套餐不支持分支保护，`main` 的「不直接推送」暂时靠三层约束：
+> 本地 `.githooks` 目录隔离、CI 检查、以及组内评审约定。升级 Pro 或改为公开仓库后，
+> 再按第四节开启保护规则即可。
+
+
 ## 一、成员与权限
 
 **Settings → Collaborators and teams**
@@ -56,6 +73,14 @@
 
 > 如果当前 GitHub 套餐不支持 Rulesets，改用 **Branches → Branch protection rule**，
 > 勾选同样的选项即可。私有仓库的部分保护能力可能需要升级套餐，按学校账号实际情况处理。
+
+> **本仓库实测（2026-11-05）**：私有仓库 + GitHub Free 下，Rulesets 与传统 Branch protection
+> 均返回 `403 Upgrade to GitHub Pro or make this repository public`。因此当前未启用分支保护。
+> 可选方案：
+> 1. 升级到 GitHub Pro（推荐，成本最低，不影响私有性）；
+> 2. 把仓库改为公开（仅在确认代码与素材均可公开后）；
+> 3. 保持现状，依赖本地钩子 + CI + 人工 review 约束 `main`。
+
 
 ## 五、Actions
 
