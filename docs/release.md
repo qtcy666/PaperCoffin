@@ -10,7 +10,7 @@
 - 次版本：功能增量或大修
 - 代号：本次主题，小写英文
 
-打 tag 前确认 `main` 已包含本次全部 PR。
+打 tag 前先确认：待发布内容已在各自的交付分支通过验收，并已在本地集成验证。
 
 ## 二、出包
 
@@ -30,8 +30,14 @@ shasum -a 256 PaperCoffin/Builds/macOS/PaperCoffin.zip
 ## 四、发布
 
 ```bash
-git switch main
-git pull --ff-only
+# 从基线拉出发布分支，把各交付分支合入本地做集成验证（发布分支不合并进 main）
+git switch -c release/v2.1-corridor origin/main
+git merge --no-ff origin/刘一鸣
+git merge --no-ff origin/郑瑞航
+git merge --no-ff origin/吴宇桐
+git merge --no-ff origin/赵知轩
+git push origin release/v2.1-corridor
+
 git tag -a v2.1-corridor -m "v2.1 走廊版本"
 git push origin v2.1-corridor
 ```
@@ -64,7 +70,7 @@ git push origin v2.1-corridor
 
 ## 六、发布后
 
-- [ ] Release 与 `main` 指向同一提交
+- [ ] Release 与 `vX.Y` tag 指向同一提交
 - [ ] CHANGELOG 已更新
 - [ ] 回填 `docs/team-contribution.md` 的 Issue/PR 表
 - [ ] 在群里通知全组，附下载链接

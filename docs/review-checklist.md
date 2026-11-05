@@ -32,9 +32,11 @@
 - [ ] 失败项已登记 Issue，而不是留 TODO 在代码里
 - [ ] 文档与代码同步更新（README / CHANGELOG / docs）
 
-## 五、合并
+## 五、结论
 
 - [ ] 至少 1 名非作者 Approve
 - [ ] 所有对话已解决
-- [ ] 个人分支用 **Rebase and merge**；任务分支用 **Squash and merge**
-- [ ] 合并后删除任务分支，必要时更新 CHANGELOG
+- [ ] 作者在 PR 评论中写明「评审结论 / 遗留问题 / 后续 Issue」
+- [ ] **Close pull request，不点 Merge**；个人分支保留，不删除
+- [ ] 任务 Issue 由负责人评论结论后自行 Close
+- [ ] 必要时更新 CHANGELOG

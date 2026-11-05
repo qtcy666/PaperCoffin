@@ -7,11 +7,11 @@
 
 | 分支 | 远端 HEAD | 相对 `origin/main` | 状态 |
 | --- | --- | --- | --- |
-| `main` | `59bcc23` | 基准 | 与远端一致，受保护目标 |
-| `刘一鸣` | `f50fe44` | 领先 10 / 落后 7 | 有实际产出，需 rebase 后提 PR |
-| `吴宇桐` | `495ba29` | 领先 3 / 落后 9 | 有实际产出，需 rebase 后提 PR |
-| `赵知轩` | `e685cd2` | 领先 1 / 落后 9 | 需 rebase 后提 PR |
-| `郑瑞航` | `dc5ca33` | 领先 1 / 落后 9 | 需 rebase 后提 PR |
+| `main` | `59bcc23` | 基准 | 与远端一致，冻结不动 |
+| `刘一鸣` | `f50fe44` | 领先 10 / 落后 7 | 有实际产出，分支即交付 |
+| `吴宇桐` | `495ba29` | 领先 3 / 落后 9 | 有实际产出，分支即交付 |
+| `赵知轩` | `e685cd2` | 领先 1 / 落后 9 | 有实际产出，分支即交付 |
+| `郑瑞航` | `dc5ca33` | 领先 1 / 落后 9 | 有实际产出，分支即交付 |
 
 本地分支另有两点需要整理：
 
@@ -24,7 +24,8 @@
 
 - 重写根 `.gitignore`：补齐 macOS/编辑器文件、Python/Node 依赖、Unity 生成目录与构建产物、
   本地凭据、日志缓存、`uploads/recovery_optimistic-user-*/`、`outputs/_work/`、`v3-unity6/`。
-- 新增 `CONTRIBUTING.md`：分支模型、五步流程、提交信息与 `@` 归属、Issue/PR 规范、
+- 新增 `CONTRIBUTING.md`：一人一分支（分支即交付、不合并）、日常流程、提交信息与 `@` 归属、
+  Issue/评审型 PR 规范、
   禁止提交清单、保密检查、`main` 保护设置、常见问题。
 - 新增 `.github/PULL_REQUEST_TEMPLATE.md` 与 `.github/ISSUE_TEMPLATE/{task,bug_report}.md`。
 - `README.md` 增加「协作方式」入口。
@@ -38,40 +39,58 @@
   - `docs/release.md`：版本号、出包、SHA256、Release 流程。
   - `docs/README.md`：文档索引。
 
-未做的（需要管理员在网页端操作，见第四节）：开启 `main` 分支保护、指派成员、删除无用分支。
+未做的（需要管理员在网页端操作，见第四节）：锁定 `main` 分支、指派成员、补齐成员 GitHub 账号。
 
-## 三、建议的分支收敛顺序
+## 三、分支即交付（不合并）
 
-按「风险低 → 影响小」推进，任何一步都不直接改 `main`：
+本仓库采用「一人一分支、分支即交付」：
 
-1. 各成员先同步本地引用：
+- `main` 是冻结基线，**不接收任何任务分支的合并**。
+- 每个人的产出只存在自己名字的分支上；评分与验收看该分支的 commit / Issue / PR 记录。
+- 分支之间也不互合并；需要别人的内容时用 `git cherry-pick <commit>`，并在 Issue 里记录来源。
 
-   ```bash
-   git fetch origin
-   git switch -C 刘一鸣 origin/刘一鸣
-   git switch -C 吴宇桐 origin/吴宇桐
-   git switch -C 赵知轩 origin/赵知轩
-   ```
+### 1. 同步本地引用
 
-2. 各自在自己的分支上 rebase 到最新 `main`，解决冲突后强推**自己的分支**（不要动 `main`）：
+```bash
+git fetch origin
+git switch -C 刘一鸣 origin/刘一鸣
+git switch -C 吴宇桐 origin/吴宇桐
+git switch -C 赵知轩 origin/赵知轩
+```
 
-   ```bash
-   git rebase origin/main
-   git push --force-with-lease origin <自己的分支>
-   ```
+### 2. 按需跟进基线（可选）
 
-3. 每人开一个 PR → `main`，用 **Rebase and merge** 合并。合并后 `main` 就包含了所有人的产出。
-4. 修正 `v3-unity6` 工作树的分支跟踪关系，避免误推：
+只有需要 `main` 上的基线修复时才做，且**只变基自己的分支**：
 
-   ```bash
-   git -C v3-unity6 switch -c v3-unity6-local    # 脱离 origin/郑瑞航 的跟踪
-   ```
+```bash
+git rebase origin/main
+git push --force-with-lease origin <自己的分支>
+```
 
-   若该工作树已无用，可直接 `git worktree remove v3-unity6`（需先确认无未提交改动）。
+### 3. 评审用 PR（不合并）
+
+从个人分支向 `main` 发起 PR，评审人按 `docs/review-checklist.md` 检查，
+通过后由作者写结论并 **Close pull request**，不要点 Merge，也不删除分支。
+这样既留下了 review 记录，又保证 `main` 不被改动。
+
+### 4. 集成验收
+
+由 D 在**本地临时分支**把各人的分支合到一起联调，结果写进 Issue 与 `D_文档与交付/`，
+临时分支不推送、不合并进 `main`。
+
+### 5. 修正 `v3-unity6` 工作树
+
+```bash
+git -C v3-unity6 switch -c v3-unity6-local    # 脱离 origin/郑瑞航 的跟踪
+```
+
+若该工作树已无用，可直接 `git worktree remove v3-unity6`（需先确认无未提交改动）。
 
 ## 四、待人工完成
 
-- [ ] Settings → Branches：为 `main` 添加保护规则（要求 PR + 1 approval，禁止强推/删除）。
+- [ ] Settings → Branches：把 `main` 设为 **Lock branch（只读）**，禁止强推与删除。
+      （不要求「PR 后才能合并」，因为本仓库不合并任务分支。）
+- [ ] 关闭「Automatically delete head branches」，避免评审 PR 关闭后误删分支。
 - [ ] 在 `CONTRIBUTING.md` 第一节补齐 4 位成员的 GitHub 用户名。
 - [ ] **统一 Git 身份**：当前 26 次提交作者为 `l <l@example.com>`，不会计入任何人的贡献图。
       每人执行 `git config user.name "姓名"` 与

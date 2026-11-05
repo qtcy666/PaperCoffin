@@ -60,16 +60,19 @@
 
 ## 协作方式
 
-所有产出通过 GitHub 协作与提交，`main` 受保护、只接受 PR 合并。
+**一人一分支，分支即交付**：`main` 是冻结基线，不接收任务分支的合并。
 
 ```bash
 git fetch origin
-git switch -c feat/<拼音>-<主题> origin/main
-# 开发、提交、推送后开 PR，评审通过再合并
+git switch <你的名字>            # 赵知轩 / 郑瑞航 / 吴宇桐 / 刘一鸣
+# 只提交自己目录的文件，推送后再按需开「评审用 PR」
 ```
 
+评审用的 PR 从个人分支指向 `main`，评审通过后 **Close 而不是 Merge**，分支保留。
+
 - 协作规范：[CONTRIBUTING.md](CONTRIBUTING.md)
-- 仓库现状与分支收敛：[docs/GitHub仓库整理说明.md](docs/GitHub仓库整理说明.md)
+- 分工与验收口径：[docs/team-contribution.md](docs/team-contribution.md)
+- 仓库现状与分支说明：[docs/GitHub仓库整理说明.md](docs/GitHub仓库整理说明.md)
 - PR / Issue 模板：`.github/`
 
 ## 美术进度（2026-10-29）

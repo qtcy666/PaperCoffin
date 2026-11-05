@@ -5,14 +5,14 @@
 因此**每一次有效工作都必须留下可追溯的 GitHub 痕迹**。
 
 - 仓库：<https://github.com/qtcy666/PaperCoffin>
-- 主分支：`main`（受保护，禁止直接 push）
-- 快速上手：读完第三节「五步流程」即可开始提交
+- 主分支：`main`（基线，保持不动）
+- 交付方式：**每人一条个人分支，分支即交付，不合并进 `main`**
 
 ---
 
 ## 一、成员与职责目录
 
-| 成员 | 职责 | 主目录 | 个人集成分支 | GitHub 账号 |
+| 成员 | 职责 | 主目录 | 个人交付分支 | GitHub 账号 |
 | --- | --- | --- | --- | --- |
 | 赵知轩 | A · 核心程序 | `A_核心代码/`、`PaperCoffin/Assets/Scripts/` | `赵知轩` | 待补充 |
 | 郑瑞航 | B · 关卡内容 | `B_关卡内容/`、`PaperCoffin/Assets/Scenes/` | `郑瑞航` | 待补充 |
@@ -21,50 +21,43 @@
 
 > 「GitHub 账号」一列请各成员自行补齐自己的 `@用户名`，后续 PR、Issue、commit 中统一使用该用户名。
 
-跨目录改动（例如改 Unity 场景同时改脚本）请走**任务分支 + PR 评审**，不要直接推个人分支。
+每个人的任务只提交到**自己名字的分支**。跨目录改动（例如改 Unity 场景同时改脚本）也提交在自己分支，
+但必须在 Issue 里说明影响范围，并 `@` 受影响的成员确认，不要顺手改别人的目录。
 
 ---
 
 ## 二、分支模型
 
 ```
-main                     稳定可交付版本，只接受 PR 合并
-├── 赵知轩 / 郑瑞航 / 吴宇桐 / 刘一鸣   个人集成分支（已有，长期存在）
-└── feat/<拼音>-<主题>                 任务分支（短期，用完即删）
-    fix/<拼音>-<问题>
-    docs/<主题>
+main                                  基线版本，冻结，不接收任何任务分支的合并
+├── 赵知轩    A · 核心程序交付分支
+├── 郑瑞航    B · 关卡内容交付分支
+├── 吴宇桐    C · 美术资产交付分支
+└── 刘一鸣    D · 文档 / 音频 / 集成交付分支
 ```
 
 规则：
 
-1. **`main` 不动手**：任何人不得直接 `git push origin main`，也不得强推、删除该分支。
-   合并只能通过 Pull Request 完成。
-2. **个人集成分支**：日常小改动直接提交到自己名字的分支。
-   仓库已启用 `.githooks/pre-commit` 目录隔离钩子，提交越界文件会被拒绝：
+1. **`main` 保持不动**：不直接 push、不合并任务分支、不强推、不删除。`main` 只作为初始基线存在。
+2. **一人一分支**：分支名固定为成员姓名（已存在），长期保留，不删除、不改名。
+3. **各分支互不合并**：不把 A 的分支合进 B 的分支，也不把个人分支合进 `main`。
+   需要对方的内容时，用 `git cherry-pick <commit>` 或直接复制文件，并在 Issue 中说明来源。
+4. **只提交自己的目录**：仓库已启用 `.githooks/pre-commit` 目录隔离钩子，提交越界文件会被拒绝：
 
    ```bash
    git config core.hooksPath .githooks     # 每人克隆后执行一次
    ```
 
-3. **任务分支**：跨目录、跨成员或需要评审的改动，从最新的 `main` 拉出：
-
-   ```bash
-   git fetch origin
-   git switch -c feat/zhengruihang-tianjing-puzzle origin/main
-   ```
-
-4. **命名**：全小写英文 + 连字符，例如 `feat/wuyutong-corridor-art`、`fix/liuyiming-audio-loop`。
-5. **生命周期**：合并后立即删除任务分支；个人分支保留，每周至少向 `main` 提一次 PR，避免长期分叉。
+5. **命名**：个人分支就是姓名；如确需临时试验，可在本地建 `tmp/<拼音>-<主题>`，**不要推送到远端**。
 
 ---
 
-## 三、五步流程（每人每天）
+## 三、日常流程（每人每天）
 
 ```bash
-# 1. 同步远端
+# 1. 切到自己的分支
 git fetch origin
-git switch 郑瑞航                 # 切到自己的分支
-git rebase origin/main           # 主干有新提交时变基（冲突见第九节）
+git switch 郑瑞航
 
 # 2. 只提交自己的改动
 git status
@@ -76,11 +69,18 @@ git commit -m "feat(关卡): 天井钥匙谜题与提示文本 @zhengruihang"
 
 # 4. 推送
 git push origin 郑瑞航
-
-# 5. 开 PR：GitHub 页面会提示 Compare & pull request，按模板填写后请求评审
 ```
 
-> 课程要求「每周有产出」：即使只写文档，也应提交并开 PR，不要攒到最后一周。
+需要跟进 `main` 的基线更新（例如基线修了引擎版本）时，可以把自己的分支变基到 `main`，
+但这只影响自己的分支，**不会改动 `main`**：
+
+```bash
+git fetch origin
+git rebase origin/main
+git push --force-with-lease origin 郑瑞航
+```
+
+> 课程要求「每周有产出」：即使只写文档，也要有 commit，并在 Issue 里留一条进度评论。
 
 ---
 
@@ -133,23 +133,23 @@ Refs #18
 
 ## 五、Issue 与 PR
 
-### Issue
+分支不合并，但 Issue 和 PR 仍然是**必须留下的协作记录**。
 
-- 每个任务开工前先建 Issue，标题格式：`[W<周次>-<角色>] 任务名`，例如 `[W8-B] 天井机关联调`。
+### Issue（每个任务一张）
+
+- 开工前先建 Issue，标题格式：`[W<周次>-<角色>] 任务名`，例如 `[W8-B] 天井机关联调`。
 - 使用 `.github/ISSUE_TEMPLATE/` 中的模板（任务 / Bug）。
 - 指派 Assignee，打标签：`A-程序` `B-关卡` `C-美术` `D-文档`，以及 `bug` `enhancement` `blocked`。
-- 完成后在 PR 描述里写 `Closes #12`，合并时自动关闭。
+- 任务完成时由负责人自己评论结论并 Close，不依赖 PR 自动关闭。
 
-### Pull Request
+### Pull Request（评审用，不合并）
 
-- 标题与 commit 同级清晰：`[W8-B] 天井机关联调`。
-- 目标分支默认 `main`；个人分支之间不要互开 PR 做「搬运」。
-- 必须填写 `.github/PULL_REQUEST_TEMPLATE.md` 的检查清单。
-- 至少 1 名其他成员 Approve 才能合并；作者不能自审自合。
-- 合并方式：
-  - 个人集成分支 → **Rebase and merge**（保留每个成员的真实 commit 归属）
-  - 任务分支 → **Squash and merge**（一条 commit 对应一个任务）
-- 合并后删除任务分支。
+- 用途：让评审人看代码、留 review 记录。**不是**用来把分支合进 `main` 的。
+- 标题：`[W8-B] 天井机关联调`，目标分支填 `main`。
+- 必须填写 `.github/PULL_REQUEST_TEMPLATE.md` 的检查清单，并 `@` 评审人。
+- 评审通过后：在 PR 里写明结论 → **Close pull request**（不要点 Merge）→ 分支保留。
+- 评审不通过：直接在该 PR 继续改、继续 push，PR 会自动更新。
+- 仓库设置里不要开启「合并后自动删除分支」。
 
 ---
 
@@ -183,26 +183,17 @@ Refs #18
 
 ---
 
-## 八、仓库保护设置（管理员一次性完成）
+## 八、分支设置（管理员一次性完成）
 
 GitHub → Settings → Branches → Add branch protection rule：
 
 - Branch name pattern：`main`
-- 勾选：Require a pull request before merging（至少 1 个 approval）
-- 勾选：Dismiss stale pull request approvals
-- 勾选：Require conversation resolution before merging
+- 勾选：**Lock branch**（只读，任何人不能直接 push）
 - 勾选：Do not allow bypassing the above settings
 - 取消：Allow force pushes / Allow deletions
 
-等价命令（需本机已 `gh auth login`）：
-
-```bash
-gh api -X PUT repos/qtcy666/PaperCoffin/branches/main/protection \
-  -F required_pull_request_reviews.required_approving_review_count=1 \
-  -F enforce_admins=true \
-  -F allow_force_pushes=false \
-  -F allow_deletions=false
-```
+> 锁定后 `main` 不再接受任何提交，这正符合「分支不进入主干」的约定。
+> 如果以后确需更新基线，临时解锁 → 提交 → 再锁回，并在 Issue 中说明。
 
 ---
 
@@ -210,10 +201,11 @@ gh api -X PUT repos/qtcy666/PaperCoffin/branches/main/protection \
 
 **push 被拒绝（non-fast-forward）**
 
+说明远端有你在另一台机器推的提交，先拉后推：
+
 ```bash
-git fetch origin
-git rebase origin/main
-git push origin <你的分支>
+git pull --rebase origin 郑瑞航
+git push origin 郑瑞航
 ```
 
 **rebase 冲突**
@@ -227,10 +219,17 @@ git rebase --continue
 git rebase --abort
 ```
 
+**不小心把别人的目录也提交了**
+
+```bash
+git restore --staged <别人的文件>
+git commit --amend          # 只修正还没推送的提交
+```
+
 **提交到了错误的分支**
 
 ```bash
-git switch -c feat/xxx      # 先保住提交
+git switch -c tmp/救援       # 先保住提交
 git branch -f <原分支> origin/<原分支>
 ```
 
