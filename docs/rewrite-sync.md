@@ -113,9 +113,10 @@ git show origin/chore/repo-standards:scripts/sync-after-rewrite.sh > /tmp/sync.s
 bash /tmp/sync.sh 赵知轩
 ```
 
-预期最后一行：
+预期最后两行（第一行是钩子修复，第二行是赵知轩的作品提交）：
 
 ```text
+3837fd0 刘一鸣 <qtcy666@users.noreply.github.com> chore(钩子): 修正分支隔离白名单
 8625137 赵知轩 <z15253173832@gmail.com> Add files via upload
 ```
 
@@ -326,9 +327,9 @@ git switch -C 刘一鸣 origin/刘一鸣
 | 引用 | 重写前 | 重写后 |
 | --- | --- | --- |
 | `main` | `13e71fc` | `6891515` |
-| `刘一鸣` | `f50fe44` | `f66f063` |
+| `刘一鸣` | `f50fe44` | `f178987` |
 | `吴宇桐` | `a3fefd0` | `3ba67e1` |
-| `赵知轩` | `e685cd2` | `8625137` |
+| `赵知轩` | `e685cd2` | `3837fd0` |
 | `郑瑞航` | `dc5ca33` | `c664898` |
 | `v2.0-fusion` | `ae810a3` | `a110f93` |
 
