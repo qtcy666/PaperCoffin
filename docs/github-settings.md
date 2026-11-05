@@ -43,7 +43,7 @@
   - Required approvals：`1`
   - Dismiss stale pull request approvals：开启
 - [ ] **Require status checks to pass**
-  - 选择 `仓库规范检查 / hygiene`
+  - 选择 `仓库规范检查`
   - 勾选 `Require branches to be up to date before merging`
 - [ ] **Require conversation resolution before merging**
 - [ ] **Block force pushes**
