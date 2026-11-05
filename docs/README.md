@@ -13,6 +13,7 @@
 | [release.md](release.md) | 版本号、出包、Release 与校验和流程 |
 | [final-archive.md](final-archive.md) | 期末归档：分支合并到 `main` 的 `交付/`，命令、验收、回滚 |
 | [rewrite-sync.md](rewrite-sync.md) | 历史重写后的同步操作指南（分角色步骤、邮箱绑定、FAQ） |
+| [ownership-ledger.md](ownership-ledger.md) | 路径 → 负责人 的文件归属台账（2026-11-05） |
 
 ## 项目与技术
 
