@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc4bbc8f54bc91648a4d494dfd08e9c3, type: 3}
+  m_Name: Room_central_corridor
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.RoomDefinition
+  roomId: central_corridor
+  displayName: "\u4E2D\u592E\u8D70\u5ECA"
+  kind: 1
+  gridPos: {x: 0, y: 37}
+  size: {x: 14, y: 6}
+  cameraCenter: {x: 0, y: 37}
+  cameraOrthoSize: 4
+  maxIncense: 0
+  alertMode: 0
+  ghostNeverEnter: 0
+  everBurningIncense: 0
+  sealedOff: 0
+  propIds:
+  - phone
+  - skull_visual
+  backgroundPrefab: {fileID: 904865672931856152, guid: 69ed2b5432a805b48abde5bac67ec530, type: 3}

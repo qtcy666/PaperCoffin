@@ -1,0 +1,767 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d64cf4516ba2941909da9e4f2816b0, type: 3}
+  m_Name: RoomViewArt
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.RoomViewArt
+  pages:
+  - roomId: central_hall
+    facing: 0
+    sprite: {fileID: 21300000, guid: 774f1fd0425f0264591ee1d747654111, type: 3}
+    spots:
+    - id: incense_burner_central_hall
+      kind: burner
+      uv:
+        serializedVersion: 2
+        x: 0.455
+        y: 0.385
+        width: 0.075
+        height: 0.1
+    - id: pickup_incense
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.395
+        y: 0.37
+        width: 0.08
+        height: 0.06
+    - id: pickup_brush
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.52
+        y: 0.37
+        width: 0.075
+        height: 0.06
+    - id: ritual_site
+      kind: ritual
+      uv:
+        serializedVersion: 2
+        x: 0.415
+        y: 0.015
+        width: 0.17
+        height: 0.115
+  - roomId: central_hall
+    facing: 2
+    sprite: {fileID: 21300000, guid: 8d56b9a2bd3ebdc499a3a9fb5c00a7d8, type: 3}
+    spots:
+    - id: D06
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.3646
+        y: 0.1796
+        width: 0.2896
+        height: 0.7139
+  - roomId: ancestral_hall
+    facing: 0
+    sprite: {fileID: 21300000, guid: 6962277aeebee2b4d83c961ce7d45d67, type: 3}
+    spots:
+    - id: D07
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.045
+        y: 0.195
+        width: 0.115
+        height: 0.32
+    - id: D15
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.85
+        y: 0.19
+        width: 0.11
+        height: 0.315
+    - id: book_broken_ancestral
+      kind: readable
+      uv:
+        serializedVersion: 2
+        x: 0.345
+        y: 0.248
+        width: 0.1
+        height: 0.075
+    - id: pickup_book_broken
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.452
+        y: 0.248
+        width: 0.04
+        height: 0.075
+    - id: incense_burner_ancestral_hall
+      kind: burner
+      uv:
+        serializedVersion: 2
+        x: 0.495
+        y: 0.248
+        width: 0.07
+        height: 0.085
+    - id: pickup_incense
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.512
+        y: 0.335
+        width: 0.04
+        height: 0.105
+    - id: organbox_ancestral_hall
+      kind: puzzle
+      uv:
+        serializedVersion: 2
+        x: 0.57
+        y: 0.248
+        width: 0.08
+        height: 0.08
+    - id: pickup_key_chest
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.665
+        y: 0.27
+        width: 0.055
+        height: 0.065
+  - roomId: ancestral_hall
+    facing: 2
+    sprite: {fileID: 21300000, guid: 49cbbcd371f67ad4590d362b55e151d1, type: 3}
+    spots:
+    - id: D04
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.405
+        y: 0.23
+        width: 0.18
+        height: 0.59
+    - id: D07
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.1
+        y: 0.16
+        width: 0.105
+        height: 0.415
+    - id: D15
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.785
+        y: 0.16
+        width: 0.11
+        height: 0.42
+  - roomId: study
+    facing: 0
+    sprite: {fileID: 21300000, guid: eb7d4f7b5e6d27241afc5a3bb00b9ac2, type: 3}
+    spots:
+    - id: D16
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.04
+        y: 0.18
+        width: 0.14
+        height: 0.56
+    - id: D09
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.845
+        y: 0.16
+        width: 0.14
+        height: 0.625
+    - id: book_wuling
+      kind: readable
+      uv:
+        serializedVersion: 2
+        x: 0.465
+        y: 0.275
+        width: 0.12
+        height: 0.1
+    - id: incense_burner_study
+      kind: burner
+      uv:
+        serializedVersion: 2
+        x: 0.255
+        y: 0.32
+        width: 0.07
+        height: 0.09
+    - id: pickup_eye_spirit
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.465
+        y: 0.82
+        width: 0.085
+        height: 0.105
+  - roomId: study
+    facing: 2
+    sprite: {fileID: 21300000, guid: 577b58a9739b42640a4b7f870f275440, type: 3}
+    spots:
+    - id: D05
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.405
+        y: 0.245
+        width: 0.195
+        height: 0.495
+    - id: D16
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.1
+        y: 0.16
+        width: 0.105
+        height: 0.415
+    - id: D09
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.8
+        y: 0.16
+        width: 0.115
+        height: 0.415
+  - roomId: skywell
+    facing: 0
+    sprite: {fileID: 21300000, guid: 1dff30796ccdd1f43b0d840776c80c58, type: 3}
+    spots:
+    - id: D04
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.2948
+        y: 0.3556
+        width: 0.0672
+        height: 0.2185
+    - id: D03
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.4646
+        y: 0.3546
+        width: 0.0766
+        height: 0.2528
+    - id: D05
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.6427
+        y: 0.3546
+        width: 0.0651
+        height: 0.2185
+    - id: incense_burner_skywell
+      kind: burner
+      uv:
+        serializedVersion: 2
+        x: 0.455
+        y: 0.15
+        width: 0.09
+        height: 0.1
+    - id: pickup_incense
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.555
+        y: 0.16
+        width: 0.06
+        height: 0.07
+  - roomId: skywell
+    facing: 2
+    sprite: {fileID: 21300000, guid: 431d6b15f43c2c540aa70056bb743108, type: 3}
+    spots:
+    - id: D02
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.3479
+        y: 0.3537
+        width: 0.0849
+        height: 0.2333
+    - id: incense_burner_skywell
+      kind: burner
+      uv:
+        serializedVersion: 2
+        x: 0.455
+        y: 0.135
+        width: 0.09
+        height: 0.1
+    - id: pickup_incense
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.64
+        y: 0.285
+        width: 0.085
+        height: 0.185
+  - roomId: main_hall
+    facing: 0
+    sprite: {fileID: 21300000, guid: b2f602f6933246049b203c1dadab4420, type: 3}
+    spots:
+    - id: D14
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.0234
+        y: 0.1657
+        width: 0.1672
+        height: 0.663
+    - id: D17
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.8333
+        y: 0.2287
+        width: 0.1115
+        height: 0.4935
+    - id: incense_burner_main_hall
+      kind: burner
+      uv:
+        serializedVersion: 2
+        x: 0.425
+        y: 0.02
+        width: 0.15
+        height: 0.145
+    - id: note_main_hall
+      kind: readable
+      uv:
+        serializedVersion: 2
+        x: 0.56
+        y: 0.095
+        width: 0.12
+        height: 0.085
+  - roomId: main_hall
+    facing: 2
+    sprite: {fileID: 21300000, guid: f21b6b4aedeed4d438ff0d02580bdf46, type: 3}
+    spots:
+    - id: D01
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.0365
+        y: 0.212
+        width: 0.1776
+        height: 0.6491
+    - id: D14
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.4141
+        y: 0.1935
+        width: 0.3104
+        height: 0.6537
+    - id: incense_burner_main_hall
+      kind: burner
+      uv:
+        serializedVersion: 2
+        x: 0.45
+        y: 0.135
+        width: 0.125
+        height: 0.17
+    - id: chest_main_hall
+      kind: chest
+      uv:
+        serializedVersion: 2
+        x: 0.57
+        y: 0.165
+        width: 0.11
+        height: 0.115
+  - roomId: starting_bedroom
+    facing: 0
+    sprite: {fileID: 21300000, guid: 371eda727029cd448b803e3e5f39381b, type: 3}
+    spots:
+    - id: D01
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.1969
+        y: 0.3509
+        width: 0.2141
+        height: 0.4574
+    - id: booklet_scale
+      kind: readable
+      uv:
+        serializedVersion: 2
+        x: 0
+        y: 0.225
+        width: 0.19
+        height: 0.165
+    - id: scale
+      kind: scale
+      uv:
+        serializedVersion: 2
+        x: 0.5
+        y: 0.548
+        width: 0.065
+        height: 0.115
+    - id: chest_bedroom
+      kind: chest
+      uv:
+        serializedVersion: 2
+        x: 0.542
+        y: 0.548
+        width: 0.05
+        height: 0.06
+    - id: pickup_eye_spirit
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.595
+        y: 0.075
+        width: 0.15
+        height: 0.155
+    - id: pickup_key_broken
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.835
+        y: 0.23
+        width: 0.15
+        height: 0.4
+  - roomId: central_corridor
+    facing: 0
+    sprite: {fileID: 21300000, guid: 677056873da46a842896b8ef64fbba26, type: 3}
+    spots:
+    - id: D15
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.06
+        y: 0.1
+        width: 0.21
+        height: 0.76
+    - id: D06
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.42
+        y: 0.26
+        width: 0.17
+        height: 0.47
+    - id: D16
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.74
+        y: 0.1
+        width: 0.11
+        height: 0.74
+    - id: phone
+      kind: phone
+      uv:
+        serializedVersion: 2
+        x: 0.86
+        y: 0.49
+        width: 0.09
+        height: 0.18
+  - roomId: central_corridor
+    facing: 1
+    sprite: {fileID: 21300000, guid: d330b71237a48b24c91c95e4d1c40517, type: 3}
+    spots:
+    - id: D06
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.02
+        y: 0.03
+        width: 0.18
+        height: 0.89
+    - id: D16
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.43
+        y: 0.22
+        width: 0.16
+        height: 0.48
+    - id: D03
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.83
+        y: 0.08
+        width: 0.12
+        height: 0.82
+    - id: phone
+      kind: phone
+      uv:
+        serializedVersion: 2
+        x: 0.7
+        y: 0.48
+        width: 0.08
+        height: 0.17
+  - roomId: central_corridor
+    facing: 2
+    sprite: {fileID: 21300000, guid: e18b5cd33991f7e47b1f4f7aced8fa5c, type: 3}
+    spots:
+    - id: D16
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.16
+        y: 0.12
+        width: 0.14
+        height: 0.82
+    - id: D03
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.43
+        y: 0.15
+        width: 0.12
+        height: 0.58
+    - id: D15
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.7
+        y: 0.08
+        width: 0.15
+        height: 0.77
+    - id: phone
+      kind: phone
+      uv:
+        serializedVersion: 2
+        x: 0.06
+        y: 0.47
+        width: 0.09
+        height: 0.2
+  - roomId: central_corridor
+    facing: 3
+    sprite: {fileID: 21300000, guid: 4cd8fb2081a59cd4ab2b4f883c67017b, type: 3}
+    spots:
+    - id: D03
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.11
+        y: 0.07
+        width: 0.13
+        height: 0.91
+    - id: D15
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.28
+        width: 0.145
+        height: 0.44
+    - id: D06
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.72
+        y: 0.14
+        width: 0.125
+        height: 0.81
+    - id: phone
+      kind: phone
+      uv:
+        serializedVersion: 2
+        x: 0.85
+        y: 0.48
+        width: 0.07
+        height: 0.17
+  - roomId: south_corridor
+    facing: 0
+    sprite: {fileID: 21300000, guid: c7069bc4eca582b42ad73f3df3a7133f, type: 3}
+    spots:
+    - id: D02
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.45
+        y: 0.22
+        width: 0.125
+        height: 0.51
+  - roomId: south_corridor
+    facing: 2
+    sprite: {fileID: 21300000, guid: 4d0959504d544f84d9e9c891fa172373, type: 3}
+    spots:
+    - id: D17
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.445
+        y: 0.255
+        width: 0.133
+        height: 0.455
+  - roomId: backyard
+    facing: 2
+    sprite: {fileID: 21300000, guid: 7e2fbe85de7b21041b3a57ba85845abb, type: 3}
+    spots:
+    - id: D13
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: master_bedroom
+    facing: 1
+    sprite: {fileID: 21300000, guid: 18d6681e14d781b439c0684e6352792c, type: 3}
+    spots:
+    - id: D11
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+    - id: book_dressing_room
+      kind: readable
+      uv:
+        serializedVersion: 2
+        x: 0.075
+        y: 0.14
+        width: 0.1
+        height: 0.14
+  - roomId: master_bedroom
+    facing: 2
+    sprite: {fileID: 21300000, guid: 35ca5138118f2914ab78280ba33df8ef, type: 3}
+    spots:
+    - id: D08
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.24000001
+        y: 0.115
+        width: 0.12
+        height: 0.625
+    - id: book_dressing_room
+      kind: readable
+      uv:
+        serializedVersion: 2
+        x: 0.075
+        y: 0.14
+        width: 0.1
+        height: 0.14
+  - roomId: kitchen
+    facing: 2
+    sprite: {fileID: 21300000, guid: d20e8f43df171bd46869ad0fc5683b01, type: 3}
+    spots:
+    - id: D10
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.34
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: kitchen
+    facing: 3
+    sprite: {fileID: 21300000, guid: bbd0a64c467e1c943b5557432aa5cef1, type: 3}
+    spots:
+    - id: D12
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: gate
+    facing: 0
+    sprite: {fileID: 21300000, guid: 3d1945595c98bfc419cbceafac5ce430, type: 3}
+    spots:
+    - id: D14
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: north_corridor
+    facing: 0
+    sprite: {fileID: 21300000, guid: 4c1dc018a0d4ffc4e9fb2c47e042bebf, type: 3}
+    spots:
+    - id: D13
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: north_corridor
+    facing: 1
+    sprite: {fileID: 21300000, guid: db433ccdd0a06b94e8e67095c1eafe49, type: 3}
+    spots:
+    - id: D12
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: north_corridor
+    facing: 3
+    sprite: {fileID: 21300000, guid: 81da3e63c48b004448ee09c2dedb8e32, type: 3}
+    spots:
+    - id: D11
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: west_corridor_lower
+    facing: 0
+    sprite: {fileID: 21300000, guid: 597f4ca5f003c0b498bd1562155e7242, type: 3}
+    spots:
+    - id: D08
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: west_corridor_lower
+    facing: 1
+    sprite: {fileID: 21300000, guid: f56b7f2325b0fea489222537373675f6, type: 3}
+    spots:
+    - id: D07
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: east_corridor_lower
+    facing: 0
+    sprite: {fileID: 21300000, guid: 865b26ccd04f00b43b6e987d87d3e9b7, type: 3}
+    spots:
+    - id: D10
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625
+  - roomId: east_corridor_lower
+    facing: 3
+    sprite: {fileID: 21300000, guid: b40d8cec4a6575f4481dccfcfdabdbbe, type: 3}
+    spots:
+    - id: D09
+      kind: door
+      uv:
+        serializedVersion: 2
+        x: 0.44
+        y: 0.115
+        width: 0.12
+        height: 0.625

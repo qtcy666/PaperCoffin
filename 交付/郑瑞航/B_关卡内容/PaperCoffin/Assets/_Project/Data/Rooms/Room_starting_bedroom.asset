@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc4bbc8f54bc91648a4d494dfd08e9c3, type: 3}
+  m_Name: Room_starting_bedroom
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.RoomDefinition
+  roomId: starting_bedroom
+  displayName: "\u8D77\u59CB\u5367\u5BA4"
+  kind: 0
+  gridPos: {x: 20, y: 8}
+  size: {x: 12, y: 8}
+  cameraCenter: {x: 20, y: 8}
+  cameraOrthoSize: 5
+  maxIncense: 0
+  alertMode: 1
+  ghostNeverEnter: 1
+  everBurningIncense: 0
+  sealedOff: 0
+  propIds:
+  - pickup_key_broken
+  - pickup_eye_spirit
+  - scale
+  - chest_bedroom
+  - readable_booklet
+  backgroundPrefab: {fileID: 854546006051279603, guid: fda3c5054611492479ee91e7c96cf766, type: 3}
