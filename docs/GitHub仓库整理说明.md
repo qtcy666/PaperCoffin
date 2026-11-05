@@ -38,6 +38,8 @@
   - `docs/review-checklist.md`：评审人逐项清单。
   - `docs/release.md`：版本号、出包、SHA256、Release 流程。
   - `docs/README.md`：文档索引。
+  - `.mailmap`：把旧提交的占位身份 `l <l@example.com>` 在本地归并为刘一鸣。
+  - `docs/team-contribution.md` 第七节：26 条旧提交的逐条归属与 Issue 认领模板（不改写历史）。
 
 未做的（需要管理员在网页端操作，见第四节）：锁定 `main` 分支、指派成员、补齐成员 GitHub 账号。
 
@@ -92,9 +94,12 @@ git -C v3-unity6 switch -c v3-unity6-local    # 脱离 origin/郑瑞航 的跟�
       （不要求「PR 后才能合并」，因为本仓库不合并任务分支。）
 - [ ] 关闭「Automatically delete head branches」，避免评审 PR 关闭后误删分支。
 - [ ] 在 `CONTRIBUTING.md` 第一节补齐 4 位成员的 GitHub 用户名。
-- [ ] **统一 Git 身份**：当前 26 次提交作者为 `l <l@example.com>`，不会计入任何人的贡献图。
-      每人执行 `git config user.name "姓名"` 与
-      `git config user.email "<GitHubID>@users.noreply.github.com"`，此后提交才可归属。
+- [x] **统一 Git 身份**：本机已设置 `user.useConfigOnly=true`，作者固定为
+      `qtcy666 <qtcy666@users.noreply.github.com>`；旧的 26 条提交已在
+      `docs/team-contribution.md` 第七节逐条登记，不改写历史。
+- [ ] 其余成员各自执行 `git config user.name "姓名"` 与
+      `git config user.email "<GitHubID>@users.noreply.github.com"`。
+- [ ] 发布「历史提交归属说明」Issue 并 `@qtcy666`（模板见第七节）。
 - [ ] 在 Issues 中为本周任务建卡并指派负责人。
 - [ ] 确认仓库为 Private，且协作者权限为 Write。
 - [ ] 保密复核：`uploads/` 中的课程资料是否可留在仓库内。

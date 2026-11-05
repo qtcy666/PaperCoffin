@@ -80,21 +80,25 @@
 
 | 提交者 | commit 数 | 说明 |
 | --- | --- | --- |
-| `l` | 26 | **本机默认身份，未绑定 GitHub 账号**，不计入任何成员贡献 |
+| `l` → `刘一鸣` | 26 | 旧提交，占位邮箱；已用 `.mailmap` 在本地归并，明细见第七节 |
 | `qtcy666` | 6 | 已绑定 GitHub noreply 邮箱 |
 | `dianna` | 5 | 未在分工表中登记 |
 | `BCIgodhttt` | 1 | 未在分工表中登记 |
 | `XingXiana123` | 1 | 未在分工表中登记 |
 | `郑瑞航` | 1 | 已使用真实姓名 |
 
-**必须处理**：`l <l@example.com>` 的 26 次提交无法归属到任何人。请每位成员立即设置：
+**已处理**：这 26 条是刘一鸣在 W1–W8 期间用默认身份 `l <l@example.com>` 提交的。
+仓库已加入 `.mailmap`，在包含该文件的检出中 `git shortlog` 会显示为刘一鸣；**不改写历史**，所以 GitHub 网页仍显示 `l`。
+逐条清单与 Issue 认领模板见第七节。
+
+其余提交者（`dianna`、`BCIgodhttt`、`XingXiana123`）请在分工表中登记真实姓名与 GitHub 账号。
+
+从下一次提交起，每人必须使用自己的身份（本机已开启 `user.useConfigOnly`，缺少配置时 git 会直接报错而不是退回占位身份）：
 
 ```bash
 git config user.name "你的姓名"
 git config user.email "你的GitHubID@users.noreply.github.com"
 ```
-
-历史提交不重写（会破坏已推送的 `main`），从下一次提交起使用正确身份；必要时由本人在 Issue 中说明此前的工作范围。
 
 ## 六、Issue 与 PR 对应关系（模板）
 
@@ -106,3 +110,116 @@ git config user.email "你的GitHubID@users.noreply.github.com"
 | `[W8-D] 双平台出包与 Release` | @qtcy666 | `刘一鸣` |  |  |
 
 状态取值：`进行中` / `待评审` / `已评审关闭` / `阻塞`。「关联评审 PR」在未发起评审时留空是正常的；本仓库不合并分支。
+
+## 七、历史提交归属（26 条，不改写历史）
+
+### 背景
+
+刘一鸣在 W1–W8 期间的提交使用了本机默认身份 `l <l@example.com>`，该邮箱没有绑定任何 GitHub 账号，
+因此 GitHub 网页上这些提交显示为无归属的 `l`，也不会计入贡献图。
+
+处理方式：**不改写历史**（不改提交哈希、不 force push），改用可追溯的归属记录：
+
+- 仓库根目录新增 `.mailmap`，把 `l <l@example.com>` 映射为 `刘一鸣 <qtcy666@users.noreply.github.com>`。
+- 本表逐条登记 26 条提交，作为团队与评阅的正式归属依据。
+- 建议在 GitHub 发一条 Issue 并 `@qtcy666`（见下方模板），让归属进入 Issue 记录。
+- 从下一条提交起，作者固定为配置身份，不会再出现占位邮箱。
+
+### 映射
+
+```text
+l <l@example.com>  →  刘一鸣 <qtcy666@users.noreply.github.com>
+```
+
+### 逐条清单
+
+| commit | 日期 | 说明 | 所在 |
+| --- | --- | --- | --- |
+| `044b9d8` | 2026-10-30 | W8-D：配音更新为 IndexTTS2 逐句指令版（106 句） | 刘一鸣 |
+| `02c1933` | 2026-10-29 | W8-D：全剧 106 句台词配音与 36 个场景对话数据 | 刘一鸣 |
+| `dd9f93e` | 2026-10-29 | W8-D：开场 8 句台词配音、剧情数据与 BGM 资源 | 刘一鸣 |
+| `ea5229f` | 2026-10-29 | 同步 main（钩子最终允许范围） | 刘一鸣 |
+| `72c6d06` | 2026-10-29 | 钩子：D 分支允许提交 Resources 内容目录 | main |
+| `199019b` | 2026-10-29 | 同步 main（钩子允许内容目录） | 刘一鸣 |
+| `ea90091` | 2026-10-29 | 钩子：允许 D 分支提交配音与剧情数据目录 | main |
+| `0b3d599` | 2026-10-29 | 同步 main（含分支隔离钩子） | 刘一鸣 |
+| `46904ac` | 2026-10-29 | 新增分支隔离钩子：每条成员分支只能提交自己目录的文件 | main |
+| `e65f2c8` | 2026-10-29 | W8-D：从分支移除公共汇总剧本（不属于个人产出） | 刘一鸣 |
+| `86bde16` | 2026-10-29 | W8-D：分支仅保留 D 成员产出（剧情表、BGM 提示词、目录说明） | 刘一鸣 |
+| `8c6fff8` | 2026-10-29 | W8-D：整理 D 成员交付物（台词剧情归档、协作文档、BGM 提示词） | 刘一鸣 |
+| `d1df2ec` | 2026-10-29 | W7-D：新增 Unity 工程合并对比工具（新增/冲突/保留分类） | main |
+| `537d2e5` | 2026-10-29 | W7-D：新增组员提交与合并操作手册（分支/冲突/集成流程） | main |
+| `c5fa875` | 2026-10-29 | W7-D：新增一键出包脚本（已实测出包成功）+ 构建产物忽略规则 + MVP 出包路线图 | main |
+| `3a7540e` | 2026-10-29 | W1-D：新增团队任务整合方案（Unity 工程主控/分支流程/集成验收） | main |
+| `639cae2` | 2026-10-29 | feat: 新增《纸灵》对话框系统（逐字打字机/情绪配色/抖动/一键搭建）+ 中文字体 | main |
+| `62ffc17` | 2026-10-29 | assets: 新增两首免费授权恐怖氛围 BGM（Kevin MacLeod / CC BY 4.0） | main |
+| `9c0c91c` | 2026-10-22 | docs: 新增《纸灵》游戏台词与剧情文字内容（标注显现位置） | main |
+| `f4fca75` | 2026-10-20 | docs: 指南精简为纯上传流程 | main |
+| `1e049ab` | 2026-10-20 | docs: 使用指南精简为日常提交版 | main |
+| `f72efca` | 2026-10-20 | docs: 修复指南字体符号 | main |
+| `580b22e` | 2026-10-20 | docs: 项目 GitHub 使用指南完整版 | main |
+| `8f09c1e` | 2026-10-20 | docs: 队友自助接入 Git 流程指南 | main |
+| `e6d3f40` | 2026-10-20 | docs: 新增团队 Git 协作指南 | main |
+| `23184ff` | 2026-10-20 | init: 项目文档与交付物首次入库 | main |
+
+统计：`main` 17 条，`刘一鸣` 分支 9 条，合计 26 条。
+
+### 本地核对
+
+```bash
+git shortlog -sn --all                         # 显示 26 条归入 刘一鸣
+git log --use-mailmap --oneline --author="刘一鸣" | head
+git blame --use-mailmap <文件>
+```
+
+> `.mailmap` 只影响本地查看。GitHub 的归属与贡献图只认提交邮箱是否绑定账号，
+> 不改写历史就无法改变网页显示，这是选择「尽量不影响现有仓库」的代价。
+
+### 建议发布的 Issue（复制即用）
+
+标题：
+
+```text
+[W1-W8-D] 历史提交归属说明：l@example.com → @qtcy666
+```
+
+正文：
+
+```markdown
+这 26 条提交是刘一鸣（@qtcy666）在 W1–W8 使用本机默认身份 `l <l@example.com>` 提交的，
+该邮箱未绑定 GitHub 账号。现登记归属如下：
+
+- 逐条明细：<https://github.com/qtcy666/PaperCoffin/blob/chore/repo-standards/docs/team-contribution.md> 第七节
+- 统计：`main` 17 条，`刘一鸣` 分支 9 条
+- 处理：不改写历史；新增 `.mailmap` 供本地核对；后续提交统一使用 `qtcy666@users.noreply.github.com`
+
+@qtcy666
+```
+
+### 如果以后决定改写（可选，未执行）
+
+只有在「必须让 GitHub 网页显示为本人」时才需要，代价是全部提交哈希变化、所有分支要 force push、
+成员需要重新同步本地分支：
+
+```bash
+# 1. 备份
+git bundle create ../PaperCoffin-before-rewrite.bundle --all
+
+# 2. 在独立克隆中重写（不要在带未提交改动的仓库里做）
+git clone --mirror git@github.com:qtcy666/PaperCoffin.git rewrite.git
+cd rewrite.git
+git filter-branch --env-filter '
+  if [ "$GIT_AUTHOR_EMAIL" = "l@example.com" ]; then
+    export GIT_AUTHOR_NAME="刘一鸣"
+    export GIT_AUTHOR_EMAIL="qtcy666@users.noreply.github.com"
+    export GIT_COMMITTER_NAME="刘一鸣"
+    export GIT_COMMITTER_EMAIL="qtcy666@users.noreply.github.com"
+  fi
+' --tag-name-filter cat -- --all
+
+# 3. 强制推送（会改写远端历史）
+git push --force --all origin
+git push --force --tags origin
+```
+
+执行前必须确认：`main` 未锁定、全员同意、没有未推送的本地提交。
