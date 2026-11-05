@@ -30,10 +30,20 @@ git fetch origin --prune --tags --force
 echo "==> 切换到 $MEMBER"
 git switch -C "$MEMBER" "origin/$MEMBER"
 
+for b in main chore/repo-standards; do
+  git branch -f "$b" "origin/$b" 2>/dev/null || echo "跳过 $b（可能被其他 worktree 占用）"
+done
+
 if git worktree list | grep -q 'v3-unity6'; then
-  echo "==> 同步 v3-unity6"
-  git -C v3-unity6 fetch origin --prune
-  git -C v3-unity6 reset --hard origin/郑瑞航
+  if [ -n "$(git -C v3-unity6 status --porcelain)" ]; then
+    echo "==> v3-unity6 有未提交改动，已跳过。"
+    echo "    先备份：git -C v3-unity6 stash push -u -m before-rewrite"
+    echo "    再执行：git -C v3-unity6 reset --hard origin/郑瑞航"
+  else
+    echo "==> 同步 v3-unity6"
+    git -C v3-unity6 fetch origin --prune
+    git -C v3-unity6 reset --hard origin/郑瑞航
+  fi
 fi
 
 echo "==> 完成"
