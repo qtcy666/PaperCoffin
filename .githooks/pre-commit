@@ -1,6 +1,6 @@
-#!/bin/sh
-# 《纸灵》分支隔离检查
-# 每条成员分支只能提交自己目录下的文件；main 不受限制。
+#!/usr/bin/env bash
+# 《纸灵》分支隔离 + 提交卫生检查
+# 每条成员分支只能提交自己目录下的文件；main 不受目录限制。
 # 安装：git config core.hooksPath .githooks
 # 卸载：git config --unset core.hooksPath
 
@@ -12,29 +12,50 @@ branch=$(git rev-parse --abbrev-ref HEAD)
 [ -d "$(git rev-parse --git-dir)/rebase-apply" ] && exit 0
 
 case "$branch" in
-  赵知轩) allowed="A_核心代码/" ;;
+  赵知轩) allowed="A_核心代码/ fearness detect v1/" ;;
   郑瑞航) allowed="B_关卡内容/" ;;
-  吴宇桐) allowed="C_美术资产/" ;;
-  刘一鸣) allowed="D_文档与交付/ outputs/纸灵_ PaperCoffin/Assets/Audio/Voice/ PaperCoffin/Assets/Audio/BGM/ PaperCoffin/Assets/Dialogue/ PaperCoffin/Assets/Resources/" ;;
-  *) exit 0 ;;
+  吴宇桐) allowed="C_美术资产/ 场景美术/" ;;
+  刘一鸣) allowed="D_文档与交付/ outputs/ docs/ tools/ PaperCoffin/" ;;
+  *) allowed="" ;;
 esac
 
 bad=""
-while IFS= read -r f; do
+while IFS= read -r -d '' f; do
   [ -z "$f" ] && continue
-  ok=0
-  for p in $allowed; do
-    case "$f" in
-      "$p"*) ok=1; break ;;
-    esac
-  done
-  if [ "$ok" -eq 0 ]; then
-    bad="${bad}
+
+  # 1) 目录隔离（仅个人分支）
+  if [ -n "$allowed" ]; then
+    ok=0
+    for p in $allowed; do
+      case "$f" in
+        "$p"*) ok=1; break ;;
+      esac
+    done
+    if [ "$ok" -eq 0 ]; then
+      bad="${bad}
   $f"
+      continue
+    fi
   fi
-done <<EOF
-$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMRDT)
-EOF
+
+  # 2) 凭据与大文件兜底检查（所有分支）
+  case "$f" in
+    cookies.txt|*.cookies|.env|.env.*|*.pem|*.key|*.p12|*.pfx|id_rsa|id_ed25519)
+      echo "✗ 提交被拒绝：疑似本地凭据文件：$f"
+      echo "  先从暂存区移除：git restore --staged \"$f\""
+      exit 1
+      ;;
+  esac
+
+  if [ -f "$f" ]; then
+    size=$(wc -c < "$f" | tr -d ' ')
+    if [ "$size" -gt 52428800 ]; then
+      echo "✗ 提交被拒绝：文件超过 50MB：$f（$size 字节）"
+      echo "  构建包请走 GitHub Releases，或改用 Git LFS。"
+      exit 1
+    fi
+  fi
+done < <(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMRDT -z)
 
 if [ -n "$bad" ]; then
   echo ""
