@@ -2,3 +2,7 @@
 # 仅影响本地 git log --use-mailmap / git blame --use-mailmap / git shortlog
 # GitHub 网页与贡献图只认提交邮箱是否绑定账号，本文件不能改变网页显示
 刘一鸣 <qtcy666@users.noreply.github.com> <l@example.com>
+吴宇桐 <cvbnm098@qq.com>
+赵知轩 <z15253173832@gmail.com>
+郑瑞航 <3490216203@qq.com>
+郑瑞航 <3490216203@qq.com> <zhengruihang@papercoffin.local>
