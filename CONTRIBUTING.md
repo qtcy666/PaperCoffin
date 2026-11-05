@@ -14,12 +14,12 @@
 
 | 成员 | 职责 | 主目录 | 个人分支 | GitHub |
 | --- | --- | --- | --- | --- |
-| 赵知轩 | A · 核心程序与 BCI | `fearness detect v1/`、`A_核心代码/` | `赵知轩` | @待补充 |
+| 赵知轩 | A · 核心程序与 BCI | `fearness detect v1/`、`A_核心代码/` | `赵知轩` | @BCIgodhttt |
 | 郑瑞航 | B · 关卡与剧情 | `B_关卡内容/` | `郑瑞航` | @XingXiana123 |
 | 吴宇桐 | C · 美术资产 | `C_美术资产/`、`场景美术/` | `吴宇桐` | @dianna0136 |
 | 刘一鸣 | D · 文档 / 音频 / 集成 | `PaperCoffin/`、`D_文档与交付/`、`outputs/`、`docs/`、`tools/` | `刘一鸣` | @qtcy666 |
 
-> 「GitHub」一列必须与本人账号一致。赵知轩的账号请本人补齐后更新本表。
+> 「GitHub」一列必须与本人账号一致；账号或成员变更时同步更新本表。四人均已绑定：@BCIgodhttt、@XingXiana123、@dianna0136、@qtcy666。
 > 提交邮箱必须绑定到该 GitHub 账号，否则不会计入个人贡献图；绑定方法见
 > [`docs/team-contribution.md`](docs/team-contribution.md)。
 

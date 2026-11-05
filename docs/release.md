@@ -77,7 +77,7 @@ shasum -a 256 PaperCoffin_v2.0-fusion_Windows.zip
    - 
 
    ## 贡献
-   @qtcy666 @dianna0136 @XingXiana123 @待补充
+   @qtcy666 @dianna0136 @XingXiana123 @BCIgodhttt
    ```
 
 6. 上传两个平台包与 `SHA256SUMS.txt`。
