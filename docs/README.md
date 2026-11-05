@@ -11,6 +11,7 @@
 | [team-contribution.md](team-contribution.md) | 四人分工、验收口径、贡献证据要求 |
 | [review-checklist.md](review-checklist.md) | PR 评审人逐项检查清单 |
 | [release.md](release.md) | 版本号、出包、Release 与校验和流程 |
+| [final-archive.md](final-archive.md) | 期末归档：分支合并到 `main` 的 `交付/`，命令、验收、回滚 |
 
 ## 项目与技术
 

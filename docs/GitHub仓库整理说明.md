@@ -100,6 +100,7 @@ git -C v3-unity6 switch -c v3-unity6-local    # 脱离 origin/郑瑞航 的跟�
 - [ ] 其余成员各自执行 `git config user.name "姓名"` 与
       `git config user.email "<GitHubID>@users.noreply.github.com"`。
 - [ ] 发布「历史提交归属说明」Issue 并 `@qtcy666`（模板见第七节）。
+- [ ] 结课后执行期末归档：四条分支合并到 `main` 的 `交付/`，见 `docs/final-archive.md`。
 - [ ] 在 Issues 中为本周任务建卡并指派负责人。
 - [ ] 确认仓库为 Private，且协作者权限为 Write。
 - [ ] 保密复核：`uploads/` 中的课程资料是否可留在仓库内。
