@@ -1,0 +1,5 @@
+{
+  "props": [
+    { "room": "skywell", "view": "n", "item_id": "incense", "bbox": [1296, 432, 256, 256], "mode": "overlay", "hide_when": "item:Incense" }
+  ]
+}

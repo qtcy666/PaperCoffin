@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,7 +29,7 @@ namespace PaperCoffin.Dialogue
 
         [Header("节奏")]
         [Tooltip("面板淡入淡出时长（秒）")]
-        public float fadeDuration = 0.22f;
+        public float fadeDuration = 0.12f;
         [Tooltip("继续提示的呼吸闪烁速度")]
         public float hintBlinkSpeed = 2.4f;
 
@@ -49,6 +50,20 @@ namespace PaperCoffin.Dialogue
         private Vector2 _bodyHome;
         private float _shake;
 
+        // 点击是否落在字幕文字上（用于「点击字幕推进对白」）
+        private bool ClickedOnSubtitle()
+        {
+            if (bodyText == null) return true;
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (es == null) return true;
+            var ped = new UnityEngine.EventSystems.PointerEventData(es) { position = Input.mousePosition };
+            var results = new List<UnityEngine.EventSystems.RaycastResult>();
+            es.RaycastAll(ped, results);
+            foreach (var r in results)
+                if (r.gameObject == bodyText.gameObject) return true;
+            return false;
+        }
+
         private void Awake()
         {
             if (bodyRect != null) _bodyHome = bodyRect.anchoredPosition;
@@ -59,11 +74,11 @@ namespace PaperCoffin.Dialogue
         {
             if (!IsPlaying) return;
 
-            // ---- 推进输入 ----
+            // ---- 推进输入（点击仅在字幕上生效——其余区域留给热点交互）----
             if (Input.GetKeyDown(KeyCode.Space) ||
                 Input.GetKeyDown(KeyCode.Return) ||
                 Input.GetKeyDown(KeyCode.E) ||
-                Input.GetMouseButtonDown(0))
+                (Input.GetMouseButtonDown(0) && ClickedOnSubtitle()))
             {
                 Advance();
             }
@@ -159,7 +174,7 @@ namespace PaperCoffin.Dialogue
                 }
                 else if (_index < _current.lines.Count)
                 {
-                    yield return new WaitForSecondsRealtime(0.06f);
+                    yield return new WaitForSecondsRealtime(0.03f);
                 }
             }
 

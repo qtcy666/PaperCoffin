@@ -1,0 +1,18 @@
+# 旧提交作者映射
+# 仅影响本地 git log --use-mailmap / git blame --use-mailmap / git shortlog。
+# GitHub 网页贡献图只认「提交邮箱是否已绑定到账号」，本文件不能改变网页显示；
+# 绑定方法见 docs/team-contribution.md 第三节。
+
+# 刘一鸣：占位身份 l@example.com 与旧显示名 qtcy666 → GitHub 账号 qtcy666
+刘一鸣 <qtcy666@users.noreply.github.com> <l@example.com>
+刘一鸣 <qtcy666@users.noreply.github.com> qtcy666 <qtcy666@users.noreply.github.com>
+
+# 吴宇桐：同一人的 QQ 邮箱与 noreply 邮箱归并
+吴宇桐 <dianna0136@users.noreply.github.com> <cvbnm098@qq.com>
+
+# 赵知轩：占位身份 → 真实邮箱
+赵知轩 <z15253173832@gmail.com> <zhaozhixuan@papercoffin.local>
+
+# 郑瑞航：旧显示名 XingXiana123 与占位邮箱归并
+郑瑞航 <3490216203@qq.com> XingXiana123 <3490216203@qq.com>
+郑瑞航 <3490216203@qq.com> <zhengruihang@papercoffin.local>

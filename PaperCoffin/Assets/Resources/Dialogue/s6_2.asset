@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: s6_2
+  m_EditorClassIdentifier: Assembly-CSharp:PaperCoffin.Dialogue:DialogueAsset
+  dialogueId: s6_2
+  loop: 0
+  lines:
+  - speaker: 
+    text: "\u9AB7\u9AC5\u5934\u843D\u8FDB\u4E95\u5E95\uFF0C\u5728\u5E72\u88C2\u7684\u4E95\u58C1\u4E0A\u5F39\u4E86\u4E24\u4E0B\u2014\u2014\u300C\u549A\u2014\u2014\u300D\u5DE8\u54CD\u5728\u4E95\u91CC\u6765\u56DE\u649E\u8361\uFF0C\u50CF\u6709\u4EBA\u6572\u4E86\u4E00\u8BB0\u4E27\u949F\u3002"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: b4b17604e98924f09a37e6f87feecd93, type: 3}
+    eventKey: 
+  - speaker: 
+    text: "\uFF08\u8B66\u793A\uFF1A\u5DE8\u5927\u7684\u58F0\u54CD\u5F15\u6765\u4E86\u300C\u5B83\u300D\u2014\u2014\u7EB8\u7075\u6B63\u671D\u8FD9\u4E2A\u65B9\u5411\u79FB\u52A8\u4E00\u6B21\uFF09"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: 4c1fb2e2b61834ac79db6060c9320325, type: 3}
+    eventKey: 
+  - speaker: 
+    text: "\u4E95\u7EF3\u81EA\u5DF1\u52A8\u4E86\u3002\u4E95\u6876\u4E00\u70B9\u4E00\u70B9\u5347\u4E0A\u6765\uFF0C\u6876\u91CC\u4E0D\u662F\u6C34\u2014\u2014\u662F\u9AA8\u7C89\u3002\u7EC6\u7EC6\u7684\u3001\u60E8\u767D\u7684\u9AA8\u7C89\u3002\u9AA8\u7C89\u4E2D\u592E\u538B\u7740\u4E00\u5F20\u7EB8\u6761\u3002"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: ca833e20f9c904e628c2ba27f5cda2cf, type: 3}
+    eventKey: 
+  - speaker: 
+    text: "\u90AA\u7075\u5929\u751F\u6CA1\u6709\u773C\u775B\uFF0C\u5B83\u60F3\u8981\u81EA\u5DF1\u70B9\u775B\u3002\u6211\u4E0D\u4F1A\u8BA9\u5B83\u5F97\u901E\u3002"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: a464f7e8e9b014885b819708c7e2d220, type: 3}
+    eventKey: 
+  - speaker: "\u6211"
+    text: "\u300C\u5B83\u300D\u60F3\u8981\u70B9\u775B\u2026\u2026\u6709\u4EBA\u5728\u963B\u6B62\u5B83\u3002\u53EF\u90A3\u672C\u4E66\u6700\u540E\u4E00\u9875\u5199\u7684\u5206\u660E\u2014\u2014\u5B83\u6CA1\u6709\u70B9\u775B\u3002\u5230\u5E95\u662F\u8C01\u2026\u2026\u5728\u66FF\u8C01\u5B88\u8FD9\u53E3\u4E95\uFF1F"
+    mood: 1
+    charDelay: 0.065
+    punctuationPause: 0.25
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: 6c1a0277e6f6f438d950ecbaaa343ec8, type: 3}
+    eventKey: 

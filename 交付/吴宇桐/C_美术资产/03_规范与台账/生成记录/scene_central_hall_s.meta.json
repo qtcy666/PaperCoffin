@@ -1,0 +1,73 @@
+{
+ "prompt": "2D手绘厚涂油画笔触，大块平涂色块，笔触清晰可见，做旧宣纸纹理与颗粒噪点，边缘柔和晕染，形状高度概括，只保留剪影与明暗大关系，材质统一哑光；中式民俗恐怖解谜游戏场景背景图，横构图16:9。整体极暗，大面积沉入暗部，只有一小片暖红微光，绝不明亮。\n\n【场景】《纸灵》老宅的中堂，举行仪式的房间，此刻玩家转身面朝南墙，正对那扇禁忌之门。眼高1.55米，镜头正对南墙，水平视角70度。暗红发黑的灰泥墙、青砖地面、两根粗大的深色木柱分立门左右，梁上垂着褪色发暗的红布幔与几条破白布条，墙角垂着蛛网。\n\n【门】南墙正中一扇实体木质双开门扇，深褐竖拼木板，木纹与开裂清晰，门面完全空白：没有字、没有门钉装饰、没有门环、没有雕花、没有窗棂。两扇门板闭合处的门缝是一条细直线。门扇中部横跨一道粗重的锈铁链，铁链两端各用一枚方形铁环固定在门板上，铁链正中垂挂一把旧铜挂锁，锁体厚重、锁面完全空白无字。门扇下方是一道被踩得发亮的石门槛，门槛外是更黑的过道。\n\n【光】左侧柱子上挂一盏旧纸灯笼，门槛前地面上一支将尽的红蜡烛，二者提供暗红暖光，光只覆盖门前一小片地砖与半扇门板，向四周迅速衰败进黑色，能看清木纹与砖缝但整体很暗。\n\n【地面】青砖地面，砖缝积灰，画面下边缘露出几道暗红的手抹血痕（抽象、无文字、无图案结构）。\n\n【红线】门扇、锁面、门框一律不出现任何文字与符号；不要喜字囍字嫁娶元素；画面中没有人；不要纸扎人偶；不要牌位与神龛；全画面只有这一扇门，绝对不要再出现第二个门洞、第二个门框或任何漆黑矩形开口；不要地面坑洞。\n\n【负面】无高光点，无镜面反光，无景深虚化，无体积光，无光晕，无照片级写实质感，无3D渲染感，无游戏引擎渲染感，无人物，无文字，无水印，无logo，无日光，无明亮区域。",
+ "providerId": "dth",
+ "providerName": "DeepFoundry",
+ "modelId": "Deepexi-Image-1.0",
+ "adapter": "openai_compatible_images",
+ "endpointHost": "tokenhub.deepexios.cn",
+ "outputPath": "outputs/imagegen/scene_central_hall_s.png",
+ "status": "succeeded",
+ "revision": "v3.1-darkened",
+ "note": "2026-10-22 重出 s 视角：D06 按 R1 实体门扇例外绘制（双开竖拼木门＋两道方形铁环＋横跨锈铁链＋空白铜挂锁），整体压到第一版同一暗档，与复活后的 n 图色温统一。旧版 s（纯黑洞＋悬空铁链）作废。 2026-10-22 用户指令「把天井和中堂的几张图亮度都调的更暗一些，只调暗不改动其他」：整体 gamma 1.10 压暗（mean 22.2→18.2），未改动构图、色相、门位与洞数。",
+ "steps": [
+  {
+   "step": 1,
+   "name": "generate",
+   "tool": "deepworks_image_generate",
+   "size": "1920x1088",
+   "rawOutput": "outputs/imagegen/_work/scene_central_hall_s_v2_raw.png",
+   "promptFile": "outputs/imagegen/_work/scene_central_hall_s_v2.prompt.txt",
+   "result": "首张通过：实体双开门扇＋铁链＋空白挂锁，无第二洞口、无文字"
+  },
+  {
+   "step": 2,
+   "name": "postprocess",
+   "script": ".opencode/skills/paper-coffin-art/scripts/postprocess_scene.py --inplace",
+   "result": "1920x1088→1920×1080（顶部裁 8px），水印残留 0.188→0.000"
+  },
+  {
+   "step": 3,
+   "name": "tone-match",
+   "script": ".opencode/skills/paper-coffin-art/scripts/match_tone.py --to mean=19,p50=16.5 --inplace",
+   "before": "mean 10.6 / p50 8.8 / p90 20.0",
+   "after": "mean 18.4 / p50 15.1 / p90 35.7"
+  },
+  {
+   "step": 4,
+   "name": "hue-align-to-n",
+   "note": "通道增益 R×1.03 / G×1.14 / B×1.05 再整体 ×1.06，把偏紫的红压回 n 图的暗红褐；最终 mean 21.7 / p50 17.7（n 为 27.5 / 23.0，s 略暗以保持背光门面的关系）"
+  },
+  {
+   "step": 5,
+   "name": "hotspots",
+   "script": ".opencode/skills/paper-coffin-art/scripts/make_hotspots.py scene_central_hall_s",
+   "result": "1 个门框 (700,115)-(1255,885) + 底边来路热区"
+  },
+  {
+   "step": 6,
+   "name": "darken-global",
+   "tool": "PIL LUT  out=round(255*(i/255)^1.10)",
+   "result": "mean None→18.2，p50 None→14.0，洞内仍为全图唯一纯黑（min=0）"
+  }
+ ],
+ "doorMapping": {
+  "front": "D06→中央走廊（禁忌之门：实体双开门扇＋方形铁环＋锈铁链＋空白铜挂锁；锁面空白无字）",
+  "left": "无门",
+  "right": "无门",
+  "note": "detect_holes: 洞数=0（D06 为实体门扇，按 R1 例外不算黑洞）；scene_boxes.py boxes=[(700,115,1255,885,'D06→中央走廊 · 实体门扇＋铁链挂锁')]"
+ },
+ "supersededBackups": {
+  "rejectedRedrawS": "outputs/_work/superseded/scene_central_hall_s_v3-redraw.png（旧版：只有纯黑洞、铁链悬空、两侧斜靠木板，违反 R1 实体门扇例外）",
+  "beforeDarkenV2_5": "outputs/_work/superseded/v2.6-before-darken/scene_central_hall_s.png（压暗前，mean None / p50 None）"
+ },
+ "finalHashMd5_10": "c475cca8f9",
+ "hotspots": "outputs/imagegen/scene_central_hall_s_hotspots.png",
+ "tone": {
+  "meanBeforeDarken": 22.2,
+  "p50BeforeDarken": 18.0,
+  "mean": 18.2,
+  "p50": 14.0,
+  "darkenRule": "整体 gamma 1.10（LUT，全通道同曲线，只压亮，不改色相/构图）",
+  "meanBeforeDarkenNote": "压暗前实测（L 通道 mean 22.2 / p50 18.0，对应旧记录 mean 21.7）"
+ }
+}

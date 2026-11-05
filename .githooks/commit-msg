@@ -1,0 +1,38 @@
+#!/bin/sh
+# 《纸灵》提交信息检查
+# 格式：<type>(<scope>): <摘要> @用户名
+# 安装：git config core.hooksPath .githooks
+# 跳过：git commit --no-verify（不建议，会同时跳过目录隔离检查）
+
+msg_file="$1"
+first=$(head -n 1 "$msg_file")
+
+# 合并、回滚、变基辅助提交放行
+case "$first" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"Initial commit"*)
+    exit 0
+    ;;
+esac
+
+if ! printf '%s' "$first" | grep -Eq '^(feat|fix|docs|art|refactor|test|build|chore|deliver)(\([^)]+\))?: .+'; then
+  echo ""
+  echo "✗ 提交信息不符合规范：$first"
+  echo ""
+  echo "  正确格式：type(scope): 一句话摘要 @你的GitHub用户名"
+  echo "  示例：feat(关卡): 天井钥匙谜题 @XingXiana123"
+  echo "  type：feat/fix/docs/art/refactor/test/build/chore/deliver"
+  echo ""
+  exit 1
+fi
+
+if ! printf '%s' "$first" | grep -Eq '@[A-Za-z0-9_-]+'; then
+  echo ""
+  echo "✗ 提交信息缺少 @用户名：$first"
+  echo ""
+  echo "  课程按 GitHub mention 统计贡献，请在标题末尾加上 @你的GitHub用户名。"
+  echo "  示例：fix(交互): 修复热区偏移 @qtcy666"
+  echo ""
+  exit 1
+fi
+
+exit 0

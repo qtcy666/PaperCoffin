@@ -1,0 +1,107 @@
+name: 仓库规范检查
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: 仓库规范检查
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 禁止提交依赖库与构建产物
+        shell: bash
+        run: |
+          set -eu
+          pattern='(^|/)(node_modules|library|temp|obj|builds?|logs|usersettings|memorycaptures|__pycache__|\.venv[^/]*|venv|env|vendor)(/|$)'
+          bad=$(git ls-files | grep -Ei "$pattern" || true)
+          if [ -n "$bad" ]; then
+            echo "::error::以下文件属于依赖库、环境目录或构建产物，不应入库："
+            echo "$bad"
+            exit 1
+          fi
+          echo "OK：未发现依赖库/构建产物"
+
+      - name: 禁止提交本地凭据
+        shell: bash
+        run: |
+          set -eu
+          bad=$(git ls-files | grep -Ei '(^|/)(cookies\.txt|\.env|\.env\.(local|production|development)|id_rsa|id_ed25519)$|\.(pem|key|p12|pfx)$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::以下文件疑似凭据或密钥，请从仓库移除并轮换："
+            echo "$bad"
+            exit 1
+          fi
+          echo "OK：未发现本地凭据"
+
+      - name: 检查大文件（>50MB）
+        shell: bash
+        run: |
+          set -eu
+          fail=0
+          while IFS= read -r -d '' f; do
+            [ -f "$f" ] || continue
+            size=$(wc -c < "$f" | tr -d ' ')
+            if [ "$size" -gt 52428800 ]; then
+              echo "::error file=$f::文件 ${size} 字节，超过 50MB，请改用 Releases 或 Git LFS"
+              fail=1
+            fi
+          done < <(git ls-files -z)
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+          echo "OK：未发现超过 50MB 的文件"
+
+      - name: Unity 资源与 .meta 成对检查
+        shell: bash
+        run: |
+          set -eu
+          fail=0
+          while IFS= read -r -d '' f; do
+            [ -n "$f" ] || continue
+            case "$f" in
+              *.meta)
+                if [ ! -e "${f%.meta}" ]; then
+                  echo "::error file=$f::多余的 .meta（对应资源不存在）"
+                  fail=1
+                fi
+                ;;
+              *)
+                if [ ! -e "$f.meta" ]; then
+                  echo "::error file=$f::缺少同名 .meta，队友拉取后会丢引用"
+                  fail=1
+                fi
+                ;;
+            esac
+          done < <(git ls-files -z 'PaperCoffin/Assets')
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+          echo "OK：Unity 资源与 .meta 全部成对"
+
+      - name: 检查未解决的合并冲突
+        shell: bash
+        run: |
+          set -eu
+          bad=$(git grep -lE '^(<<<<<<< |>>>>>>> )' -- '*.cs' '*.md' '*.json' '*.yml' '*.yaml' '*.sh' '*.py' '*.txt' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::以下文件残留合并冲突标记："
+            echo "$bad"
+            exit 1
+          fi
+          echo "OK：未发现冲突标记"
+
+      - name: 检查空白与行尾
+        shell: bash
+        run: |
+          set -eu
+          bad=$(git ls-files --eol | grep -E 'w/(crlf|mixed)' | grep -Ev '\.(unity|prefab|asset|mat|controller|anim|meta)$' || true)
+          if [ -n "$bad" ]; then
+            echo "::warning::以下文本文件存在 CRLF/混合行尾，建议按 .gitattributes 统一为 LF："
+            echo "$bad" | head -20
+          fi
+          echo "OK：行尾检查完成（仅提示）"

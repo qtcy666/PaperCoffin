@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 协作规范 CONTRIBUTING
+    url: https://github.com/qtcy666/PaperCoffin/blob/main/CONTRIBUTING.md
+    about: 提交前请先阅读分支模型、提交信息、Issue/PR 与保密要求
+  - name: 贡献记录与身份绑定
+    url: https://github.com/qtcy666/PaperCoffin/blob/main/docs/team-contribution.md
+    about: 如何让 commit、Issue、PR 正确计入个人贡献

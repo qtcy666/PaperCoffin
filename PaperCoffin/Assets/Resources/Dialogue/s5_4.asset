@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: s5_4
+  m_EditorClassIdentifier: Assembly-CSharp:PaperCoffin.Dialogue:DialogueAsset
+  dialogueId: s5_4
+  loop: 0
+  lines:
+  - speaker: 
+    text: "\u706B\u7089\u91CC\u585E\u7740\u4EC0\u4E48\u767D\u68EE\u68EE\u7684\u4E1C\u897F\u3002\u6211\u7528\u94B3\u5B50\u4E00\u70B9\u70B9\u628A\u5B83\u5939\u51FA\u6765\u2014\u2014\u662F\u4E00\u4E2A\u9AB7\u9AC5\u5934\uFF0C\u9F7F\u7F1D\u91CC\u585E\u7740\u7EA2\u7EB8\u7684\u788E\u5C51\u3002"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: 3a5217a2877344abe92eb8b3c7fec764, type: 3}
+    eventKey: 
+  - speaker: 
+    text: "\u62FE\u53D6\uFF1A\u9AB7\u9AC5\u5934"
+    mood: 0
+    charDelay: 0.075
+    punctuationPause: 0.3
+    shake: 0
+    autoHold: 0
+    voiceClip: {fileID: 8300000, guid: 3e72ac8823fce4a348d2d7ae8abbd474, type: 3}
+    eventKey: 
