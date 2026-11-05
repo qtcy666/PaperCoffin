@@ -155,6 +155,73 @@ namespace PaperCoffin.MVP
             gate.hotspots.Add(new Hotspot("gt_door14", "回主厅", HotspotAction.Door, new Vector2(0.90f, 0.55f), Direction.North)
             { targetRoom = RoomId.MainHall, doorId = "D14", label = "回主厅" });
             Rooms[RoomId.Gate] = gate;
+            ApplyHitSizes();
+        }
+
+        // 交互热区：覆盖整件物品，而不是一个点。值为归一化 (宽, 高)，中心沿用 Hotspot.pos。
+        // 小物品（钥匙/纸条）保持紧凑；门、尸体、香炉、仪式圈等按整体轮廓放大。
+        static readonly Dictionary<string, Vector2> HitSizes = new Dictionary<string, Vector2>
+        {
+            { "bd_paperpile", new Vector2(0.16f, 0.18f) },
+            { "bd_skeleton", new Vector2(0.38f, 0.30f) },
+            { "bd_drawer", new Vector2(0.15f, 0.16f) },
+            { "bd_diary", new Vector2(0.07f, 0.07f) },
+            { "bd_eye", new Vector2(0.10f, 0.08f) },
+            { "bd_skull", new Vector2(0.10f, 0.10f) },
+            { "bd_box", new Vector2(0.12f, 0.11f) },
+            { "bd_scale", new Vector2(0.07f, 0.08f) },
+            { "bd_door01", new Vector2(0.21f, 0.50f) },
+            { "mh_corpse", new Vector2(0.36f, 0.42f) },
+            { "mh_incense", new Vector2(0.13f, 0.14f) },
+            { "mh_note", new Vector2(0.07f, 0.06f) },
+            { "mh_gate14", new Vector2(0.18f, 0.68f) },
+            { "mh_door17", new Vector2(0.12f, 0.54f) },
+            { "mh_box", new Vector2(0.11f, 0.12f) },
+            { "mh_s_door17", new Vector2(0.30f, 0.60f) },
+            { "mh_s_door01", new Vector2(0.17f, 0.64f) },
+            { "sc_door17", new Vector2(0.11f, 0.60f) },
+            { "sc_door02", new Vector2(0.11f, 0.60f) },
+            { "sw_incense", new Vector2(0.10f, 0.10f) },
+            { "sw_well", new Vector2(0.29f, 0.28f) },
+            { "sw_door02", new Vector2(0.10f, 0.45f) },
+            { "sw_door03", new Vector2(0.08f, 0.25f) },
+            { "sw_door04", new Vector2(0.07f, 0.22f) },
+            { "sw_door05", new Vector2(0.07f, 0.22f) },
+            { "cc_door03", new Vector2(0.12f, 0.60f) },
+            { "cc_door15", new Vector2(0.10f, 0.60f) },
+            { "cc_door16", new Vector2(0.10f, 0.60f) },
+            { "cc_door06", new Vector2(0.10f, 0.60f) },
+            { "cc_phone", new Vector2(0.07f, 0.12f) },
+            { "ah_book", new Vector2(0.12f, 0.09f) },
+            { "ah_eyebox", new Vector2(0.13f, 0.12f) },
+            { "ah_incense", new Vector2(0.11f, 0.11f) },
+            { "ah_hallkey", new Vector2(0.07f, 0.06f) },
+            { "ah_door15", new Vector2(0.10f, 0.55f) },
+            { "ah_door04", new Vector2(0.12f, 0.55f) },
+            { "ah_s_doorway_l", new Vector2(0.10f, 0.55f) },
+            { "ah_s_doorway_r", new Vector2(0.10f, 0.55f) },
+            { "ah_s_blood", new Vector2(0.30f, 0.18f) },
+            { "st_eye", new Vector2(0.07f, 0.07f) },
+            { "st_book", new Vector2(0.14f, 0.10f) },
+            { "st_door16", new Vector2(0.10f, 0.55f) },
+            { "st_door05", new Vector2(0.10f, 0.55f) },
+            { "st_s_ghost", new Vector2(0.18f, 0.30f) },
+            { "ch_incense", new Vector2(0.13f, 0.12f) },
+            { "ch_brush", new Vector2(0.09f, 0.06f) },
+            { "ch_ritual", new Vector2(0.36f, 0.30f) },
+            { "ch_door06", new Vector2(0.10f, 0.60f) },
+            { "ch_s_gate", new Vector2(0.32f, 0.58f) },
+            { "ch_s_candle", new Vector2(0.06f, 0.10f) },
+            { "gt_seal", new Vector2(0.20f, 0.30f) },
+            { "gt_door14", new Vector2(0.10f, 0.50f) },
+        };
+
+        static void ApplyHitSizes()
+        {
+            foreach (var room in Rooms.Values)
+                foreach (var hp in room.hotspots)
+                    if (HitSizes.TryGetValue(hp.key, out var size))
+                        hp.size = size;
         }
 
         // 起始卧室木盒：完整钥匙 → 卧室钥匙 + 香

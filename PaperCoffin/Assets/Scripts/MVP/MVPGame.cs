@@ -126,8 +126,8 @@ namespace PaperCoffin.MVP
             viewHint = UIFactory.CreateText(hudCanvas.transform, "viewHint", "北", 18, TextAnchor.MiddleCenter, new Vector2(910, -518), new Vector2(60, 30));
             viewHint.color = new Color(0.85f, 0.8f, 0.7f, 0.6f);
 
-            // 交互点说明：常驻左上角，解释金色圆环的含义；名字仍由悬停标签显示。
-            var legend = UIFactory.CreateText(hudCanvas.transform, "legend", "金色圆环 = 可交互 · 悬停查看名称", 18, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(480, 28));
+            // 交互点说明：常驻左上角，解释金色轮廓的含义；名字仍由悬停标签显示。
+            var legend = UIFactory.CreateText(hudCanvas.transform, "legend", "金色轮廓 = 可交互物品 · 点击物品任意位置", 18, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(600, 28));
             var lrt = legend.rectTransform;
             lrt.anchorMin = new Vector2(0, 1); lrt.anchorMax = new Vector2(0, 1);
             lrt.pivot = new Vector2(0, 1); lrt.anchoredPosition = new Vector2(24, -24);
@@ -187,35 +187,63 @@ namespace PaperCoffin.MVP
                 if (hp.view == state.facing && (hp.isEnabled == null || hp.isEnabled(state)))
                     created.Append(hp.key).Append(' ');
             Debug.Log($"[ROOM] {state.currentRoom}/{state.facing}: {created}");
+            // 大面积物品先建、小物品后建：重叠时小物品在上层，避免大热区吞掉钥匙/纸条等小目标。
+            var visibleHotspots = new List<Hotspot>();
             foreach (var hp in def.hotspots)
             {
                 if (hp.view != state.facing) continue;
                 if (hp.isEnabled != null && !hp.isEnabled(state)) continue;
+                visibleHotspots.Add(hp);
+            }
+            visibleHotspots.Sort((a, b) => (b.size.x * b.size.y).CompareTo(a.size.x * a.size.y));
+            foreach (var hp in visibleHotspots)
+            {
+                Vector2 pxSize = hp.size * new Vector2(1920, 1080);
                 var btn = UIFactory.CreateButton(hotCanvas.transform, hp.key,
-                    new Vector2(hp.pos.x * 1920 - 960, hp.pos.y * 1080 - 540), hp.size * new Vector2(1920, 1080),
+                    new Vector2(hp.pos.x * 1920 - 960, hp.pos.y * 1080 - 540), pxSize,
                     new Color(0, 0, 0, 0.01f));
                 btn.transform.SetAsLastSibling();
-                // 名字标签（悬停显示）；贴底热点的名字放到圆环上方，避免被屏幕边缘裁掉
-                float tipY = hp.pos.y < 0.15f ? 52f : -52f;
-                var tip = UIFactory.CreateText(btn.transform, "tip", hp.label, 26, TextAnchor.MiddleCenter, new Vector2(0, tipY), new Vector2(360, 32));
+                // 名字标签（悬停显示）：放在整件物品上方；贴顶/贴底的物品自动翻到另一侧。
+                float halfH = pxSize.y * 0.5f;
+                bool above = hp.pos.y + hp.size.y * 0.5f < 0.88f;
+                float tipY = above ? halfH + 28f : -halfH - 28f;
+                float worldX = hp.pos.x * 1920f;
+                float tipX = worldX < 200f ? 200f - worldX : (worldX > 1720f ? 1720f - worldX : 0f);
+                var tip = UIFactory.CreateText(btn.transform, "tip", hp.label, 26, TextAnchor.MiddleCenter, new Vector2(tipX, tipY), new Vector2(360, 32));
                 tip.color = new Color(1f, 0.85f, 0.6f, 0.65f);
                 tip.raycastTarget = false;
                 var tipOut = tip.gameObject.AddComponent<Outline>();
                 tipOut.effectColor = new Color(0f, 0f, 0f, 0.85f);
                 tipOut.effectDistance = new Vector2(2, -2);
                 tip.gameObject.SetActive(false); // 悬停才显示名字标签
-                // 常显交互标记：金色圆环 + 黑描边，暗背景上也能看见
-                var glow = UIFactory.CreateImage(btn.transform, "glow", Vector2.zero, new Vector2(46, 46));
-                glow.sprite = UIFactory.GetRingSprite();
-                glow.color = new Color(1f, 0.78f, 0.4f, 0.72f);
-                glow.raycastTarget = false;
-                var glowOut = glow.gameObject.AddComponent<Outline>();
-                glowOut.effectColor = new Color(0f, 0f, 0f, 0.9f);
-                glowOut.effectDistance = new Vector2(1.6f, -1.6f);
+
+                // 常显交互标记：沿整件物品的范围画金色细框 + 四角，替代原来的小圆点。
+                var marker = new GameObject("marker", typeof(RectTransform), typeof(CanvasGroup));
+                marker.transform.SetParent(btn.transform, false);
+                var mrt = (RectTransform)marker.transform;
+                mrt.anchorMin = Vector2.zero; mrt.anchorMax = Vector2.one;
+                mrt.offsetMin = Vector2.zero; mrt.offsetMax = Vector2.zero;
+                var cg = marker.GetComponent<CanvasGroup>();
+                cg.alpha = 0.66f; cg.blocksRaycasts = false; cg.interactable = false;
+                Color frameColor = new Color(1f, 0.70f, 0.28f, 0.42f);
+                Color cornerColor = new Color(1f, 0.86f, 0.52f, 0.95f);
+                AddMarkerLine(marker.transform, "frame_t", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 2), frameColor);
+                AddMarkerLine(marker.transform, "frame_b", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 2), frameColor);
+                AddMarkerLine(marker.transform, "frame_l", new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), Vector2.zero, new Vector2(2, 0), frameColor);
+                AddMarkerLine(marker.transform, "frame_r", new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(2, 0), frameColor);
+                float arm = Mathf.Clamp(Mathf.Min(pxSize.x, pxSize.y) * 0.30f, 9f, 24f);
+                AddMarkerLine(marker.transform, "c_tl_h", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(arm, 2), cornerColor);
+                AddMarkerLine(marker.transform, "c_tl_v", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(2, arm), cornerColor);
+                AddMarkerLine(marker.transform, "c_tr_h", new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, new Vector2(arm, 2), cornerColor);
+                AddMarkerLine(marker.transform, "c_tr_v", new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, new Vector2(2, arm), cornerColor);
+                AddMarkerLine(marker.transform, "c_bl_h", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), Vector2.zero, new Vector2(arm, 2), cornerColor);
+                AddMarkerLine(marker.transform, "c_bl_v", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), Vector2.zero, new Vector2(2, arm), cornerColor);
+                AddMarkerLine(marker.transform, "c_br_h", new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), Vector2.zero, new Vector2(arm, 2), cornerColor);
+                AddMarkerLine(marker.transform, "c_br_v", new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), Vector2.zero, new Vector2(2, arm), cornerColor);
+                tip.transform.SetAsLastSibling();
                 var key = hp.key;
                 btn.onClick.AddListener(() => HandleHotspot(key));
                 var btnImg = btn.GetComponent<Image>();
-                var rt = (RectTransform)btn.transform;
                 btnImg.color = new Color(0, 0, 0, 0.01f);
                 hotButtons.Add(btn);
             }
@@ -619,29 +647,41 @@ namespace PaperCoffin.MVP
         }
 
         // ========== 其他 ==========
+        static void AddMarkerLine(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
+            Vector2 pivot, Vector2 anchoredPos, Vector2 size, Color color)
+        {
+            var img = UIFactory.CreateImage(parent, name, anchoredPos, size);
+            var rt = img.rectTransform;
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = size;
+            img.color = color;
+            img.raycastTarget = false;
+        }
+
         void UpdateHover()
         {
-            // 热点常显标记：悬停时亮起；未悬停时金色光点脉动
+            // 热点常显标记：悬停时整件物品的金色轮廓亮起；未悬停时轻微脉动
             var mp = Input.mousePosition;
-            float pulse = 0.65f + 0.25f * Mathf.Sin(Time.time * 3f);
+            float pulse = 0.56f + 0.14f * Mathf.Sin(Time.time * 3f);
             foreach (var btn in hotButtons)
             {
                 if (btn == null) continue;
                 var rt = (RectTransform)btn.transform;
                 bool over = RectTransformUtility.RectangleContainsScreenPoint(rt, mp, null);
                 var tip = rt.Find("tip");
-                var glow = rt.Find("glow");
+                var marker = rt.Find("marker");
                 if (tip != null)
                 {
                     tip.gameObject.SetActive(over); // 悬停显示、离开隐藏
                     tip.GetComponent<Text>().color = new Color(1f, 0.92f, 0.75f, 1f);
                 }
-                if (glow != null)
+                if (marker != null)
                 {
-                    var gg = glow.GetComponent<Graphic>();
-                    if (gg != null)
-                        gg.color = over ? new Color(1f, 0.92f, 0.55f, 1f) : new Color(1f, 0.78f, 0.4f, pulse);
-                    glow.localScale = Vector3.one * (over ? 1.16f : 1f);
+                    var cg = marker.GetComponent<CanvasGroup>();
+                    if (cg != null) cg.alpha = over ? 1f : pulse;
                 }
             }
         }
