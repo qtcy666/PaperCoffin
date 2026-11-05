@@ -1,19 +1,76 @@
-# macOS
-.DS_Store
+# ============================================================
+# 《纸灵》PaperCoffin 仓库忽略规则
+# 原则：依赖库、构建产物、本地环境、日志、临时文件一律不入库
+# ============================================================
 
-# DeepWorks / opencode 工具目录（不提交）
+# ---------- 系统与编辑器 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# ---------- DeepWorks / opencode 本地工具目录 ----------
 .deepworks/
 .opencode/
 .opencode-router/
 opencode.jsonc
 
-# 日志
-*.log
-
-# 本地凭据与 Python 环境（不要上传）
+# ---------- 本地凭据（严禁提交） ----------
 cookies.txt
-.venv-bci/
+.env
+.env.*
+!.env.example
 
-# 未来 Unity 工程（建在子目录后按需补充）
-# 注意：Unity 工程需单独的 .gitignore（.meta、Library、Temp 等），
-# 建议使用 GitHub 官方 Unity.gitignore 模板放入工程目录
+# ---------- Python 依赖与缓存 ----------
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# ---------- Node 依赖与缓存 ----------
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ---------- 日志与临时文件 ----------
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+
+# ---------- Git worktree ----------
+# v3-unity6 是本仓库的独立工作树（详见 docs/GitHub仓库整理说明.md），不随主仓库提交
+v3-unity6/
+
+# ---------- DeepWorks 会话临时目录 ----------
+uploads/recovery_optimistic-user-*/
+outputs/_work/
+
+# ---------- Unity 兜底规则 ----------
+# PaperCoffin/ 内另有工程级 .gitignore，这里对全仓库做兜底
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+*.csproj
+*.unityproj
+*.sln
+*.user
+*.userprefs
+*.pidb
+*.boo
+*.apk
+*.aab
+*.unitypackage
+crashlytics-build.properties

@@ -9,6 +9,18 @@
 - 内容：9 房间主线、12 格图标物品栏、四类瞳眼机关、脑机自动重连、双结局
 - 说明：[融合说明](outputs/纸灵_融合版_v2_说明.md) · [操作说明](outputs/纸灵_融合版_v2_操作说明.md) · [通关攻略](outputs/纸灵_通关攻略.md)
 
+## 协作方式
+
+所有产出通过 GitHub 协作与提交，`main` 受保护、只接受 PR 合并。
+
+- 协作规范：[CONTRIBUTING.md](CONTRIBUTING.md)（分支模型、提交信息、Issue/PR 流程、保密检查）
+- 仓库现状与分支收敛：[docs/GitHub仓库整理说明.md](docs/GitHub仓库整理说明.md)
+- PR / Issue 模板：`.github/`
+
+```bash
+git config core.hooksPath .githooks    # 每人克隆后执行一次：个人分支目录隔离
+```
+
 ## 目录导航
 
 | 目录 | 内容 |
