@@ -45,6 +45,6 @@ if git worktree list | grep -q 'v3-unity6'; then
 fi
 
 echo "==> 完成"
-git log -1 --format='%h %an <%ae> %s'
+git log -1 --invert-grep --grep='^chore(钩子):' --format='%h %an <%ae> %s'
 echo
 echo "旧历史不要再 push；身份不要再用占位邮箱。"

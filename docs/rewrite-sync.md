@@ -113,10 +113,9 @@ git show origin/chore/repo-standards:scripts/sync-after-rewrite.sh > /tmp/sync.s
 bash /tmp/sync.sh 赵知轩
 ```
 
-预期最后两行（第一行是钩子修复，第二行是赵知轩的作品提交）：
+预期最后一行（脚本会自动跳过 `chore(钩子)` 提交）：
 
 ```text
-3837fd0 刘一鸣 <qtcy666@users.noreply.github.com> chore(钩子): 修正分支隔离白名单
 8625137 赵知轩 <z15253173832@gmail.com> Add files via upload
 ```
 
@@ -334,3 +333,5 @@ git switch -C 刘一鸣 origin/刘一鸣
 | `v2.0-fusion` | `ae810a3` | `a110f93` |
 
 `chore/repo-standards` 会继续更新，以远端为准。
+
+> 赵知轩、刘一鸣分支各多一条 `chore(钩子)` 提交（修正目录白名单），分支头分别是 `3837fd0`、`f178987`；作品提交仍是 `8625137`、`f66f063`。
