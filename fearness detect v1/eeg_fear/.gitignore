@@ -1,0 +1,8 @@
+.venv/
+.local/
+__pycache__/
+*.py[cod]
+outputs/
+outputs_stage2/
+stage2/.venv/
+stage2/.venv-pypi/
