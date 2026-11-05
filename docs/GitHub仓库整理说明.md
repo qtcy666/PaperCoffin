@@ -1,9 +1,53 @@
 # GitHub 仓库整理说明
 
 > 生成日期：2026-11-05
-> 整理分支：`chore/repo-standards`（未改动 `main`）
+> 整理分支：`chore/repo-standards`
+> **2026-11-05 已执行历史重写与交付归档；下方「当前分支状态」是整理时的快照，旧哈希已失效。**
 
-## 一、当前分支状态
+## 〇、重写记录（2026-11-05）
+
+已执行全量历史重写，并新增 `main` 的 `交付/` 目录：
+
+| 引用 | 重写前 | 重写后 |
+| --- | --- | --- |
+| `main` | `13e71fc` | `6891515` |
+| `刘一鸣` | `f50fe44` | `f66f063` |
+| `吴宇桐` | `a3fefd0` | `3ba67e1` |
+| `赵知轩` | `e685cd2` | `8625137` |
+| `郑瑞航` | `dc5ca33` | `c664898` |
+| `chore/repo-standards` | `2a51bf5` | `cb3b64f` |
+| `v2.0-fusion` | `ae810a3` | `a110f93` |
+
+结果：
+
+- 全仓库作者统一为四个身份：刘一鸣、赵知轩、吴宇桐、郑瑞航。
+- 占位邮箱 `l@example.com`、`wyt@local`、`wuyutong@example.com`、`zhengruihang@papercoffin.local` 已消除。
+- `main` 的 `交付/` 下按人分四个目录，每个目录的提交历史保留本人作者。
+- `PaperCoffin/` 主工程未改动。
+
+所有成员需要重新同步本地仓库（**不要重新 clone**）：
+
+```bash
+# 有未提交改动先备份
+git stash push -u -m "before-rewrite"
+
+git fetch origin --prune
+git switch -C main origin/main
+git switch -C 刘一鸣 origin/刘一鸣     # 各自换成自己的分支
+git stash pop                          # 如冲突，按提示解决
+
+# v3-unity6 worktree
+git -C v3-unity6 fetch origin
+git -C v3-unity6 reset --hard origin/郑瑞航
+```
+
+注意：
+
+- 旧 PR #2 的提交链接指向已不存在的哈希，页面可能显示异常，以 `main` 当前内容为准。
+- `v2.0-fusion` 标签已重写，Release 仍按标签名关联。
+- 此后任何本地旧历史都不能再 push，否则会把重写结果覆盖回旧版本。
+
+## 一、当前分支状态（整理时快照）
 
 | 分支 | 远端 HEAD | 相对 `origin/main` | 状态 |
 | --- | --- | --- | --- |
