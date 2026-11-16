@@ -31,8 +31,29 @@ namespace PaperCoffin.MVP
 
         static List<ModeButton> modeBtns;
         static Text modeDesc;
+        static Text bciHint;
+        static float bciHintTimer;
         static Canvas canvas;
         public static bool IsVisible => canvas != null;
+
+        /// <summary>开场页轮询脑机连接状态，给出「先双击启动脑机」的内置引导（B）。</summary>
+        public static void Tick()
+        {
+            if (canvas == null || bciHint == null) return;
+            bciHintTimer -= Time.unscaledDeltaTime;
+            if (bciHintTimer > 0f) return;
+            bciHintTimer = 0.3f;
+            if (BCIClient.Live)
+            {
+                bciHint.color = new Color(0.78f, 0.86f, 0.62f, 1f);
+                bciHint.text = "● 脑机已连接 · 可用眨眼选择模式；纯脑机扫到目标时眨眼确认";
+            }
+            else
+            {
+                bciHint.color = new Color(0.74f, 0.54f, 0.42f, 1f);
+                bciHint.text = "○ 未检测到脑机 · 要用脑机：先双击「启动脑机」再启动游戏；只用鼠标可直接开始";
+            }
+        }
 
         public static void Show(MVPGame game, Action onStart, Action onContinue = null)
         {
@@ -107,6 +128,11 @@ namespace PaperCoffin.MVP
             modeDesc = UIFactory.CreateText(canvas.transform, "ModeDesc", "", 22, TextAnchor.MiddleCenter, new Vector2(0, -402), new Vector2(1500, 44));
             modeDesc.color = Paper;
             AddOutline(modeDesc.gameObject, new Color(0, 0, 0, 0.75f), new Vector2(1.5f, -1.5f));
+
+            bciHint = UIFactory.CreateText(canvas.transform, "BciHint", "", 19, TextAnchor.MiddleCenter, new Vector2(0, -366), new Vector2(1600, 30));
+            bciHint.color = new Color(0.74f, 0.54f, 0.42f, 1f);
+            AddOutline(bciHint.gameObject, new Color(0, 0, 0, 0.7f), new Vector2(1.2f, -1.2f));
+            bciHintTimer = 0f;
 
             string saveSummary;
             bool hasSave = MVPSave.TryGetSummary(out saveSummary) && onContinue != null;

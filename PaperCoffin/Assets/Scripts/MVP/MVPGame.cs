@@ -574,6 +574,9 @@ namespace PaperCoffin.MVP
         {
             float bdt = Time.deltaTime;
 
+            // 开场页：刷新脑机连接提示（先双击「启动脑机」的内置引导）
+            if (IntroUI.IsVisible) IntroUI.Tick();
+
             // H：显示 / 隐藏交互点亮点（默认开）
             if (Input.GetKeyDown(KeyCode.H)) HotspotGlint.ToggleHints();
 
