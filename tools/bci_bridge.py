@@ -190,7 +190,9 @@ class StressEstimator:
         return hit
 
     def estimate(self):
-        spectra = []
+        # 注意：缓冲区刚起步时长度不足 WINDOW，频率轴必须按实际长度计算，
+        # 否则 spec 与 freqs 长度不一致会 IndexError（真机连上约 0.5 秒即崩）。
+        chunks = []
         for name in ("AF7", "AF8"):
             x = np.asarray(self.buf[name][-WINDOW:], dtype=float)
             if len(x) < WINDOW // 2:
@@ -200,12 +202,16 @@ class StressEstimator:
             x = x - x.mean()
             if np.abs(x).max() == 0:
                 continue
-            spec = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
-            spectra.append(spec)
-        if not spectra:
+            chunks.append(x)
+        if not chunks:
             return None
+        n = min(len(x) for x in chunks)
+        spectra = []
+        for x in chunks:
+            seg = x[-n:]
+            spectra.append(np.abs(np.fft.rfft(seg * np.hanning(n))) ** 2)
         spec = np.mean(spectra, axis=0)
-        freqs = np.fft.rfftfreq(WINDOW, 1.0 / FS)
+        freqs = np.fft.rfftfreq(n, 1.0 / FS)
         alpha = spec[(freqs >= 8) & (freqs <= 13)].mean()
         beta = spec[(freqs >= 13) & (freqs <= 30)].mean()
         ratio = float(beta / (alpha + beta + 1e-12))

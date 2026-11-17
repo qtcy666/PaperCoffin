@@ -28,6 +28,29 @@
 
 > 首次克隆后执行一次 `git config core.hooksPath .githooks`，启用目录隔离与提交信息检查。
 
+## 融合版 v3.2.1 · 脑机修复版（2026-11-17）
+
+- 平台：macOS（`.app` / `.zip`）
+- **修复：脑机桥在真机连上约 0.5 秒后因短窗 FFT 索引越界崩溃**
+- 游戏内容与 v3.2 相同：9 房间主线、双结局、真实脑机 + 纯脑机扫描
+- 下载：[GitHub Releases · v3.2.1-bci-fix](https://github.com/qtcy666/PaperCoffin/releases/tag/v3.2.1-bci-fix)
+- 交付目录：[outputs/纸灵_融合版_v3.2.1](outputs/纸灵_融合版_v3.2.1)
+- 说明：[版本说明](outputs/纸灵_融合版_v3.2.1/纸灵_融合版_v3.2.1_说明.md)
+- 验收材料：[outputs/验收](outputs/验收)（延迟报告 / 试玩表 / 问卷 / 用例 / 分镜 / PPT 大纲）
+
+## 融合版 v3.2 · 脑机交付版（2026-11-16）
+
+> ⚠️ 真机脑机桥存在短窗崩溃问题，请使用 v3.2.1。
+
+- 平台：macOS（`.app` / `.zip`）
+- 内容与 v3.1 一致：9 房间主线、双结局、真实脑机 + 纯脑机扫描
+- **v3.2 新增：发布包内置 `bci_bridge` 单文件与 `启动脑机.command`，玩家无需安装 Python**
+- **v3.2 新增：开场页脑机状态提示，未连接时引导先启动脑机桥**
+- 下载：[GitHub Releases · v3.2-bci-ready](https://github.com/qtcy666/PaperCoffin/releases/tag/v3.2-bci-ready)
+- 交付目录：[outputs/纸灵_融合版_v3.2](outputs/纸灵_融合版_v3.2)
+- 说明：[版本说明](outputs/纸灵_融合版_v3.2/纸灵_融合版_v3.2_说明.md) · [脑机使用说明](outputs/纸灵_融合版_v3.2/脑机使用说明.md)
+- 已知限制：Windows 包暂不含脑机桥，需在 Windows 机器上重新打包
+
 ## 融合版 v3.1（2026-11-05）
 
 - 平台：macOS（`.app` / `.zip`）、Windows（`.exe` 目录 / `.zip`）
@@ -119,7 +142,7 @@ git push origin <你的名字>
 
 ## 版本与发布
 
-- 当前版本：`v2.0-fusion`
+- 当前版本：`v3.2.1-bci-fix`
 - 版本记录：[CHANGELOG.md](CHANGELOG.md)
 - 发布流程：[docs/release.md](docs/release.md)
 - 构建产物只放 Releases，不提交进仓库

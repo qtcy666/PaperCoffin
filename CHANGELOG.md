@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+## [3.2.1-bci-fix] - 2026-11-17
+
+### Fixed
+
+- 修复 `tools/bci_bridge.py` 在缓冲区不足 1 秒（128–255 样本）时，`np.fft.rfft` 输出与 `np.fft.rfftfreq(WINDOW)` 长度不一致导致的 `IndexError`。真机连上约 0.5 秒即触发，桥进程退出；这是此前没有「真机驱动游戏」成功记录的根因。
+
+### Added
+
+- `tools/latency_probe.py`：离线测量「信号阶跃 → 压力输出稳定」的延迟，不连接头环。
+- `outputs/验收/`：延迟实测报告、试玩记录表、沉浸度问卷、8 条验收用例、演示视频分镜、答辩 PPT 大纲。
+
+### Changed
+
+- `docs/release.md` 对齐 v3.2 / v3.2.1 实际流程：ASCII 附件名、桥打包步骤、脑机包结构。
+- `README.md` 增加 v3.2.1 段并更新当前版本号。
+
 ## [3.2-bci-ready] - 2026-11-16
 
 ### Added
