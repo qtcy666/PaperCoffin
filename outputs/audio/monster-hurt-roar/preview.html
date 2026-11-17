@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>怪物受伤咆哮 · 试听</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 28px 64px;
+    background: radial-gradient(circle at 50% 0%, #241414 0%, #0c0a0a 60%, #050404 100%);
+    color: #e8ded2; font-family: -apple-system, "PingFang SC", "Songti SC", serif;
+  }
+  h1 { font-size: 26px; font-weight: 600; letter-spacing: .12em; margin: 0 0 6px; }
+  .sub { color: #8b7a6b; font-size: 13px; letter-spacing: .18em; margin-bottom: 34px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; max-width: 1180px; }
+  .card {
+    background: linear-gradient(180deg, rgba(40,26,24,.92), rgba(20,14,13,.92));
+    border: 1px solid rgba(150,60,50,.28); border-radius: 10px; padding: 20px 20px 16px;
+  }
+  .card h2 { font-size: 16px; margin: 0 0 4px; letter-spacing: .06em; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid rgba(190,90,70,.45); color: #d09080; margin-left: 8px; vertical-align: 2px; }
+  .desc { color: #9a8a7c; font-size: 12.5px; line-height: 1.65; margin: 8px 0 14px; }
+  audio { width: 100%; height: 36px; filter: sepia(.15) saturate(.9); }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; color: #a8988a; }
+  td { padding: 4px 0; border-bottom: 1px dashed rgba(120,90,70,.16); }
+  td:last-child { text-align: right; color: #cbb8a6; font-variant-numeric: tabular-nums; }
+  .foot { margin-top: 38px; color: #6d5f54; font-size: 12px; line-height: 1.9; max-width: 780px; }
+  code { color: #b98f74; }
+</style>
+</head>
+<body>
+  <h1>怪物受伤咆哮</h1>
+  <div class="sub">MONSTER · HURT ROAR · 4 TAKES</div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>A · 低沉兽类<span class="tag">1.45s</span></h2>
+      <div class="desc">胸腔最重，下坠快，适合藏在墙后的大型物。低频 58%，听感偏闷。</div>
+      <audio controls src="monster_hurt_roar_A_low.wav"></audio>
+      <table>
+        <tr><td>基频 148 → 62 Hz</td><td>-1.0 dBFS</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>B · 尖厉怨灵<span class="tag">1.85s</span></h2>
+      <div class="desc">撕裂感最强，高频嘶声明显，适合纸人、怨灵类。兜不住就发散。</div>
+      <audio controls src="monster_hurt_roar_B_shriek.wav"></audio>
+      <table>
+        <tr><td>基频 232 → 96 Hz</td><td>-1.0 dBFS</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>C · 双段长吼<span class="tag">2.35s</span></h2>
+      <div class="desc">吼—断气—余吼，尾音三记抽搐。空间混响最重，适合洞窟或终局。</div>
+      <audio controls src="monster_hurt_roar_C_double.wav"></audio>
+      <table>
+        <tr><td>基频 128 → 54 Hz</td><td>-1.0 dBFS</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>D · 电影感均衡<span class="tag">1.70s</span></h2>
+      <div class="desc">中频肉感最足，三段最平衡。推荐作为对峙主音效。</div>
+      <audio controls src="monster_hurt_roar_D_cinematic.wav"></audio>
+      <table>
+        <tr><td>基频 158 → 70 Hz</td><td>-1.0 dBFS</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="foot">
+    全部为 DSP 合成（声门脉冲源 → 三段共振峰 → 粗糙度抖动 → 气息噪声 → 非线性失真 → 短混响），
+    无采样、无版权问题，可直接商用。<br>
+    44.1 kHz / 单声道 / 16-bit PCM。重生成：<code>python3 make_roar.py</code>
+  </div>
+</body>
+</html>
