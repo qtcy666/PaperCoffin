@@ -249,12 +249,37 @@ def run_simulate(link, simulate_blink=False):
 # --------------------------------------------------------------------------
 # 真实头环
 # --------------------------------------------------------------------------
-def pick_muse(address=None):
-    from muselsl import list_muses
+def scan_muses(timeout=10.0):
+    """直接用 bleak 扫描 Muse。
 
-    print("[bridge] 扫描头环（10 秒，请确保头环开机且未被手机占用）...")
+    不用 muselsl.list_muses：它的 BleakBackend 在 PyInstaller 打包后会卡死
+    （事件循环创建方式与冻结环境不兼容），而直接调用 bleak 在包内正常。
+    """
+    import asyncio
+
+    from bleak import BleakScanner
+
+    async def run():
+        devs = await asyncio.wait_for(BleakScanner.discover(timeout=timeout), timeout=timeout + 20)
+        found = []
+        for d in devs:
+            name = getattr(d, "name", "") or ""
+            if "muse" not in name.lower():
+                continue
+            item = {"name": name, "address": d.address}
+            rssi = getattr(d, "rssi", None)
+            if rssi is not None:
+                item["rssi"] = rssi
+            found.append(item)
+        return found
+
+    return asyncio.run(run())
+
+
+def pick_muse(address=None):
+    print("[bridge] 扫描头环（约 10 秒，请确保头环开机且未被手机占用）...")
     try:
-        muses = list_muses() or []
+        muses = scan_muses() or []
     except Exception as e:  # 扫描偶尔会因蓝牙栈抖动失败，不应直接中断
         print(f"[bridge] 扫描出错: {e}")
         muses = []
