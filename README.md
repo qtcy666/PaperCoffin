@@ -28,6 +28,15 @@
 
 > 首次克隆后执行一次 `git config core.hooksPath .githooks`，启用目录隔离与提交信息检查。
 
+## 融合版 v3.3 · 游戏内连接脑机（2026-11-17）
+
+- 平台：macOS（`.app` / `.zip`）
+- **不用再开终端**：开场页右下角「脑机设置」，游戏内按 `F1`，一键启动桥、查看日志、重新扫描
+- 退出游戏自动结束桥，不再残留 9000 端口
+- 下载：[GitHub Releases · v3.3-fusion](https://github.com/qtcy666/PaperCoffin/releases/tag/v3.3-fusion)
+- 交付目录：[outputs/纸灵_融合版_v3.3](outputs/纸灵_融合版_v3.3)
+- 说明：[版本说明](outputs/纸灵_融合版_v3.3/纸灵_融合版_v3.3_说明.md) · [脑机使用说明](outputs/纸灵_融合版_v3.3/脑机使用说明.md)
+
 ## 融合版 v3.2.1 · 脑机修复版（2026-11-17）
 
 - 平台：macOS（`.app` / `.zip`）
@@ -142,7 +151,7 @@ git push origin <你的名字>
 
 ## 版本与发布
 
-- 当前版本：`v3.2.1-bci-fix`
+- 当前版本：`v3.3-fusion`
 - 版本记录：[CHANGELOG.md](CHANGELOG.md)
 - 发布流程：[docs/release.md](docs/release.md)
 - 构建产物只放 Releases，不提交进仓库

@@ -8,9 +8,9 @@ namespace PaperCoffin.MVP
     /// </summary>
     public static class MVPVersion
     {
-        public const string Version = "3.2.0";
-        public const string Codename = "融合版 v3.2";
-        public const string Label = "融合版 v3.2";
-        public const string BuildNote = "9 房间 · 双结局 · 真实脑机 / 纯脑机扫描";
+        public const string Version = "3.3.0";
+        public const string Codename = "融合版 v3.3";
+        public const string Label = "融合版 v3.3";
+        public const string BuildNote = "9 房间 · 双结局 · 游戏内一键连接脑机";
     }
 }

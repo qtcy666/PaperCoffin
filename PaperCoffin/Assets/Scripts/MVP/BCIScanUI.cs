@@ -110,6 +110,13 @@ namespace PaperCoffin.MVP
 
         void Update()
         {
+            if (BCISettingsUI.IsVisible)
+            {
+                SetFrame(null);
+                SetLabel("脑机设置：请用鼠标或 F1");
+                return;
+            }
+
             bool intro = IntroUI.IsVisible;
             bool bciOnly = MVPGame.Mode == InputMode.BciOnly;
             bool show = bciOnly || (intro && BCIClient.Live);

@@ -27,6 +27,7 @@ namespace PaperCoffin.MVP
             MVPGame.AutoTestMode = true;          // 无鼠标输入，关闭贴边转头
             MVPAutoTestRunner.AltMode = Array.IndexOf(args, "-mvp-alt") >= 0; // 备用路线：跳过骷髅头/枯井，仅靠电话骨粉通关
             MVPAutoTestRunner.BciSmoke = Array.IndexOf(args, "-mvp-bci-smoke") >= 0;
+            MVPAutoTestRunner.LauncherTest = Array.IndexOf(args, "-mvp-launcher-test") >= 0;
             if (MVPAutoTestRunner.AltMode) Debug.Log("[AUTOTEST] 备用路线模式：不拾取骷髅头与枯井骨粉");
             if (MVPAutoTestRunner.BciSmoke)
             {
@@ -44,11 +45,13 @@ namespace PaperCoffin.MVP
         FieldInfo fRunner;
         public static bool AltMode = false;
         public static bool BciSmoke = false;
+        public static bool LauncherTest = false;
 
         IEnumerator Start()
         {
             Debug.Log("[AUTOTEST] boot");
             CacheReflection();
+            if (LauncherTest) { yield return RunLauncherTest(); yield break; }
             yield return new WaitForSecondsRealtime(1.2f);
 
             MVPGame.Mode = InputMode.MouseOnly;
@@ -171,6 +174,26 @@ namespace PaperCoffin.MVP
             Debug.Log("PLAYTEST_PASS 全链路通关成功");
             DumpState("PASS");
             Application.Quit(0);
+        }
+
+        IEnumerator RunLauncherTest()
+        {
+            Debug.Log("[LAUNCHER] 测试游戏内启动脑机桥（模拟模式）");
+            BCIBridgeLauncher.StartAsync(true);
+            float t0 = Time.realtimeSinceStartup;
+            bool ok = false;
+            while (Time.realtimeSinceStartup - t0 < 25f)
+            {
+                BCIBridgeLauncher.Tick();
+                if (BCIBridgeLauncher.PortOpen) { ok = true; break; }
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            var logs = BCIBridgeLauncher.Logs();
+            foreach (var l in logs) Debug.Log("[LAUNCHER-LOG] " + l);
+            BCIBridgeLauncher.Stop();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Debug.Log(ok ? "LAUNCHER_PASS 游戏内启动脑机桥成功" : "LAUNCHER_FAIL 25 秒内未监听 9000");
+            Application.Quit(ok ? 0 : 1);
         }
 
         IEnumerator RunBciSmoke(Button startBtn)

@@ -105,6 +105,7 @@ namespace PaperCoffin.MVP
 
         void OnApplicationQuit()
         {
+            BCIBridgeLauncher.Stop();   // 退出时一并结束游戏启动的脑机桥
             MVPSession.Abort();
             BCIClient.Disconnect(); // BR-08：退出释放设备句柄
         }
@@ -576,6 +577,9 @@ namespace PaperCoffin.MVP
 
             // 开场页：刷新脑机连接提示（先双击「启动脑机」的内置引导）
             if (IntroUI.IsVisible) IntroUI.Tick();
+            BCIBridgeLauncher.Tick();
+            if (Input.GetKeyDown(KeyCode.F1)) BCISettingsUI.Toggle();
+            if (BCISettingsUI.IsVisible) { BCISettingsUI.Tick(); return; }
 
             // H：显示 / 隐藏交互点亮点（默认开）
             if (Input.GetKeyDown(KeyCode.H)) HotspotGlint.ToggleHints();

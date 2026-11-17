@@ -51,7 +51,7 @@ namespace PaperCoffin.MVP
             else
             {
                 bciHint.color = new Color(0.74f, 0.54f, 0.42f, 1f);
-                bciHint.text = "○ 未检测到脑机 · 要用脑机：先双击「启动脑机」再启动游戏；只用鼠标可直接开始";
+                bciHint.text = "○ 未检测到脑机 · 点右下角「脑机设置」一键启动（约 10 秒）；只用鼠标可直接开始";
             }
         }
 
@@ -172,6 +172,13 @@ namespace PaperCoffin.MVP
                 });
             }
 
+            // 右下角：脑机设置（游戏内启动桥，不必先开终端）
+            var cfgBtn = UIFactory.CreateButton(canvas.transform, "BciSettingsBtn", new Vector2(760, -520), new Vector2(230, 64), new Color(0.14f, 0.12f, 0.10f, 0.92f));
+            var cfgText = UIFactory.CreateText(cfgBtn.transform, "Label", "脑机设置", 24, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(230, 64));
+            cfgText.color = new Color(0.88f, 0.82f, 0.72f, 1f);
+            cfgText.raycastTarget = false;
+            cfgBtn.onClick.AddListener(BCISettingsUI.Show);
+
             // 角落装饰（四角暗红短竖线）
             DecorateCorners(canvas.transform);
 
@@ -203,6 +210,9 @@ namespace PaperCoffin.MVP
             {
                 MVPGame.Mode = mode;
                 RefreshModeUI();
+                // 选了脑机模式但还没连上：自动尝试拉起桥，玩家不必去终端
+                if (mode != InputMode.MouseOnly && !BCIClient.Live)
+                    BCIBridgeLauncher.StartAsync(false);
             });
         }
 
