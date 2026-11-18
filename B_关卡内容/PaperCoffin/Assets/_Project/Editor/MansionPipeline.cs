@@ -19,21 +19,24 @@ namespace PaperCoffin.Editor
         [MenuItem("Paper Coffin/MMVP/一键重建数据与场景")]
         public static void RunAll()
         {
-            Debug.Log("[MansionPipeline] 1/7 MansionDataSeeder.Run");
+            Debug.Log("[MansionPipeline] 1/10 MansionDataSeeder.Run");
             MansionDataSeeder.Run();
 
-            Debug.Log("[MansionPipeline] 2/7 SceneArtImporter.ImportAll");
+            Debug.Log("[MansionPipeline] 2/10 SceneArtImporter.ImportAll");
             SceneArtImporter.ImportAll();
 
-            Debug.Log("[MansionPipeline] 3/7 ItemArtImporter.ImportAll");
+            Debug.Log("[MansionPipeline] 3/10 ItemArtImporter.ImportAll");
             ItemArtImporter.ImportAll();
 
-            Debug.Log("[MansionPipeline] 4/7 PlaceholderArtFactory.Run");
+            Debug.Log("[MansionPipeline] 4/10 SpiritArtImporter.ImportAll");
+            SpiritArtImporter.ImportAll();
+
+            Debug.Log("[MansionPipeline] 5/10 PlaceholderArtFactory.Run");
             PlaceholderArtFactory.Run();
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
-            Debug.Log("[MansionPipeline] 5/7 RoomViewArtFactory.Run");
+            Debug.Log("[MansionPipeline] 6/10 RoomViewArtFactory.Run");
             var layout = AssetDatabase.LoadAssetAtPath<MansionLayout>(LayoutPath);
             var artLibrary = AssetDatabase.LoadAssetAtPath<SceneArtLibrary>(SceneArtLibraryPath);
             var log = new StringBuilder();
@@ -42,11 +45,37 @@ namespace PaperCoffin.Editor
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
-            Debug.Log("[MansionPipeline] 6/7 MansionBuilder.Rebuild");
+            Debug.Log("[MansionPipeline] 7/10 MansionBuilder.Rebuild");
             MansionBuilder.Rebuild();
 
-            Debug.Log("[MansionPipeline] 7/7 ItemArtBinder.ApplyToScene");
+            Debug.Log("[MansionPipeline] 8/10 ItemArtBinder.ApplyToScene");
             ItemArtBinder.ApplyToScene();
+
+            // 热点叠图配置（美术可改的 JSON）：只校验不覆盖，避免把美术手调的坐标冲掉。
+            Debug.Log("[MansionPipeline] 9/10 HotspotOverlayConfig.Validate");
+            var overlay = HotspotOverlayConfig.Validate();
+            if (overlay.ok)
+            {
+                Debug.Log("[HotspotOverlay] " + overlay.summary);
+            }
+            else
+            {
+                Debug.LogWarning("[HotspotOverlay] " + overlay.summary);
+            }
+
+            // 通关链校验（数据层）：房间可达、道具供需、热区完整性。只读，不改任何资产。
+            Debug.Log("[MansionPipeline] 10/10 PlaythroughChainCheck.Validate");
+            var chain = PlaythroughChainCheck.Validate();
+            if (chain.Ok)
+            {
+                Debug.Log("[ChainAudit] " + chain.ToText());
+            }
+            else
+            {
+                // 不中断流水线：产物已经生成，校验结果留给人与 CI 判定；
+                // 用 Error 级日志保证 batchmode 日志扫描（error CS 之外）也能看见。
+                Debug.LogError("[ChainAudit] " + chain.ToText());
+            }
 
             Debug.Log("[MansionPipeline] 完成。");
         }

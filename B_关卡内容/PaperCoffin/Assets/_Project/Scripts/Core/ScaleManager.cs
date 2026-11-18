@@ -127,6 +127,46 @@ namespace PaperCoffin.Game.Core
         }
 
         /// <summary>
+        /// #6 拖拽路径：把物品放到**指定**的盘（0 左 / 1 右），已有物品直接被替换。
+        /// 与 <see cref="Place"/> 的区别：拖拽允许把任意持有物品放上去「自由组合」，
+        /// 是否解开完全交给配方；而旧按钮路径仍只收配方材料，保持既有测试语义。
+        /// </summary>
+        public bool PlaceAt(string itemId, int slot, out string message)
+        {
+            var state = stateManager != null ? stateManager.State : null;
+            if (state == null || string.IsNullOrEmpty(itemId) || (slot != 0 && slot != 1))
+            {
+                message = "无法放置。";
+                return false;
+            }
+
+            if (!state.HasItem(itemId))
+            {
+                message = "你还没有这件物品。";
+                return false;
+            }
+
+            var other = slot == 0 ? SlotB : SlotA;
+            if (string.Equals(other, itemId, System.StringComparison.Ordinal))
+            {
+                message = "两端需要放不同的物品。";
+                return false;
+            }
+
+            if (slot == 0)
+            {
+                SlotA = itemId;
+            }
+            else
+            {
+                SlotB = itemId;
+            }
+
+            message = null;
+            return true;
+        }
+
+        /// <summary>
         /// 置换：两槽材料匹配配方则消耗材料、产出完整物并清槽。
         /// 返回 true 时 outputItemId 为产物（UI 据此跳脸与提示）。
         /// </summary>

@@ -57,10 +57,12 @@ namespace PaperCoffin.Tests
         {
             gsm.State.currentRoomId = "main_hall"; // 常燃 1 支 = 永久聚气点；主厅同时是上限房 → 聚气加速 ×1.5
 
+            // B-7（加法合计）：2/3 心气 → 低心气加成 = 1 - 2/3 = 1/3。
+            // 速率 = 0.5 × (1.5 + 1/3) ≈ 0.9167/s。
             composure.Tick(1f);
-            Assert.AreEqual(50.75f, gsm.State.warmth, 0.001f, "主厅（上限房）聚气加速 ×1.5 → +0.75/s");
+            Assert.AreEqual(50.91667f, gsm.State.warmth, 0.001f, "主厅（上限房 ×1.5）+ 低心气加成 1/3 → 0.5×(1.5+1/3)");
 
-            composure.Tick(100f); // +50 → 满 100，回 1 格
+            composure.Tick(100f); // +91.67 → 涨满 100 回 1 格（2→3）
             Assert.AreEqual(3, gsm.State.composure, "积温涨满应回 1 格心气（2→3）");
 
             composure.Tick(200f); // 已封顶：积温停满，不再加格
@@ -72,10 +74,22 @@ namespace PaperCoffin.Tests
         public void Regen_PlayerIncenseRoom_Works()
         {
             gsm.State.currentRoomId = "ancestral_hall";
-            gsm.State.incenseCount["ancestral_hall"] = 1; // 玩家插的香（P3 正式接管）；祖堂非上限房 → ×(1+0.15)
+            gsm.State.incenseCount["ancestral_hall"] = 1; // 玩家插的香（P3 正式接管）；祖堂非上限房
 
+            // B-7（加法合计）：mult = 1 + 0.15（一支香）+ 1/3（2/3 心气的低心气加成）= 1.4833。
             composure.Tick(2f);
-            Assert.AreEqual(51.15f, gsm.State.warmth, 0.001f, "插香房间应可聚气：0.5×(1+0.15)×2s = +1.15");
+            Assert.AreEqual(51.48333f, gsm.State.warmth, 0.001f, "插香房间应可聚气：0.5×(1+0.15+1/3)×2s ≈ +1.483");
+        }
+
+        [Test]
+        public void Regen_LowComposure_GathersFaster()
+        {
+            // B-7：心气越低聚气越快（加法并入总倍率）——1 格比 2 格回得快。
+            gsm.State.currentRoomId = "main_hall"; // 常燃 → 恒定聚气；上限房 ×1.5
+            gsm.State.composure = 1;
+
+            composure.Tick(1f); // mult = 1.5 + (1 - 1/3) = 2.1667 → 速率 1.0833/s
+            Assert.AreEqual(51.08333f, gsm.State.warmth, 0.001f, "心气 1/3 满格时聚气应快于 2/3 满格（B-7 低心气加成）");
         }
 
         [Test]

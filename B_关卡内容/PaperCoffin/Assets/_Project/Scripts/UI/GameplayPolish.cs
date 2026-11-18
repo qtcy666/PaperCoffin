@@ -25,6 +25,7 @@ namespace PaperCoffin.Game.UI
         private static bool spawned;
 
         private GameStateManager stateManager;
+        private UIManager uiManager;
         private Canvas rootCanvas;
 
         private Image telegraphImage;
@@ -64,6 +65,7 @@ namespace PaperCoffin.Game.UI
         private void Awake()
         {
             stateManager = FindObjectOfType<GameStateManager>();
+            uiManager = FindObjectOfType<UIManager>();
             rootCanvas = FindObjectOfType<Canvas>();
             if (rootCanvas == null)
             {
@@ -91,6 +93,7 @@ namespace PaperCoffin.Game.UI
             GameEvents.ItemAcquired += HandleItemAcquired;
             GameEvents.SaveLoaded += HandleSaveLoaded;
             GameEvents.PhaseChanged += HandlePhaseChanged;
+            GameEvents.ComposureChanged += HandleComposureChanged;
         }
 
         private void Unsubscribe()
@@ -103,6 +106,7 @@ namespace PaperCoffin.Game.UI
             GameEvents.ItemAcquired -= HandleItemAcquired;
             GameEvents.SaveLoaded -= HandleSaveLoaded;
             GameEvents.PhaseChanged -= HandlePhaseChanged;
+            GameEvents.ComposureChanged -= HandleComposureChanged;
         }
 
         // ───────────────────────────── 叠加层构建 ─────────────────────────────
@@ -135,14 +139,31 @@ namespace PaperCoffin.Game.UI
             mapListRoot = list.transform;
 
             helpGroup = MakePanel("Help", 46, out var helpGO);
-            MakeText(helpGO.transform,
-                "操作：A/D 或 ← → 转头 · 鼠标移向画面边缘可探头 · 左键互动 · B 背包 · Esc 关面板\n" +
-                "机制：插香 = 存档点 + 聚气 + 防御（≥1 支纸灵不敢进，≥3 支驱走）。\n" +
-                "凝视对峙：把视线停在闪烁处别移开；按住 C 或点蜡烛按钮可驱散（限一次）。\n" +
-                "Tab 打开/关闭快速返回 · H 开关本帮助 · F9 减少闪烁（无障碍）。",
-                18, TextAlignmentOptions.TopLeft);
+            // G-4：帮助页按剧本说明书全文重写（本土化），面板放大容纳正文。
+            var helpRt = (RectTransform)helpGO.transform;
+            helpRt.sizeDelta = new Vector2(980f, 640f);
+            var helpBody = MakeText(helpGO.transform, BuildHelpText(), 17, TextAlignmentOptions.TopLeft);
+            var helpBodyRt = (RectTransform)helpBody.transform;
+            helpBodyRt.anchoredPosition = new Vector2(0f, -52f);
+            helpBodyRt.sizeDelta = new Vector2(900f, 560f);
 
             HideAllTransient();
+        }
+
+        /// <summary>
+        /// G-4 说明书（剧本 HelpUI 全文 → 本土化：术语=心气/积温/插香，按键=本作实际，
+        /// 蜡烛=单支一次驱灵，纯脑机=空格确认过渡）。
+        /// </summary>
+        private static string BuildHelpText()
+        {
+            return "【玩法目标】收集 红纸、蜡烛、骨粉、毛笔 四件祭物，在中堂完成仪式，把「它」送回锁灵阵。集齐前会有「它」出没，注意保持心气。\n" +
+                   "【心气与积温】心气＝命。心气掉光即死，回到最近一次插香的房间重来，心气上限还会永久下降一格。积温＝红色条。香炉燃香时积温缓缓上升，涨满心气 +1。电话响铃必须去接，久不接听会流失积温。\n" +
+                   "【操作方式】A/D 或 ← → 转头 · 屏幕左右箭头切换视向 · 点击门扉移动 · 左键点击可疑物品交互 · B 背包 · Esc 关面板。可交互物中心有缓慢呼吸的暖色亮点；Tab 打开/关闭快速返回。\n" +
+                   "【香炉 = 存档点】插香会保存当前进度并持续聚气。但香是消耗品，省着用。一香：灵不敢进于此室；二香：出室一时辰内，遇灵之机大减；三香：香火护及四邻，灵不敢贸然靠近。心气越低，香炉聚气越快——它怕你死在这里，帮你续命。\n" +
+                   "【仪式与压力】顶部「压力」条实时反映你的紧张程度（脑环连接时为真实脑波，未连接时为游戏内模拟）。压力超过 70%，宅子会回应你的恐惧——暗角加深、血色晕染、心跳声起。遭遇纸灵、被袭击都会让压力骤升。\n" +
+                   "【关于「它」】对峙时：把光标停在缝合口上别移开，直到缝线崩开。蜡烛只此一次：按住 C 或点蜡烛按钮可驱散它（或被袭击时自动护你一次），驱散后蜡烛留包但失效，并掉落红纸——剩下的，靠你的心气撑到仪式完成。纯脑机模式：可交互项自动轮流高亮，按空格确认（眨眼确认需脑环信号支持）。\n" +
+                   "【重要物品】残缺的钥匙 / 残缺的书：去起始卧室天平『以物易物』（各需一颗灵眼）。灵眼：骷髅与书房书架深处各一颗。主厅箱子钥匙：祠堂供桌。中堂钥匙：祠堂机关盒（解法在完整日记末页）。骷髅头：中央走廊电话事件后出现。毛笔：中堂。\n" +
+                   "【按键速查】Tab 快速返回 · H 本帮助 · F9 减少闪烁（无障碍）· F11 全屏 · 空格 纯脑机扫描确认。";
         }
 
         private Image MakeFullScreenImage(string name, Color color, int siblingIndex)
@@ -191,10 +212,23 @@ namespace PaperCoffin.Game.UI
             rt.anchoredPosition = new Vector2(0f, -120f);
             rt.sizeDelta = new Vector2(640f, 360f);
             var txt = go.GetComponent<TextMeshProUGUI>();
+            // 运行时新建的 TMP 文本默认取 LiberationSans（无中文字形）→ 方框/乱码。
+            // 显式挂中文字体；ChineseFontBootstrap 也已把它设为全局默认，这里是双保险。
+            var chineseFont = ChineseFontBootstrap.ChineseFont;
+            if (chineseFont != null)
+            {
+                txt.font = chineseFont;
+            }
+
             txt.text = content;
             txt.fontSize = size;
             txt.alignment = align;
             txt.color = new Color(0.95f, 0.92f, 0.86f, 1f);
+            // 关键：运行时新建的 TMP 文本默认 raycastTarget=true。
+            // orientationText 是 640×360、锚在 (0.5, 0.96)，正好盖住画面顶部中央
+            // —— 书房灵眼热点（UV y=0.80~0.96）被它整块吞掉，表现为「四芒星看得见、
+            // 却点不到、拿不到灵眼」（用户反馈 #5）。所有叠加文字一律不吃射线。
+            txt.raycastTarget = false;
             return txt;
         }
 
@@ -229,12 +263,17 @@ namespace PaperCoffin.Game.UI
             }
 
             // 按键：Tab 快速返回面板、H 帮助、F9 无障碍。
-            if (Input.GetKeyDown(KeyCode.Tab))
+            // 主菜单/阅读/背包等模态开着时不响应，免得在标题界面上叠出帮助面板。
+            var modalOpen = uiManager != null && uiManager.IsModalOpen;
+            // #1：剧情文字显示期间不响应 Tab / H，避免在世界静止时叠出面板。
+            var paused = GamePauseContext.IsPaused;
+
+            if (!modalOpen && !paused && Input.GetKeyDown(KeyCode.Tab))
             {
                 ToggleMap();
             }
 
-            if (Input.GetKeyDown(KeyCode.H))
+            if (!modalOpen && !paused && Input.GetKeyDown(KeyCode.H))
             {
                 ToggleHelp();
             }
@@ -341,6 +380,8 @@ namespace PaperCoffin.Game.UI
                 orientationText.text = name + "　（Tab 快速返回 · H 帮助）";
             }
 
+            PlayRoomFirstVisitLine(toRoomId);
+
             // 引导 1：起始卧室常驻操作提示。
             if (hintText != null)
             {
@@ -351,11 +392,105 @@ namespace PaperCoffin.Game.UI
             }
         }
 
+        // ───────────────────── G-7 房间初见旁白 ─────────────────────
+
+        private static readonly System.Collections.Generic.Dictionary<string, string> FirstVisitLines =
+            new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.Ordinal)
+            {
+                {
+                    "main_hall",
+                    "这是房子的厅堂。迎面，一具尸体被双手横着吊在厅堂中央——整个人都用红纸贴着，脸的位置盖着一只纸人的面，针线沿着脸的轮廓密密缝死。它是谁？这里发生过什么？"
+                },
+                {
+                    "study",
+                    "满架的书，落着灰。书桌上摊着一卷没写完的字，墨早已干透。这里像是有人常常读书写字的地方——只是很久没人来过了。"
+                },
+                {
+                    "ancestral_hall",
+                    "供桌上一排排牌位，香灰积了厚厚一层。这里是祠堂——这家人把祖宗和亡魂，都供在同一个屋檐下。"
+                },
+                {
+                    // 剧本原句写的是「天井枯井」；本作天井插画是月下空院，按画面本土化改写。
+                    "skywell",
+                    "天井里落着月光。四面的门洞黑洞洞的，像一张张张开的口。这里安静得能听见自己的心跳。"
+                },
+                {
+                    "central_hall",
+                    "房间中央，地面画着一个血色的符号——纹路繁复，像一只摊开的手，又像一只合拢的眼。这是仪式的准备。有人在等我把它做完。"
+                },
+            };
+
+        private static readonly System.Collections.Generic.HashSet<string> FirstVisitPlayed =
+            new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+
+        private static void PlayRoomFirstVisitLine(string roomId)
+        {
+            if (string.IsNullOrEmpty(roomId) || FirstVisitPlayed.Contains(roomId))
+            {
+                return;
+            }
+
+            string line;
+            if (!FirstVisitLines.TryGetValue(roomId, out line))
+            {
+                return;
+            }
+
+            FirstVisitPlayed.Add(roomId);
+            StoryNarrator.Enqueue(line);
+        }
+
+        // ───────────────────── E-2 心气系统旁白 ─────────────────────
+
+        private int lastComposure = -1;
+        private bool spokenFearLine;
+        private bool spokenRecoverLine;
+
+        private void HandleComposureChanged(int composure)
+        {
+            var cap = 0;
+            if (stateManager != null && stateManager.State != null)
+            {
+                cap = Mathf.Max(1, stateManager.State.composureCap);
+            }
+
+            var fell = lastComposure >= 0 && composure < lastComposure;
+            var rose = lastComposure >= 0 && composure > lastComposure;
+            lastComposure = composure;
+
+            // 第一档（心气 ≤ 上限的 2/3）：主角台词（仲裁改词）。
+            var fearThreshold = Mathf.Max(1, Mathf.RoundToInt(cap * 2f / 3f));
+            if (composure <= fearThreshold && composure > 0)
+            {
+                if (fell && !spokenFearLine)
+                {
+                    spokenFearLine = true;
+                    spokenRecoverLine = false;
+                    StoryNarrator.Enqueue("到底什么时候才能逃出这里？", "我");
+
+                    // 第二档（心气只剩 1 格）：一声怪物的吼叫（仲裁：无台词，纯音效）。
+                    if (composure <= 1)
+                    {
+                        Audio.ProceduralSfx.PlayGrowl();
+                    }
+                }
+
+                return;
+            }
+
+            // 第三句：香火聚气回稳（仲裁改词）——从低心气回升时播一次。
+            if (rose && spokenFearLine && !spokenRecoverLine)
+            {
+                spokenRecoverLine = true;
+                spokenFearLine = false;
+                StoryNarrator.Enqueue("在氤氲香火中，你安心了一些。");
+            }
+        }
+
         private void HandleItemAcquired(string itemId)
         {
             // 其他 B：剧情弱提示。拿到残缺的书时，点出「还缺一只眼、去书房」。
-            if (string.Equals(itemId, "book_broken", System.StringComparison.Ordinal)
-                || string.Equals(itemId, "book_broken_ancestral", System.StringComparison.Ordinal))
+            if (string.Equals(itemId, "book_broken", System.StringComparison.Ordinal))
             {
                 var ui = FindObjectOfType<UIManager>();
                 if (ui != null)
@@ -511,10 +646,17 @@ namespace PaperCoffin.Game.UI
                 trt.anchoredPosition = new Vector2(0f, -40f);
                 trt.sizeDelta = new Vector2(640f, 60f);
                 var tt = tip.GetComponent<TextMeshProUGUI>();
+                var tipFont = ChineseFontBootstrap.ChineseFont;
+                if (tipFont != null)
+                {
+                    tt.font = tipFont;
+                }
+
                 tt.text = "先在房间里插一支香，这里就会出现快速返回点。";
                 tt.fontSize = 16;
                 tt.alignment = TextAlignmentOptions.Center;
                 tt.color = new Color(0.8f, 0.8f, 0.8f, 1f);
+                tt.raycastTarget = false;
             }
         }
     }

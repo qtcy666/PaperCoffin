@@ -28,6 +28,11 @@ namespace PaperCoffin.Game.UI
 
         private void Awake()
         {
+            // #7：缺物 / 短提示固定在最上层，位于剧情文字与物品提示之上。
+            // 旧值 y=130、高 96（占 82~178）与字幕、悬停标签三者互相重叠。
+            BottomTextLayout.Apply(GetComponent<RectTransform>(), BottomTextLayout.NoticeCenterY,
+                BottomTextLayout.NoticeWidth, BottomTextLayout.NoticeHeight);
+
             if (group != null)
             {
                 group.alpha = 0f;

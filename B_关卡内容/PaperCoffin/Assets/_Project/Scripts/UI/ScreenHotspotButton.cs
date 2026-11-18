@@ -16,7 +16,9 @@ namespace PaperCoffin.Game.UI
     public sealed class ScreenHotspotButton : MonoBehaviour, IPointerClickHandler,
         IPointerEnterHandler, IPointerExitHandler
     {
-        public const float IdleAlpha = 0.015f;
+        // 热点命中框默认完全不可见：只有按 F1 打开调试显示、或鼠标悬停时才给视觉反馈。
+        // 原来的 IdleAlpha=0.015 会在深色画面上浮出一片淡色矩形，等于常驻热点框。
+        public const float IdleAlpha = 0f;
         public const float HoverAlpha = 0.13f;
 
         [SerializeField]
@@ -61,7 +63,7 @@ namespace PaperCoffin.Game.UI
 
             if (fill != null)
             {
-                fill.color = new Color(0.95f, 0.88f, 0.70f, IdleAlpha);
+                fill.color = new Color(0.80f, 0.80f, 0.83f, IdleAlpha); // 淡灰（原淡黄与恐怖氛围不符）
                 fill.raycastTarget = true;
             }
 
@@ -76,8 +78,15 @@ namespace PaperCoffin.Game.UI
                 return;
             }
 
-            // 模态面板（书 / 机关盒 / 天平）打开时，点击归面板。
-            if (owner.IsBlockedByModal)
+            // 纯脑机扫描模式（G-1 / E-4）：世界点击归扫描控制器，指针点击不再触发交互。
+            if (GameModeSettings.ScanEnabled)
+            {
+                return;
+            }
+
+            // 剧情文字 / 任意模态面板（背包 / 机关盒 / 看书 / 天平）打开时世界完全静止。
+            // 正常情况下 hotspotLayer 已整体失活，这里是双保险，防止漏帧或自定义热点。
+            if (GamePauseContext.IsPaused || owner.IsBlockedByModal)
             {
                 return;
             }
@@ -97,6 +106,7 @@ namespace PaperCoffin.Game.UI
             hovered = true;
             ApplyVisual();
             ApplyScale();
+            CursorFeedback.SetHotspotHover(true);
             if (owner != null)
             {
                 owner.ShowHover(label);
@@ -108,6 +118,7 @@ namespace PaperCoffin.Game.UI
             hovered = false;
             ApplyVisual();
             ApplyScale();
+            CursorFeedback.SetHotspotHover(false);
             if (owner != null)
             {
                 owner.ShowHover(null);
@@ -138,6 +149,36 @@ namespace PaperCoffin.Game.UI
         {
             hovered = false;
             ApplyVisual();
+            CursorFeedback.SetHotspotHover(false);
+        }
+
+        private void OnDisable()
+        {
+            if (hovered)
+            {
+                CursorFeedback.SetHotspotHover(false);
+            }
+            hovered = false;
+        }
+
+        /// <summary>
+        /// 纯脑机扫描模式（G-1 / E-4）：扫描控制器轮到本热点时点亮高亮，移走时熄灭。
+        /// 复用悬停视觉（填色 + 微放大 + 标签），无需真实指针事件。
+        /// </summary>
+        public void SetScanHighlight(bool on)
+        {
+            if (hovered == on)
+            {
+                return;
+            }
+
+            hovered = on;
+            ApplyVisual();
+            ApplyScale();
+            if (owner != null)
+            {
+                owner.ShowHover(on ? label : null);
+            }
         }
 
         private void ApplyVisual()
@@ -154,8 +195,8 @@ namespace PaperCoffin.Game.UI
             }
 
             fill.color = hovered
-                ? new Color(0.98f, 0.90f, 0.66f, HoverAlpha)
-                : new Color(0.95f, 0.88f, 0.70f, IdleAlpha);
+                ? new Color(0.90f, 0.90f, 0.93f, HoverAlpha)   // 悬停：淡灰微亮
+                : new Color(0.80f, 0.80f, 0.83f, IdleAlpha);   // 常态：淡灰
         }
     }
 }

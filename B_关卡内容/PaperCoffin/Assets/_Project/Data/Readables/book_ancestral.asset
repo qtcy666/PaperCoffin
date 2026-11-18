@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4d93987ff300c34b96bfc04dfd432f7, type: 3}
+  m_Name: book_ancestral
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.ReadableDefinition
+  readableId: book_ancestral
+  pages:
+  - "\u300A\u7956\u7C4D\u300B\n\n\u6C88\u6C0F\u4E00\u65CF\uFF0C\u4E16\u5C45\u6B64\u5B85\u3002\n\n\u7B2C\u4E00\u4EE3\u3000\u6C88\u656C\u5802\n\u3000\u3000\u3000\u3000\u8D2D\u5730\u8D77\u5B85\uFF0C\u5A36\u59BB\u6797\u6C0F\u3002\n\n\u7B2C\u4E8C\u4EE3\u3000\u6C88\u5F18\u4E1A\n\u3000\u3000\u3000\u3000\u627F\u5B85\u7EED\u9999\uFF0C\u5A36\u59BB\u5468\u6C0F\u3002\n\n\u7B2C\u4E09\u4EE3\u3000\u6C88\u627F\u55E3\n\u3000\u3000\u3000\u3000\u6C88\u77E5\u5FAE\n\n\u540D\u518C\u81F3\u6B64\u6B8B\u7834\u3002\u672B\u4EE3\u4E24\u4E2A\u540D\u5B57\u4E4B\u540E\u7684\u5B57\u8FF9\u5C3D\u6570\u6F2B\u6F36\uFF0C\u518D\u96BE\u8FA8\u8BA4\u3002"
+  hostRoomId: 
+  bookPrefab: {fileID: 8540710131649828074, guid: 31e082735e76ef347aa6decb64925789, type: 3}

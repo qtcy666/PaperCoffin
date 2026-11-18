@@ -48,8 +48,30 @@ namespace PaperCoffin.Game.Core
         [SerializeField]
         private float jumpscareGrace = 1.5f;
 
+        [Header("3D 对峙（新玩法）")]
+        [Tooltip("开启后由 Ghost3DConfrontationDirector 接管表现层与判定层：\n" +
+                 "StandoffPanel 隐藏 2D 闪烁点，3D 黑空间用「视角中心持续注视 + 三次强化冲锋」结算。\n" +
+                 "逻辑真源（BeginStandoff / Finished / GameEvents）完全不变，故 GhostDirector / 电话教学无需改动。")]
+        [SerializeField]
+        private bool use3DConfrontation = true;
+
+        /// <summary>是否使用 3D 对峙新玩法。</summary>
+        public bool Use3DConfrontation { get { return use3DConfrontation; } }
+
+        /// <summary>
+        /// 由 3D 对峙导演在三次冲锋结束后调用，走与 2D 完全相同的结算路径
+        /// （RaiseStandoffEnded → Finished → GhostDirector.HandleStandoffFinished）。
+        /// </summary>
+        public void ForceFinish(StandoffOutcome outcome, string reason)
+        {
+            Finish(outcome, reason);
+        }
+
         /// <summary>是否对峙中。</summary>
         public bool Active { get; private set; }
+
+        /// <summary>全局是否有任意对峙进行中（纯脑机扫描控制器据此暂停世界扫描，避免空格误触身后热点）。</summary>
+        public static bool IsStandoffActive { get; private set; }
 
         /// <summary>是否教学对峙（电话事件：1 分区、禁蜡烛）。</summary>
         public bool Tutorial { get; private set; }
@@ -62,6 +84,12 @@ namespace PaperCoffin.Game.Core
 
         /// <summary>各分区累计注视秒数。</summary>
         public float[] ZoneProgress { get; private set; }
+
+        /// <summary>打开一条缝线需要的注视秒数（表现层据此判断缝线是否崩开）。</summary>
+        public float GazePerZone
+        {
+            get { return gazePerZone; }
+        }
 
         /// <summary>当前连续走神秒数。</summary>
         public float Distraction { get; private set; }
@@ -108,6 +136,7 @@ namespace PaperCoffin.Game.Core
             RoomId = roomId;
             Tutorial = tutorial;
             Active = true;
+            IsStandoffActive = true;
             Outcome = StandoffOutcome.None;
             LastFailureReason = null;
             CandleUsed = false;
@@ -231,6 +260,7 @@ namespace PaperCoffin.Game.Core
             Outcome = outcome;
             LastFailureReason = outcome == StandoffOutcome.Lose ? failureReason : null;
             Active = false;
+            IsStandoffActive = false;
             GameEvents.RaiseStandoffEnded();
             Finished?.Invoke(outcome);
         }

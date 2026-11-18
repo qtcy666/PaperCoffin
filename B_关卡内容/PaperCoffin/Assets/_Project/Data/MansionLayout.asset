@@ -57,6 +57,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2c55a1638017f6d43aa6146ef57d9940, type: 2}
   - {fileID: 11400000, guid: e47decfddfbe51e4aa15fded719dfcc3, type: 2}
   - {fileID: 11400000, guid: 923467ad3db8b7c47839a24e8a4ec61d, type: 2}
+  - {fileID: 11400000, guid: 6df0ee73f19cae840841ca0897d98c40, type: 2}
+  - {fileID: 11400000, guid: 29dc1a1208ab2d346b48960935fd9100, type: 2}
   - {fileID: 11400000, guid: 56a8fa7296b204d45a44e8c74c39ebfa, type: 2}
   - {fileID: 11400000, guid: 24540956beabfec4da05ebc9b7832626, type: 2}
   - {fileID: 11400000, guid: f381ecab6fe4c80499f819d82bcb77cd, type: 2}
@@ -68,6 +70,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d11f360818c78374094ea1fac73a9f39, type: 2}
   - {fileID: 11400000, guid: 43840510bc82c5042835c987401828ba, type: 2}
   - {fileID: 11400000, guid: 4ae9b386b739c954d9f9f257f06f9124, type: 2}
+  - {fileID: 11400000, guid: 601b9ce6216733941a69b7233b6acaf0, type: 2}
   - {fileID: 11400000, guid: b636cfd3c08298d4a9a6d4d9449fe55f, type: 2}
   - {fileID: 11400000, guid: 8bd9133a281947c40b56683e0ec9dd32, type: 2}
   scaleRecipes:

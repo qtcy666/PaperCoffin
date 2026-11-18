@@ -745,6 +745,77 @@ namespace PaperCoffin.Tests
             return null;
         }
 
+        // ── 仲裁 C-8：祠堂墙眼 → 残缺的祖籍（剧情读物 + 3s 锁定 + 跳脸链路）─────
+
+        [UnityTest]
+        public IEnumerator 仲裁C8_祠堂墙眼点击后掉出祖籍书并锁定阅读()
+        {
+            EnsureRoom("ancestral_hall");
+            yield return null;
+
+            var eyes = Object.FindObjectsByType<WallEyeInteractable>(FindObjectsInactive.Include);
+            Assert.AreEqual(1, eyes.Length, "祠堂墙上应恰有一只可交互的无睛眼眶（Eye_blank）");
+            var eye = eyes[0];
+            Assert.AreEqual("eye_blank", eye.InteractionId);
+            Assert.IsTrue(eye.IsAvailable, "wall_eye_taken 未置位前墙眼应可交互");
+
+            eye.Interact();
+            yield return null;
+
+            Assert.IsTrue(_state.HasFlag("wall_eye_taken"), "点击墙眼应置 wall_eye_taken");
+            Assert.AreEqual(1, _state.ItemCount("book_ancestral"), "祖籍书应自动入包");
+            Assert.IsFalse(eye.IsAvailable, "拾取过一次后墙眼热点应消失");
+
+            var panel = Object.FindAnyObjectByType<ReadablePanel>(FindObjectsInactive.Include);
+            Assert.IsNotNull(panel, "点击墙眼应打开阅读面板");
+            Assert.IsTrue(panel.IsOpen, "祖籍书应处于打开状态");
+            Assert.Greater(panel.CloseLockSeconds, 0f, "C-8：祖籍书打开后 3 秒内不可合上");
+
+            // 剧情链（3s 读完 + 跳脸 + 收尾）走完后应解除锁定。
+            var deadline = Time.realtimeSinceStartup + 8f;
+            while (Time.realtimeSinceStartup < deadline && panel.CloseLockSeconds > 0f)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual(0f, panel.CloseLockSeconds, 0.001f, "剧情走完后应解除合上锁定");
+            Assert.IsTrue(panel.IsOpen, "剧情走完面板仍开着（等玩家自己合上）");
+        }
+
+        // ── 仲裁 C-7 / F-2：闭睛结局 → 大门钥匙 → D14 放行 → 撕开封印出宅 ──────
+
+        [UnityTest]
+        public IEnumerator 仲裁C7_闭睛结局拿到大门钥匙后可出大门()
+        {
+            // 直接走「闭睛」结局结算（撞门分镜协程留给人工走查）。
+            var ritualSites = Object.FindObjectsByType<RitualInteractable>(FindObjectsInactive.Include);
+            Assert.AreEqual(1, ritualSites.Length, "中堂应恰有一处仪式台");
+            ritualSites[0].CompleteRitual("closed");
+            Assert.AreEqual(1, _state.ItemCount("key_gate"), "闭睛结局应发放大门钥匙");
+
+            // 大门钥匙在手 → 封死的 D14 放行进大门。
+            EnsureRoom("main_hall");
+            yield return null;
+
+            RequireHotspot("D14").Interact();
+            yield return null;
+
+            Assert.AreEqual("gate", _state.State.currentRoomId, "拿到大门钥匙后 D14 应放行出宅");
+            Assert.IsTrue(_state.IsDoorOpen("D14"), "通行后 D14 应标记为已开");
+
+            // 点击红纸封印 → 结局·灰。
+            var seals = Object.FindObjectsByType<GateSealInteractable>(FindObjectsInactive.Include);
+            Assert.AreEqual(1, seals.Length, "大门上应恰有一处红纸封印");
+            Assert.IsTrue(seals[0].IsAvailable, "未撕开前封印应可交互");
+            seals[0].Interact();
+            yield return null;
+
+            Assert.IsTrue(_state.HasFlag("gate_opened"), "点击封印应置 gate_opened");
+            var end = Object.FindAnyObjectByType<EndScreen>(FindObjectsInactive.Include);
+            Assert.IsNotNull(end, "撕开封印应弹出结束画面");
+            Assert.AreEqual("closed", end.EndingId, "出大门应进闭睛结局（结局·灰）");
+        }
+
         // ── 辅助 ──────────────────────────────────────────────────────────────
         private DoorDefinition RequireDoor(string doorId)
         {
@@ -803,10 +874,10 @@ namespace PaperCoffin.Tests
             return null;
         }
 
-        // ── 断言 38：主厅盒子 → 蜡烛 ×2（主线物品链）──────────────────────
+        // ── 断言 38：主厅盒子 → 蜡烛 ×1（C-5 仲裁：原 ×2 调为 ×1，主线物品链）──
 
         [UnityTest]
-        public IEnumerator 断言38_主厅盒子给两支蜡烛()
+        public IEnumerator 断言38_主厅盒子给一支蜡烛()
         {
             var chests = Object.FindObjectsByType<ChestInteractable>(
                 FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -828,7 +899,7 @@ namespace PaperCoffin.Tests
             main.Interact();
             yield return null;
 
-            Assert.AreEqual(before + 2, _state.ItemCount("candle"), "主厅盒子应给蜡烛 ×2");
+            Assert.AreEqual(before + 1, _state.ItemCount("candle"), "主厅盒子应给蜡烛 ×1（C-5 仲裁）");
         }
 
         // ── 断言 39：常驻 HUD 显示心气 / 积温 / 香火 ─────────────────────────

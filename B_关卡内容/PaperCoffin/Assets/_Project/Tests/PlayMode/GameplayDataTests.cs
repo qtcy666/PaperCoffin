@@ -103,13 +103,14 @@ namespace PaperCoffin.Tests
             var count = 0;
             var issues = new List<string>();
 
-            count += T(issues, layout.items.Length == 14, "N01", "MMVP 物品应为 14 件（含骷髅头）");
+            count += T(issues, layout.items.Length == 16, "N01", "MMVP 物品应为 16 件（含骷髅头 + C-8 祖籍书 + C-7 大门钥匙）");
 
             var required = new[]
             {
                 "key_bedroom", "key_hall", "key_chest", "key_complete", "key_broken",
                 "eye_spirit", "incense", "book_broken", "book_complete", "candle",
-                "red_paper", "bone_ash", "skull", "brush"
+                "red_paper", "bone_ash", "skull", "brush",
+                "book_ancestral", "key_gate"
             };
             foreach (var itemId in required)
             {
@@ -121,8 +122,12 @@ namespace PaperCoffin.Tests
                 "N03", "门禁钥匙应保留 isKey 标记");
             count += T(issues, layout.FindItem("incense") != null && !layout.FindItem("incense").isKey,
                 "N04", "香应为可叠加的非钥匙物品");
+            count += T(issues, layout.FindItem("incense") != null
+                && layout.FindItem("incense").displayName == "一炷香"
+                && !layout.FindItem("incense").description.Contains("支"),
+                "N05", "B-6：香改名「一炷香」，描述不得透露总数");
 
-            Assert.AreEqual(17, count, "物品断言数变化时请同步更新此处。");
+            Assert.AreEqual(20, count, "物品断言数变化时请同步更新此处。");
             Assert.IsEmpty(issues, string.Join("\n", issues));
         }
 
@@ -133,11 +138,19 @@ namespace PaperCoffin.Tests
             var count = 0;
             var issues = new List<string>();
 
-            count += T(issues, layout.readables.Length == 6, "D01", "读物应为 6 套");
+            count += T(issues, layout.readables.Length == 7, "D01", "读物应为 7 套（含 C-8 祖籍书）");
 
             var note = FindReadable(layout, "note_main_hall");
-            count += T(issues, note != null && note.pages.Length == 1 && note.pages[0].Contains("香火不能断"),
-                "D02", "主厅纸条定稿只有正面「香火不能断」（自动翻面已取消）");
+            count += T(issues, note != null && note.pages.Length == 2
+                && note.pages[0].Contains("香火不能断")
+                && note.pages[1].Contains("支一香可定灵") && note.pages[1].Contains("三香：香火护及四邻"),
+                "D02", "B-9：主厅纸条应为「香火不能断」正面 + 背页完整香规口诀");
+
+            var ancestral = FindReadable(layout, "book_ancestral");
+            count += T(issues, ancestral != null
+                && ancestral.pages[0].Contains("沈敬堂") && ancestral.pages[0].Contains("沈知微")
+                && string.IsNullOrEmpty(ancestral.hostRoomId),
+                "D08", "C-8：祖籍书应为三代祖籍图、物品携带读物，且不得点破主角身份");
 
             var booklet = FindReadable(layout, "booklet_scale");
             count += T(issues, booklet != null && booklet.pages[0].Contains("魂魄亦然"),
@@ -174,7 +187,7 @@ namespace PaperCoffin.Tests
                 && layout.puzzles[0].hintReadableIds[0] == "book_complete",
                 "S05", "机关盒 hintReadableIds 应只指向 book_complete");
 
-            Assert.AreEqual(12, count, "读物/安全区断言数变化时请同步更新此处。");
+            Assert.AreEqual(13, count, "读物/安全区断言数变化时请同步更新此处。");
             Assert.IsEmpty(issues, string.Join("\n", issues));
         }
     }

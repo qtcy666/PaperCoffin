@@ -45,6 +45,14 @@ namespace PaperCoffin.Tests
             gsm.SetPhase(Phase.Playing);
         }
 
+        /// <summary>同步测试里手工触发 Start（订阅 RoomChanged），复刻运行时 Clear→订阅顺序。</summary>
+        private static void InvokeStart(IncenseManager target)
+        {
+            var method = typeof(IncenseManager).GetMethod("Start",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            method?.Invoke(target, null);
+        }
+
         [TearDown]
         public void TearDown()
         {
@@ -95,6 +103,37 @@ namespace PaperCoffin.Tests
             gsm.State.currentRoomId = "main_hall";
             ghost.MoveTo("main_hall");
             Assert.IsFalse(standoff.Active, "常燃主厅不会触发对峙");
+        }
+
+        [Test]
+        public void TwoIncenseBless_BlocksEncounter_UntilExpiry()
+        {
+            // B-3（按剧本）：离开双香房 → 60s 二香祝福，期间遇灵之机大减（不触发遭遇）。
+            gsm.SetFlag("ghost_released");
+            gsm.AddItem("incense", 2);
+            string message;
+
+            // 同步测试里 Start 不会自动跑，手动触发以建立 RoomChanged 订阅（B-3 祝福依赖它）。
+            InvokeStart(incense);
+
+            Assert.IsTrue(incense.TryPlaceIncense("ancestral_hall", out message));
+            Assert.IsTrue(incense.TryPlaceIncense("ancestral_hall", out message));
+            Assert.AreEqual(2, incense.BurningCount("ancestral_hall"));
+
+            // 玩家走到中堂（无香火），模拟「离开双香房」的换房事件。
+            gsm.State.currentRoomId = "central_hall";
+            GameEvents.RaiseRoomChanged("ancestral_hall", "central_hall", null);
+            Assert.IsTrue(incense.TwoIncenseBlessed, "离开双香房应获得二香祝福");
+
+            // 祝福期内纸灵进同室也不触发对峙。
+            ghost.MoveTo("central_hall");
+            Assert.IsFalse(standoff.Active, "B-3 祝福期内不触发遭遇");
+
+            // 祝福耗尽后恢复正常遭遇。
+            incense.Tick(61f);
+            Assert.IsFalse(incense.TwoIncenseBlessed, "60s 后祝福到期");
+            ghost.MoveTo("central_hall");
+            Assert.IsTrue(standoff.Active, "祝福过期后恢复正常遭遇");
         }
 
         [Test]

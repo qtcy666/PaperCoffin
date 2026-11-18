@@ -155,6 +155,23 @@ namespace PaperCoffin.Game.Core
         /// <summary>读档并应用到 GameState。无档、或档属上一局（runToken 不匹配）返回 false。</summary>
         public bool Load()
         {
+            return LoadInternal(false);
+        }
+
+        /// <summary>
+        /// 主菜单「继续游戏」专用：跨会话读档。
+        ///
+        /// <see cref="Load"/> 会拒绝 runToken 不匹配的存档（防止死亡时把上一局进度读回来），
+        /// 但主菜单的「继续」本来就该读上一次运行留下的档——这里放宽令牌检查，
+        /// 并把该档的令牌接管为本局令牌，后续死亡回档仍然读写同一份存档。
+        /// </summary>
+        public bool LoadForContinue()
+        {
+            return LoadInternal(true);
+        }
+
+        private bool LoadInternal(bool allowCrossSession)
+        {
             var state = stateManager != null ? stateManager.State : null;
             if (state == null || !HasSave())
             {
@@ -168,8 +185,14 @@ namespace PaperCoffin.Game.Core
                 // runToken 不匹配当前局 → 视为旧档，删掉并当作无档处理。
                 if (!string.Equals(data.runToken, runToken, System.StringComparison.Ordinal))
                 {
-                    DeleteSave();
-                    return false;
+                    if (!allowCrossSession)
+                    {
+                        DeleteSave();
+                        return false;
+                    }
+
+                    // 继续游戏：沿用存档里的令牌，让本局的死亡回档落在同一份档上。
+                    runToken = data.runToken;
                 }
 
                 Apply(state, data);
@@ -180,6 +203,28 @@ namespace PaperCoffin.Game.Core
             {
                 Debug.LogError("[PaperCoffin] 读档失败：" + e.Message, this);
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// 只读取存档内容（不应用、不改令牌），供主菜单显示「继续」摘要。
+        /// 无档或解析失败返回 null。
+        /// </summary>
+        public SaveData Peek()
+        {
+            if (!HasSave())
+            {
+                return null;
+            }
+
+            try
+            {
+                return JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[PaperCoffin] 存档摘要读取失败：" + e.Message, this);
+                return null;
             }
         }
 

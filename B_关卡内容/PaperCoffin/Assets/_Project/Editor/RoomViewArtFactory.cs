@@ -92,21 +92,26 @@ namespace PaperCoffin.Editor
                     Door("D09", 0.845f, 0.160f, 0.140f, 0.625f),
                     Spot("book_wuling", "readable", 0.465f, 0.275f, 0.120f, 0.100f),
                     Spot("incense_burner_study", "burner", 0.255f, 0.320f, 0.070f, 0.090f),
-                    Spot("pickup_eye_spirit", "pickup", 0.465f, 0.820f, 0.085f, 0.105f)
+                    // 插画未单独画出灵眼实体，热点放在画面下部可见区，靠四芒星提示定位。
+                    Spot("pickup_eye_spirit", "pickup", 0.465f, 0.075f, 0.120f, 0.130f)
                 },
                 ["study|2"] = new[]
                 {
                     Door("D05", 0.405f, 0.245f, 0.195f, 0.495f),
                     Door("D16", 0.100f, 0.160f, 0.105f, 0.415f),
-                    Door("D09", 0.800f, 0.160f, 0.115f, 0.415f)
+                    Door("D09", 0.800f, 0.160f, 0.115f, 0.415f),
+                    // 热点只按当前页生成：南页漏配会让玩家从 D09 进门或翻页后点不到灵眼。
+                    Spot("pickup_eye_spirit", "pickup", 0.465f, 0.075f, 0.120f, 0.130f)
                 },
                 ["ancestral_hall|0"] = new[]
                 {
                     // 祠堂终稿同样没有美术标注，门位与供桌道具按画面实测。
                     Door("D07", 0.045f, 0.195f, 0.115f, 0.320f),
                     Door("D15", 0.850f, 0.190f, 0.110f, 0.315f),
-                    Spot("book_broken_ancestral", "readable", 0.345f, 0.248f, 0.100f, 0.075f),
-                    Spot("pickup_book_broken", "pickup", 0.452f, 0.248f, 0.040f, 0.075f),
+                    // C-8：顶部中央的无睛眼眶壁龛（画面实测：x33%~67%，距顶 5%~22%）。
+                    Spot("eye_blank", "walleye", 0.340f, 0.760f, 0.320f, 0.170f),
+                    // 两本残书合并为同一本：只保留可拾取的一本，阅读入口移到背包。
+                    Spot("pickup_book_broken", "pickup", 0.345f, 0.248f, 0.100f, 0.075f),
                     Spot("incense_burner_ancestral_hall", "burner", 0.495f, 0.248f, 0.070f, 0.085f),
                     Spot("pickup_incense", "pickup", 0.512f, 0.335f, 0.040f, 0.105f),
                     Spot("organbox_ancestral_hall", "puzzle", 0.570f, 0.248f, 0.080f, 0.080f),
@@ -1018,6 +1023,20 @@ namespace PaperCoffin.Editor
                 if (string.Equals(prop, "ritual_site", StringComparison.Ordinal))
                 {
                     set.Add("ritual_site");
+                    continue;
+                }
+
+                // C-8：祠堂墙上的无睛眼眶（WallEyeInteractable 的 InteractionId = eye_blank）。
+                if (string.Equals(prop, "eye_blank", StringComparison.Ordinal))
+                {
+                    set.Add("eye_blank");
+                    continue;
+                }
+
+                // C-7：大门红纸封印（GateSealInteractable 的 InteractionId = red_paper_seal）。
+                if (string.Equals(prop, "red_paper_seal", StringComparison.Ordinal))
+                {
+                    set.Add("red_paper_seal");
                 }
             }
 
@@ -1074,6 +1093,17 @@ namespace PaperCoffin.Editor
             if (id == "ritual_site")
             {
                 return "ritual";
+            }
+
+            // C-8：祠堂无睛眼眶（墙眼交互）；C-7：大门红纸封印（结局链，GateSealInteractable）。
+            if (id == "eye_blank")
+            {
+                return "walleye";
+            }
+
+            if (id == "red_paper_seal")
+            {
+                return "gate";
             }
 
             if (layout.FindReadable(id) != null)

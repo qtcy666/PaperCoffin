@@ -64,6 +64,24 @@ namespace PaperCoffin.Game.UI
         /// <summary>累计闪光次数。测试用。</summary>
         public int FlashCount { get; private set; }
 
+        /// <summary>
+        /// 是否允许闪光。默认 false——四芒星提示默认隐藏，只有按 F1 打开热点调试显示
+        /// （或测试显式开启）才会闪烁。悬停反馈由父级 ScreenHotspotButton 负责，不受此开关影响。
+        /// </summary>
+        /// 默认 true 以兼容「直接 Create 就应闪烁」的既有测试；
+        /// 游戏里由 ScreenRoomPresenter.CreateHotspot 立即按 F1 状态显式设为 false。
+        private bool revealed = true;
+
+        public void SetRevealed(bool value)
+        {
+            revealed = value;
+            if (!revealed)
+            {
+                SetAlpha(0f);
+                ApplyPulse(0f);
+            }
+        }
+
         /// <summary>在热点中央创建一枚四芒星。</summary>
         public static HotspotGlint Create(RectTransform parent, float size = DefaultSize)
         {
@@ -111,6 +129,19 @@ namespace PaperCoffin.Game.UI
         /// <summary>推进动画。Update 自动调用；测试可手动驱动。</summary>
         public void Tick(float dt)
         {
+            // 热点提示默认隐藏：F1 未开启时四芒星完全不参与动画。
+            if (!revealed)
+            {
+                if (CurrentAlpha > 0f || flashing)
+                {
+                    SetAlpha(0f);
+                    ApplyPulse(0f);
+                    flashing = false;
+                    waitTimer = InitialInterval();
+                }
+                return;
+            }
+
             if (dt <= 0f)
             {
                 return;

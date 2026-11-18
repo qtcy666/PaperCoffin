@@ -31,6 +31,10 @@ namespace PaperCoffin.Game.UI
         [SerializeField]
         private Image blackOverlay;
 
+        [Tooltip("点睛瞬间的闪白层（可选）。没有它演出仍可播，只是少了那一下。")]
+        [SerializeField]
+        private Image flashOverlay;
+
         [Tooltip("文案与按钮所在的容器")]
         [SerializeField]
         private CanvasGroup contentGroup;
@@ -57,9 +61,26 @@ namespace PaperCoffin.Game.UI
         private float contentFadeDuration = 0.6f;
 
         [Header("文案")]
-        [Tooltip("居中收束文案，2-4 行。骨架期默认取自权威设定里纸条的口径")]
+        [Tooltip("默认收束文案（无结局 id 时使用，2-4 行）")]
         [SerializeField]
         private string[] closingLines = { "香火断了。", "宅子里又安静下来。" };
+
+        [Tooltip("圆睛结局（F-1 按剧本）：替身结局——灵还弟弟、灵眼入眶")]
+        [SerializeField]
+        private string[] circularLines =
+        {
+            "你撕下纸人，把灵还进弟弟的身体。",
+            "他醒了，喊你『姐姐』。",
+            "你笑了笑，把那颗干枯的灵眼放进自己的眼眶里。"
+        };
+
+        [Tooltip("闭睛结局（F-2 按目前实际：文案不变，出宅动作由大门封印交互补全）")]
+        [SerializeField]
+        private string[] closedLines = { "你为纸人点上闭睛。", "香火升起，宅子终于安静。" };
+
+        [Tooltip("点睛闪白时长（秒）")]
+        [SerializeField]
+        private float flashDuration = 0.45f;
 
         [Tooltip("摘要里最多列出几个区域名，超出用「…」收尾")]
         [SerializeField]
@@ -70,6 +91,15 @@ namespace PaperCoffin.Game.UI
         private string calibrationSceneName = "Calibration";
 
         private bool shown;
+
+        /// <summary>本次结局 id（circular / closed）；空串表示没有走仪式结局。</summary>
+        public string EndingId { get; private set; } = string.Empty;
+
+        /// <summary>当前标题文本（测试用）。</summary>
+        public string TitleText
+        {
+            get { return titleText != null ? titleText.text : string.Empty; }
+        }
 
         /// <summary>是否已经展示过。展示后不再接受第二次触发。</summary>
         public bool IsShown
@@ -87,6 +117,14 @@ namespace PaperCoffin.Game.UI
                 blackOverlay.raycastTarget = false;
             }
 
+            if (flashOverlay != null)
+            {
+                var f = flashOverlay.color;
+                f.a = 0f;
+                flashOverlay.color = f;
+                flashOverlay.raycastTarget = false;
+            }
+
             if (contentGroup != null)
             {
                 contentGroup.alpha = 0f;
@@ -96,7 +134,7 @@ namespace PaperCoffin.Game.UI
 
             if (titleText != null)
             {
-                titleText.text = BuildTitle();
+                titleText.text = BuildTitle(string.Empty);
             }
 
             if (summaryText != null)
@@ -129,6 +167,19 @@ namespace PaperCoffin.Game.UI
         /// <summary>展示结束画面。重复调用只生效一次。</summary>
         public void Show(SessionSummary summary)
         {
+            ShowInternal(summary, string.Empty);
+        }
+
+        /// <summary>
+        /// 带结局 id 的收束：圆睛 / 闭睛用不同文案，并先播一下点睛闪白。
+        /// </summary>
+        public void ShowEnding(SessionSummary summary, string endingId)
+        {
+            ShowInternal(summary, string.IsNullOrEmpty(endingId) ? string.Empty : endingId);
+        }
+
+        private void ShowInternal(SessionSummary summary, string endingId)
+        {
             if (shown)
             {
                 return;
@@ -141,6 +192,12 @@ namespace PaperCoffin.Game.UI
             }
 
             shown = true;
+            EndingId = endingId;
+
+            if (titleText != null)
+            {
+                titleText.text = BuildTitle(endingId);
+            }
 
             if (summaryText != null)
             {
@@ -154,7 +211,10 @@ namespace PaperCoffin.Game.UI
 
         private System.Collections.IEnumerator PlayRoutine()
         {
-            // 淡到全黑：用 unscaledDeltaTime，结束画面不受 timeScale 影响。
+            // ① 点睛闪白：先亮一下再退掉，给「落笔」一个明确的瞬间。
+            yield return PlayFlash();
+
+            // ② 淡到全黑：用 unscaledDeltaTime，结束画面不受 timeScale 影响。
             var t = 0f;
             var duration = Mathf.Max(0.01f, fadeToBlackDuration);
             while (t < duration)
@@ -166,7 +226,7 @@ namespace PaperCoffin.Game.UI
 
             SetBlackAlpha(1f);
 
-            // 文案淡入
+            // ③ 文案淡入
             t = 0f;
             var contentDuration = Mathf.Max(0.01f, contentFadeDuration);
             while (t < contentDuration)
@@ -181,6 +241,39 @@ namespace PaperCoffin.Game.UI
             contentGroup.blocksRaycasts = true;
         }
 
+        private System.Collections.IEnumerator PlayFlash()
+        {
+            if (flashOverlay == null)
+            {
+                yield break;
+            }
+
+            var duration = Mathf.Max(0.01f, flashDuration);
+            var t = 0f;
+            while (t < duration)
+            {
+                t += Time.unscaledDeltaTime;
+                var k = 1f - Mathf.Clamp01(t / duration);
+                // 平方衰减：一开始很亮，退得干脆，不会糊成一片灰。
+                SetFlashAlpha(k * k);
+                yield return null;
+            }
+
+            SetFlashAlpha(0f);
+        }
+
+        private void SetFlashAlpha(float alpha)
+        {
+            if (flashOverlay == null)
+            {
+                return;
+            }
+
+            var c = flashOverlay.color;
+            c.a = Mathf.Clamp01(alpha);
+            flashOverlay.color = c;
+        }
+
         private void SetBlackAlpha(float alpha)
         {
             var c = blackOverlay.color;
@@ -191,20 +284,38 @@ namespace PaperCoffin.Game.UI
             blackOverlay.color = c;
         }
 
-        private string BuildTitle()
+        private string BuildTitle(string endingId)
         {
-            if (closingLines == null || closingLines.Length == 0)
+            var lines = SelectLines(endingId);
+            if (lines == null || lines.Length == 0)
             {
                 return string.Empty;
             }
 
-            var lines = new string[closingLines.Length];
-            for (var i = 0; i < closingLines.Length; i++)
+            var copy = new string[lines.Length];
+            for (var i = 0; i < lines.Length; i++)
             {
-                lines[i] = closingLines[i];
+                copy[i] = lines[i];
             }
 
-            return string.Join("\n", lines);
+            return string.Join("\n", copy);
+        }
+
+        private string[] SelectLines(string endingId)
+        {
+            if (string.Equals(endingId, "circular", System.StringComparison.Ordinal) &&
+                circularLines != null && circularLines.Length > 0)
+            {
+                return circularLines;
+            }
+
+            if (string.Equals(endingId, "closed", System.StringComparison.Ordinal) &&
+                closedLines != null && closedLines.Length > 0)
+            {
+                return closedLines;
+            }
+
+            return closingLines;
         }
 
         private string BuildSummary(SessionSummary summary)

@@ -4,7 +4,7 @@ EEG 生物反馈驱动的恐怖游戏，8 周 / 4 人学生团队项目。本目
 
 ---
 
-## 现状（2026-10-22）
+## 现状（2026-11-18）
 
 | 项 | 状态 |
 |---|---|
@@ -12,9 +12,11 @@ EEG 生物反馈驱动的恐怖游戏，8 周 / 4 人学生团队项目。本目
 | 许可证 | Unity Personal（`%LOCALAPPDATA%\Unity\licenses\UnityEntitlementLicense.xml`） |
 | EEG 接入包 | `com.papercoffin.eegstress` — **本地 UPM 包**，源码在 `D:\Unity_Hub\GameDev\03_EEG\unity_package\EEGStress` |
 | 包编译 | 已产出 `Library/ScriptAssemblies/PaperCoffin.EEG.dll` |
-| 运行期测试 | **PlayMode 37/37 通过**（真实帧循环，见 `D:\Unity_Hub\GameDev\_Download\testresults_fp13.xml`） |
-| 场景 | `Mansion.unity` 由脚本**全量生成**：**15 房间 / 17 门 / 435 个生成对象**（`wire_fail=0`、`mismatch=0`） |
-| 相机 | 进门朝向 = 入口墙对立面 + **25° 斜角**；转头限位 房间 **±15°** / 走廊与天井 **±30°**；画面下边缘有"退回上一处"热区 |
+| 运行期测试 | PlayMode **206 条**用例（`Assets/_Project/Tests/PlayMode`，真实帧循环） |
+| 场景 | `Mansion.unity` 由脚本**全量生成**：**15 房间 / 17 门**（`.reports/build_mansion_result.txt`：`wire_fail=0`、`mismatch=0`） |
+| 呈现层 | **固定机位全屏插画 + 屏幕空间 UV 热点**（3D 外壳只留逻辑物体），见 `docs/守灵_项目交接.md` §10 |
+| 纸灵对峙 | **3D 双形态模型（闭口 / 血盆大口）+ 三段瞬移 + 背后探头**，接管主相机播放，见 `docs/音效实现计划.md` §12–§14 |
+| 相机 | 2D 层固定机位；3D 对峙接管主相机，转头灵敏度 2.0、±限位由对峙导演接管 |
 | 输入系统 | Active Input Handling = **Both** |
 | 版本控制 | 已 `git init`，`.gitignore` / `.gitattributes`（含 LFS 规则注释）已就位 |
 

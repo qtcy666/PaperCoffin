@@ -84,6 +84,19 @@ namespace PaperCoffin.Game.UI
         [SerializeField]
         private float holdAfterDone = 0.8f;
 
+        [Header("凡人之路（G-6）：无脑环设备玩家的兜底")]
+        [Tooltip("纯无脑环联动（跳过校准）时写下的中性基线，避免后续压力机制缺失")]
+        [SerializeField]
+        private float neutralBaseline = 30f;
+
+        [Tooltip("纯无脑环联动对应的模式（跳过校准、不接压力联动，交由主菜单再选）")]
+        [SerializeField]
+        private GameModeSettings.Mode noDeviceMode = GameModeSettings.Mode.Mouse;
+
+        /// <summary>凡人之路提示（采样期 / 重试期始终可见，引导无设备玩家跳过）。</summary>
+        private const string FanrenHint =
+            "\n\n无脑环设备？按 [1] 纯无脑环联动（跳过） · 按 [2] 使用模拟压力源";
+
         [Header("文案")]
         [SerializeField]
         private string samplingText = "正在采集你的静息基线\n请保持安静，保持不动\n这段时间不会有任何操作";
@@ -159,6 +172,22 @@ namespace PaperCoffin.Game.UI
                 return;
             }
 
+            // 凡人之路（G-6）：采样期与重试期都允许按 1 / 2 选择兜底方案。
+            if (state == State.Sampling || state == State.WaitingForRetry)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                {
+                    SkipWithoutEeg();
+                    return;
+                }
+
+                if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
+                {
+                    UseSimulatedSource();
+                    return;
+                }
+            }
+
             switch (state)
             {
                 case State.Sampling:
@@ -177,6 +206,60 @@ namespace PaperCoffin.Game.UI
                 case State.Done:
                     break;
             }
+        }
+
+        /// <summary>
+        /// G-6·方案 1：纯无脑环联动。跳过 30 秒校准，写下中性基线，并默认落到「无压力联动」模式
+        /// （主菜单仍可按需改成纯鼠标 / 纯脑机）。信号缺失的玩家不必卡在采集界面。
+        /// </summary>
+        private void SkipWithoutEeg()
+        {
+            GameModeSettings.Select(noDeviceMode);
+            SessionClock.SetBaseline(neutralBaseline);
+
+            state = State.Done;
+            if (statusText != null)
+            {
+                statusText.text = "已跳过校准（纯无脑环联动）。";
+            }
+
+            Debug.Log("[PaperCoffin] 凡人之路·纯无脑环联动：跳过校准，基线 " + neutralBaseline.ToString("0.0") + "。");
+            StartCoroutine(EnterNextScene());
+        }
+
+        /// <summary>
+        /// G-6·方案 2：使用模拟压力源。确保 StressDirector 接到 MockStressSource（场景默认即 Mock），
+        /// 禁用可能接上的 WebSocket 桥，然后重开一次采集——Mock 持续供信号，本次会自然成功。
+        /// 运行时切换数据源走反射设置私有序列化字段「source」，避免引用 UnityEditor 导致构建失败。
+        /// </summary>
+        private void UseSimulatedSource()
+        {
+            var mock = Object.FindAnyObjectByType<MockStressSource>(FindObjectsInactive.Include);
+            var bridge = Object.FindAnyObjectByType<WebSocketStressSource>(FindObjectsInactive.Include);
+
+            if (mock != null)
+            {
+                mock.enabled = true;
+                if (stressDirector != null)
+                {
+                    var field = stressDirector.GetType()
+                        .GetField("source", System.Reflection.BindingFlags.Instance
+                                           | System.Reflection.BindingFlags.Public
+                                           | System.Reflection.BindingFlags.NonPublic);
+                    if (field != null)
+                    {
+                        field.SetValue(stressDirector, mock);
+                    }
+                }
+            }
+
+            if (bridge != null)
+            {
+                bridge.gameObject.SetActive(false);
+            }
+
+            Debug.Log("[PaperCoffin] 凡人之路·使用模拟压力源：校准改走 Mock 信号。");
+            StartAttempt(1);
         }
 
         // ── 采样 ──────────────────────────────────────────────────────────────
@@ -227,7 +310,7 @@ namespace PaperCoffin.Game.UI
 
             if (statusText != null)
             {
-                statusText.text = samplingText;
+                statusText.text = AppendFanrenHint(samplingText);
             }
         }
 
@@ -243,8 +326,19 @@ namespace PaperCoffin.Game.UI
 
             if (statusText != null)
             {
-                statusText.text = retryText;
+                statusText.text = AppendFanrenHint(retryText);
             }
+        }
+
+        /// <summary>在采样 / 重试文案后追加凡人之路提示，引导无设备玩家。</summary>
+        private static string AppendFanrenHint(string baseText)
+        {
+            if (string.IsNullOrEmpty(baseText))
+            {
+                return FanrenHint.TrimStart();
+            }
+
+            return baseText + FanrenHint;
         }
 
         private void Succeed()

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace PaperCoffin.Game.Interaction
 {
     /// <summary>
-    /// 香炉：E 插一支香。规则全部由 <see cref="IncenseManager"/> 判定（限支 / 互斥 / 存档点），
+    /// 香炉：点击（鼠标左键）插一支香。规则全部由 <see cref="IncenseManager"/> 判定（限支 / 互斥 / 存档点），
     /// 这里只负责转发与提示。香炉总是可点，失败原因以提示条告知。
     /// </summary>
     [DisallowMultipleComponent]

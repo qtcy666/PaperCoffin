@@ -17,6 +17,13 @@ namespace PaperCoffin.Game.UI
     [DisallowMultipleComponent]
     public sealed class InventoryPanel : MonoBehaviour, IInventoryPanel
     {
+        // 物品行不再按「全物品表下标」摆位：只按当前持有的顺序连续排布，
+        // 否则中间没拿到的物品会留下空位，后段道具会被挤到面板外（反馈 #5）。
+        private const float RowBandTop = 176f;
+        private const float RowBandHeight = 352f;
+        private const float PreferredRowStep = 44f;
+        private const int MaxVisibleRows = 12;
+
         [Header("注入")]
         [SerializeField]
         private GameStateManager stateManager;
@@ -37,6 +44,10 @@ namespace PaperCoffin.Game.UI
 
         [SerializeField]
         private Button closeButton;
+
+        [Tooltip("背包「阅读」按钮：选中可在背包打开阅读的道具时显示（祠堂残书）")]
+        [SerializeField]
+        private Button readButton;
 
         [Tooltip("没有物品时显示")]
         [SerializeField]
@@ -109,6 +120,26 @@ namespace PaperCoffin.Game.UI
             {
                 closeButton.onClick.RemoveAllListeners();
                 closeButton.onClick.AddListener(Close);
+            }
+
+            // 物品行此前完全没绑监听，点上去没有任何反应；绑定后才能选中并看到「阅读」入口。
+            for (var i = 0; i < itemButtons.Length; i++)
+            {
+                var index = i;
+                if (itemButtons[index] == null || index >= itemIds.Length)
+                {
+                    continue;
+                }
+
+                itemButtons[index].onClick.RemoveAllListeners();
+                itemButtons[index].onClick.AddListener(delegate { SelectItem(itemIds[index]); });
+            }
+
+            if (readButton != null)
+            {
+                readButton.onClick.RemoveAllListeners();
+                readButton.onClick.AddListener(HandleReadRequested);
+                readButton.gameObject.SetActive(false);
             }
 
             group.alpha = 0f;
@@ -234,6 +265,54 @@ namespace PaperCoffin.Game.UI
             RefreshSelection();
         }
 
+        /// <summary>
+        /// 道具 → 背包可读的 ReadableDefinition id。
+        /// 祠堂两本残书合并后，book_broken 既是可置换的材料，也是可在背包翻开的读物。
+        /// 以后若有别的道具需要背包阅读，只需在这里加一条映射。
+        /// </summary>
+        private static string ReadableIdOf(string itemId)
+        {
+            if (string.Equals(itemId, "book_broken", StringComparison.Ordinal))
+            {
+                return "book_broken_ancestral";
+            }
+
+            // C-8：祖籍书入手后可在背包重读（首次自动翻开的剧情跳脸只演一次）。
+            if (string.Equals(itemId, "book_ancestral", StringComparison.Ordinal))
+            {
+                return "book_ancestral";
+            }
+
+            return null;
+        }
+
+        /// <summary>「阅读」按钮当前是否可见（测试与调试用）。</summary>
+        public bool ReadButtonVisible
+        {
+            get { return readButton != null && readButton.gameObject.activeSelf; }
+        }
+
+        /// <summary>在背包里翻开合并后的残书：先收起背包，再打开阅读面板，避免两个模态抢输入。</summary>
+        private void HandleReadRequested()
+        {
+            if (stateManager == null || string.IsNullOrEmpty(selectedItemId))
+            {
+                return;
+            }
+
+            var readableId = ReadableIdOf(selectedItemId);
+            if (readableId == null || stateManager.ItemCount(selectedItemId) <= 0)
+            {
+                return;
+            }
+
+            Close();
+            if (uiManager != null)
+            {
+                uiManager.OpenReadable(readableId);
+            }
+        }
+
         /// <summary>该物品行是否可见（数量大于 0）。测试用。</summary>
         public bool IsItemVisible(string itemId)
         {
@@ -311,6 +390,23 @@ namespace PaperCoffin.Game.UI
             var state = stateManager.State;
             var anyVisible = false;
 
+            // 先数出实际持有的件数，再把它们连续排列，避免空行把道具挤出面板。
+            var visibleCount = 0;
+            for (var i = 0; i < itemIds.Length; i++)
+            {
+                var def = layout.FindItem(itemIds[i]);
+                if (def != null && state.ItemCount(itemIds[i]) > 0)
+                {
+                    visibleCount++;
+                }
+            }
+
+            var rowCount = Mathf.Min(visibleCount, MaxVisibleRows);
+            var rowStep = rowCount <= 1
+                ? PreferredRowStep
+                : Mathf.Min(PreferredRowStep, RowBandHeight / (rowCount - 1));
+
+            var visibleIndex = 0;
             for (var i = 0; i < itemIds.Length; i++)
             {
                 var itemId = itemIds[i];
@@ -324,11 +420,19 @@ namespace PaperCoffin.Game.UI
                 if (button != null)
                 {
                     button.gameObject.SetActive(visible);
+                    if (visible)
+                    {
+                        ApplyRowLayout(button, visibleIndex, rowStep);
+                        EnsureRowIcon(button, itemId);
+                        visibleIndex++;
+                    }
                 }
 
                 if (visible && label != null)
                 {
                     label.text = FormatItem(item, count);
+                    // 给右侧图标留出空间，长名称也不会压在图标上。
+                    label.margin = new Vector4(14f, 0f, 48f, 0f);
                     anyVisible = true;
                 }
             }
@@ -369,6 +473,12 @@ namespace PaperCoffin.Game.UI
                     : normal;
             }
 
+            // 放在 detailText 的空值 return 之前，保证任何分支下按钮显隐都正确。
+            if (readButton != null)
+            {
+                readButton.gameObject.SetActive(ReadableIdOf(selectedItemId) != null);
+            }
+
             if (detailText == null)
             {
                 return;
@@ -396,6 +506,70 @@ namespace PaperCoffin.Game.UI
         {
             var suffix = item.isKey ? "  [钥匙]" : string.Empty;
             return item.displayName + " ×" + count + suffix;
+        }
+
+        /// <summary>把可见行按连续序号放进面板左侧的列表区。</summary>
+        private static void ApplyRowLayout(Button row, int index, float step)
+        {
+            var rt = row.GetComponent<RectTransform>();
+            if (rt == null)
+            {
+                return;
+            }
+
+            rt.anchoredPosition = new Vector2(42f, RowBandTop - index * step);
+            rt.sizeDelta = new Vector2(420f, Mathf.Max(32f, step - 4f));
+        }
+
+        /// <summary>
+        /// 运行时补齐物品行图标：即使场景重建后还没跑 ItemArtBinder，也能显示正式美术。
+        /// 编辑器预挂的 ArtIcon 会被直接复用并刷新。
+        /// </summary>
+        private void EnsureRowIcon(Button row, string itemId)
+        {
+            var library = uiManager != null ? uiManager.ArtLibrary : UIManager.Active != null ? UIManager.Active.ArtLibrary : null;
+            if (library == null)
+            {
+                return;
+            }
+
+            var sprite = library.ResolveItemIcon(itemId);
+            var iconTransform = row.transform.Find("ArtIcon");
+            Image icon;
+            if (iconTransform == null)
+            {
+                var go = new GameObject("ArtIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                go.transform.SetParent(row.transform, false);
+                go.transform.SetAsFirstSibling();
+                iconTransform = go.transform;
+                var iconRt = (RectTransform)iconTransform;
+                iconRt.anchorMin = new Vector2(1f, 0.5f);
+                iconRt.anchorMax = new Vector2(1f, 0.5f);
+                iconRt.pivot = new Vector2(0.5f, 0.5f);
+                iconRt.anchoredPosition = new Vector2(-26f, 0f);
+                iconRt.sizeDelta = new Vector2(36f, 36f);
+                icon = go.GetComponent<Image>();
+            }
+            else
+            {
+                icon = iconTransform.GetComponent<Image>();
+            }
+
+            if (icon == null)
+            {
+                return;
+            }
+
+            icon.gameObject.SetActive(sprite != null);
+            if (sprite == null)
+            {
+                return;
+            }
+
+            icon.sprite = sprite;
+            icon.color = Color.white;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
         }
 
         private void UpdateFade()

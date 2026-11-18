@@ -2,6 +2,7 @@
 using PaperCoffin.Game.Core;
 using PaperCoffin.Game.UI;
 using PaperCoffin.Game.World;
+using PaperCoffin.Game.Audio;
 using UnityEngine;
 
 namespace PaperCoffin.Game.Interaction
@@ -11,7 +12,7 @@ namespace PaperCoffin.Game.Interaction
     /// <list type="bullet">
     /// <item>可通行：直接过去</item>
     /// <item>上锁：无钥匙则门旁飘出「缺：XXX」，有钥匙则自动开门并通行</item>
-    /// <item>封死：门旁飘出「红纸封死，撕不开」，永不通行（大门 D14）</item>
+    /// <item>封死：门旁飘出「红纸封死，撕不开」（大门 D14；闭睛结局拿到大门钥匙后可出宅，C-7）</item>
     /// </list>
     ///
     /// 本组件是「一侧热区」。一扇门的两端各挂一个同 <c>door</c> 引用的实例，
@@ -69,6 +70,12 @@ namespace PaperCoffin.Game.Interaction
 
                 if (door.lockKind == LockKind.Sealed)
                 {
+                    // C-7：拿到大门钥匙的封死门 = 可出宅，光标给可交互形态。
+                    if (stateManager.HasItem("key_gate"))
+                    {
+                        return PaperCoffin.Game.Interaction.CursorState.Interactable;
+                    }
+
                     return PaperCoffin.Game.Interaction.CursorState.Sealed;
                 }
 
@@ -100,6 +107,18 @@ namespace PaperCoffin.Game.Interaction
             if (door.sealedForPlayer)
             {
                 ShowHint("这里过不去");
+                HorrorSfxDirector.PlayDoorBlocked();
+                return;
+            }
+
+            // 钥匙门禁统一前置校验（用户反馈：没拿到中堂钥匙仍然能打开中堂门）。
+            // 之前只在 LockKind.Key 的分支内检查一次，而「禁忌之门」走的是异步确认框：
+            // 回调在若干帧之后才执行，期间状态可能已变化；同时数据一旦把 lockKind 配成 None，
+            // 门禁会被整个绕过。这里按「门定义了必需钥匙」直接判定，不依赖 lockKind。
+            if (RequiresKey() && !stateManager.HasKey(door.requiredItemId))
+            {
+                ShowHint("缺：" + ResolveRequiredItemName());
+                HorrorSfxDirector.PlayDoorBlocked();
                 return;
             }
 
@@ -113,6 +132,7 @@ namespace PaperCoffin.Game.Interaction
                     if (!stateManager.HasKey(door.requiredItemId))
                     {
                         ShowHint("缺：" + ResolveRequiredItemName());
+                        HorrorSfxDirector.PlayDoorBlocked();
                         return;
                     }
 
@@ -123,6 +143,15 @@ namespace PaperCoffin.Game.Interaction
                         var targetRoom = target;
                         uiManager.OpenConfirm("打开禁忌之门，纸灵将嗔怒无常——而且你的心气将更难回复（基态积温永久下降一阶）。是否开启？", delegate
                         {
+                            // 确认框是异步的：真正放行的这一刻必须重新验钥匙，
+                            // 否则「打开框 → 期间钥匙被消耗 / 回档 → 点确定」会凭空开门。
+                            if (RequiresKey() && !stateManager.HasKey(door.requiredItemId))
+                            {
+                                ShowHint("缺：" + ResolveRequiredItemName());
+                                HorrorSfxDirector.PlayDoorBlocked();
+                                return;
+                            }
+
                             stateManager.SetFlag("confirm_open_" + door.doorId);
                             if (door.dropsWarmthBaseline)
                             {
@@ -141,7 +170,16 @@ namespace PaperCoffin.Game.Interaction
                     break;
 
                 case LockKind.Sealed:
+                    // C-7（按剧本）：闭睛结局拿到「大门钥匙」后，红纸封死的大门可以出宅（D14）。
+                    if (stateManager.HasItem("key_gate"))
+                    {
+                        stateManager.SetDoorOpen(door.doorId, true);
+                        PassThrough(target);
+                        break;
+                    }
+
                     ShowHint("红纸封死，撕不开");
+                    HorrorSfxDirector.PlayDoorBlocked();
                     break;
 
                 default:
@@ -200,7 +238,19 @@ namespace PaperCoffin.Game.Interaction
                 return;
             }
 
+            HorrorSfxDirector.PlayDoorCreak();
             stateManager.MoveTo(target.roomId, door.doorId);
+        }
+
+        /// <summary>
+        /// 这扇门是否要求钥匙。以「是否配置了 requiredItemId」为准，
+        /// 而不是只看 lockKind —— 数据配错时也不能绕过门禁。
+        /// </summary>
+        private bool RequiresKey()
+        {
+            return door != null
+                   && !string.IsNullOrEmpty(door.requiredItemId)
+                   && (door.lockKind == LockKind.Key || door.confirmOpen);
         }
 
         /// <summary>门禁需求物的显示名，取不到时回落到 id，保证提示不为空。</summary>

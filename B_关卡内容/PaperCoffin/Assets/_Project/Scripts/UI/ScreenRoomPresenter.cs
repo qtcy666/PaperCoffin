@@ -47,22 +47,55 @@ namespace PaperCoffin.Game.UI
         [SerializeField] private float fadeInDuration = 0.16f;
         [SerializeField] private float turnCooldown = 0.22f;
 
-        [Tooltip("鼠标移到画面边缘时自动朝该方向探头转头（多视角房间才生效）")]
-        [SerializeField] private float edgePeekThreshold = 0.07f;
-
         private readonly List<RoomViewArt.Page> pages = new List<RoomViewArt.Page>();
+
+        /// <summary>套过美术叠图配置后的热点（只在重建时算一次，不逐帧分配）。</summary>
+        private readonly List<RoomViewArt.Hotspot> effectiveSpots = new List<RoomViewArt.Hotspot>();
         private string currentRoomId;
         private int pageIndex;
         private Coroutine fadeRoutine;
         private float nextTurnTime;
         private bool debugHotspots;
         private bool wasBlockedByModal;
+        /// <summary>剧情 / 模态静止时 hotspotLayer 整体失活（热点与四芒星一起隐藏）。</summary>
+        private bool hotspotsHidden;
         private readonly HashSet<string> enteredRooms = new HashSet<string>(System.StringComparer.Ordinal);
 
         /// <summary>模态面板打开时热点不响应。</summary>
         public bool IsBlockedByModal
         {
             get { return uiManager != null && uiManager.IsModalOpen; }
+        }
+
+        /// <summary>
+        /// 当前房间的可用热点（纯脑机扫描控制器 G-1 / E-4 用）。
+        /// 仅返回激活且目标仍可交互的热点，房间切换 / 拾取后列表会随之变化。
+        /// </summary>
+        public ScreenHotspotButton[] GetAvailableHotspots()
+        {
+            if (hotspotLayer == null)
+            {
+                return new ScreenHotspotButton[0];
+            }
+
+            var all = hotspotLayer.GetComponentsInChildren<ScreenHotspotButton>(true);
+            var result = new System.Collections.Generic.List<ScreenHotspotButton>();
+            for (var i = 0; i < all.Length; i++)
+            {
+                var button = all[i];
+                if (button == null || !button.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                var target = button.Target;
+                if (target != null && target.IsAvailable)
+                {
+                    result.Add(button);
+                }
+            }
+
+            return result.ToArray();
         }
 
         /// <summary>当前页（没有画面时为 null）。</summary>
@@ -123,6 +156,12 @@ namespace PaperCoffin.Game.UI
 
         private void Start()
         {
+            // #7：把「指针指向的物品名」放到剧情文字之上、缺物提醒之下。
+            // 放在代码里而不是手改场景，是因为 Mansion.unity 由 MansionBuilder 重建，
+            // 序列化坐标会在下次重建时丢失。
+            BottomTextLayout.Apply(hoverLabel, BottomTextLayout.HoverCenterY,
+                BottomTextLayout.HoverWidth, BottomTextLayout.HoverHeight);
+
             if (leftArrow != null)
             {
                 leftArrow.onClick.AddListener(() => Turn(-1));
@@ -150,13 +189,23 @@ namespace PaperCoffin.Game.UI
 
         private void Update()
         {
+            // #1 / #8：只要有剧情文字或任意模态面板打开，世界完全静止。
+            // 热点与四芒星整体失活（hotspotLayer 一关，子物体四芒星随之隐藏且不吃射线）。
+            var paused = GamePauseContext.IsPaused;
+            if (paused != hotspotsHidden)
+            {
+                hotspotsHidden = paused;
+                ApplyHotspotGate();
+            }
+
             if (pageGroup != null)
             {
-                var blocked = IsBlockedByModal;
+                // 暂停时连翻页 / 世界点击一起收走，避免「剧情中点门换房」。
+                var blocked = paused || IsBlockedByModal;
                 pageGroup.blocksRaycasts = !blocked;
                 pageGroup.interactable = !blocked;
 
-                // 面板打开时指针不会进入/离开热点，必须主动清掉悬停态；
+                // 面板 / 剧情开始时指针不会进入/离开热点，必须主动清掉悬停态；
                 // 否则「残缺的钥匙」「天平」会一直留在面板后面的底部文字上。
                 if (blocked != wasBlockedByModal)
                 {
@@ -169,7 +218,20 @@ namespace PaperCoffin.Game.UI
                 }
             }
 
-            if (IsBlockedByModal)
+            // 翻页箭头是 Page 的兄弟节点，不在 pageGroup 里，需单独禁掉，
+            // 否则剧情 / 看书时仍能靠左右箭头换视向，破坏「完全静止」。
+            var allowTurn = !paused && pages.Count > 1;
+            if (leftArrow != null)
+            {
+                leftArrow.interactable = allowTurn;
+            }
+
+            if (rightArrow != null)
+            {
+                rightArrow.interactable = allowTurn;
+            }
+
+            if (paused || IsBlockedByModal)
             {
                 return;
             }
@@ -187,20 +249,8 @@ namespace PaperCoffin.Game.UI
                 Turn(axis > 0f ? 1 : -1);
             }
 
-            // 手感 1：鼠标移到画面边缘时给一下「探头」转头（仍定机位，不脱离固定视角）。
-            // 仅在真实有鼠标时生效（无鼠标的环境 = 测试/主机，不自动转头）。
-            if (Input.mousePresent && pages.Count > 1 && Time.unscaledTime >= nextTurnTime)
-            {
-                var px = Input.mousePosition.x / Mathf.Max(1f, Screen.width);
-                if (px < edgePeekThreshold)
-                {
-                    Turn(-1);
-                }
-                else if (px > 1f - edgePeekThreshold)
-                {
-                    Turn(1);
-                }
-            }
+            // 视向切换只保留明确的主动操作：A/D、←/→ 与屏幕左右箭头。
+            // 「鼠标移到画面边缘自动探头」已移除——玩家点边缘热点时极易误触翻页。
         }
 
         private void HandleRoomChanged(string fromRoomId, string toRoomId, string viaDoorId)
@@ -514,11 +564,20 @@ namespace PaperCoffin.Game.UI
                 return;
             }
 
+            // 美术可在 StreamingAssets/Props/hotspot_overlay.json 里改坐标 / 关热点，
+            // 不用改代码、不用重建场景。没有该文件时就是代码默认值。
+            HotspotOverlay.Apply(page, effectiveSpots);
+
+            // 创建顺序 = uGUI 同层内的射线优先级（后建者在上层）。
+            // 大热区（整面墙的门洞、柜体）先建，小热区（钥匙、纸条）后建，
+            // 否则小物件被大热区吞掉，表现为「看得见、点不中」。
+            SortForCreation(effectiveSpots);
+
             var targets = ResolveTargets();
 
-            for (var i = 0; i < page.spots.Length; i++)
+            for (var i = 0; i < effectiveSpots.Count; i++)
             {
-                var spot = page.spots[i];
+                var spot = effectiveSpots[i];
                 if (spot == null || string.IsNullOrEmpty(spot.id))
                 {
                     continue;
@@ -537,6 +596,84 @@ namespace PaperCoffin.Game.UI
 
                 CreateHotspot(spot, target);
             }
+
+            // 剧情 / 模态静止时，即便刚建好热点也要整体隐藏（含四芒星）。
+            ApplyHotspotGate();
+        }
+
+        /// <summary>
+        /// 剧情文字显示中或模态面板打开时隐藏 / 结束后恢复全部热点与四芒星。
+        /// 直接开关 hotspotLayer 的激活态：四芒星是热点的子物体，随之一起隐藏；
+        /// 失活后既不渲染也不接收射线，满足「看不到也点不到」。
+        /// </summary>
+        private void ApplyHotspotGate()
+        {
+            if (hotspotLayer == null)
+            {
+                return;
+            }
+
+            // 保证热点层在 Page 内始终压在背景之上（运行时若有其它动态层插进来也不被盖住）。
+            hotspotLayer.SetAsLastSibling();
+            hotspotLayer.gameObject.SetActive(!hotspotsHidden);
+        }
+
+        /// <summary>
+        /// 按「面积从大到小」排序，供热点创建使用。
+        ///
+        /// uGUI 中同层级的 Graphic 命中判定取最后绘制者，也就是**后创建的在上层**。
+        /// 所以大热区必须先建、小热区后建；同面积时按 id、再按坐标排序，
+        /// 保证热区配置（hotspot_overlay.json）改动后重建顺序仍然稳定，不会出现
+        /// 「同一份数据两次运行命中对象不同」的偶发现象。
+        /// </summary>
+        public static void SortForCreation(List<RoomViewArt.Hotspot> spots)
+        {
+            if (spots == null || spots.Count < 2)
+            {
+                return;
+            }
+
+            spots.Sort(CompareForCreation);
+        }
+
+        private static int CompareForCreation(RoomViewArt.Hotspot a, RoomViewArt.Hotspot b)
+        {
+            if (ReferenceEquals(a, b))
+            {
+                return 0;
+            }
+
+            if (a == null)
+            {
+                return 1;
+            }
+
+            if (b == null)
+            {
+                return -1;
+            }
+
+            var areaA = Mathf.Max(0f, a.uv.width) * Mathf.Max(0f, a.uv.height);
+            var areaB = Mathf.Max(0f, b.uv.width) * Mathf.Max(0f, b.uv.height);
+            if (!Mathf.Approximately(areaA, areaB))
+            {
+                // 面积大的排前面（先建）。
+                return areaB.CompareTo(areaA);
+            }
+
+            var byId = string.CompareOrdinal(a.id ?? string.Empty, b.id ?? string.Empty);
+            if (byId != 0)
+            {
+                return byId;
+            }
+
+            var byY = b.uv.y.CompareTo(a.uv.y);
+            if (byY != 0)
+            {
+                return byY;
+            }
+
+            return a.uv.x.CompareTo(b.uv.x);
         }
 
         private void CreateHotspot(RoomViewArt.Hotspot spot, IInteractable target)
@@ -570,7 +707,10 @@ namespace PaperCoffin.Game.UI
             // 偶尔闪一下的白色四芒星。门热点不加，免得每个门口都在闪。
             if (!isDoor)
             {
-                HotspotGlint.Create(rt);
+                var glint = HotspotGlint.Create(rt);
+                // 四芒星始终保持正常闪烁（玩家靠它发现可交互物），不受 F1 调试开关影响。
+                // F1 只控制矩形命中框的色块显示。revealed 默认即 true，这里显式写清语义。
+                glint.SetRevealed(true);
             }
         }
 
@@ -586,6 +726,7 @@ namespace PaperCoffin.Game.UI
             {
                 all[i].SetDebug(debugHotspots);
             }
+            // 四芒星常亮闪烁、不随 F1 隐藏：悬停文字与手型光标也不受影响。
         }
 
         private string ResolveLabel(RoomViewArt.Hotspot spot, IInteractable target)
@@ -667,10 +808,19 @@ namespace PaperCoffin.Game.UI
             }
         }
 
-        /// <summary>当前房间激活的全部交互物（按 InteractionId 索引）。</summary>
+        /// <summary>
+        /// 当前房间激活的全部交互物（按 InteractionId 索引）。
+        ///
+        /// 同名 InteractionId 可能有多处实例（例如「灵眼」在起始卧室与书房各一颗，
+        /// 两处的 pickupId 不同但 InteractionId 都是 pickup_eye_spirit）。旧实现「先到先得」
+        /// 会把书房热点绑到别处的实例上：一旦那处已拾取，书房的灵眼热点直接不生成，
+        /// 表现为「看得见四芒星却点不到 / 拿不到灵眼」（用户反馈 #5）。
+        /// 这里改为按「属于当前房间 + 仍可交互」打分，永远绑定最合适的那个实例。
+        /// </summary>
         private Dictionary<string, IInteractable> ResolveTargets()
         {
             var map = new Dictionary<string, IInteractable>(System.StringComparer.Ordinal);
+            var scores = new Dictionary<string, int>(System.StringComparer.Ordinal);
             var all = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 
             for (var i = 0; i < all.Length; i++)
@@ -688,16 +838,35 @@ namespace PaperCoffin.Game.UI
                 }
 
                 var id = interactable.InteractionId;
-                if (string.IsNullOrEmpty(id) || map.ContainsKey(id))
+                if (string.IsNullOrEmpty(id))
                 {
                     continue;
                 }
 
-                // 门热点一扇门两端各一个实例；只有当前房间那个是激活的，这里天然只收到一个。
-                map[id] = interactable;
+                var score = ScoreTarget(behaviour, interactable);
+                int best;
+                if (!scores.TryGetValue(id, out best) || score > best)
+                {
+                    scores[id] = score;
+                    map[id] = interactable;
+                }
             }
 
             return map;
+        }
+
+        /// <summary>优先级：当前房间的实例 &gt; 别处实例；仍可交互 &gt; 已拾取。</summary>
+        private int ScoreTarget(MonoBehaviour behaviour, IInteractable target)
+        {
+            var score = target.IsAvailable ? 2 : 0;
+
+            var view = behaviour.GetComponentInParent<RoomView>(true);
+            if (view != null && string.Equals(view.RoomId, currentRoomId, System.StringComparison.Ordinal))
+            {
+                score += 8;
+            }
+
+            return score;
         }
 
         // ───────────────────────────── 对外 ─────────────────────────────

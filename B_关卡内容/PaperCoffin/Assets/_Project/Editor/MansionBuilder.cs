@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using PaperCoffin.EEG;
+using PaperCoffin.Game.Audio;
 using PaperCoffin.Game.Core;
 using PaperCoffin.Game.Interaction;
 using PaperCoffin.Game.UI;
@@ -151,10 +152,10 @@ namespace PaperCoffin.Editor
                 { "readable_book", new Vector2(-2.8f, -1.6f) },
                 { "key_bedroom_pickup", new Vector2(2.6f, -1.6f) },
 
-                // MMVP 读物：主厅纸条 / 卧室口诀册子 / 祠堂残书 / 书房物灵考
+                // MMVP 读物：主厅纸条 / 卧室口诀册子 / 书房物灵考
+                // 祠堂残书已与 pickup_book_broken 合并成同一本（阅读入口移到背包），不再单独摆放。
                 { "readable_note", new Vector2(3.6f, -1.0f) },
                 { "readable_booklet", new Vector2(-2.8f, -1.6f) },
-                { "readable_broken", new Vector2(2.6f, -1.6f) },
                 { "readable_wuling", new Vector2(-2.6f, -1.6f) },
 
                 // MMVP 玩法道具：天平 / 盒子 / 拾取
@@ -297,6 +298,7 @@ namespace PaperCoffin.Editor
             var managers = NewChild(gen, ManagersName);
             var stateManager = managers.AddComponent<GameStateManager>();
             var sessionRecorder = managers.AddComponent<SessionRecorder>();
+            var sessionLogWriter = managers.AddComponent<SessionLogWriter>();
             var uiManager = managers.AddComponent<UIManager>();
             if (itemArtLibrary != null)
             {
@@ -347,6 +349,17 @@ namespace PaperCoffin.Editor
             WireManagers(ctx, layout, stateManager, sessionRecorder, uiManager, ambientController,
                 cursorFeedback, interactionManager, roomPresenter, pointerSource, debugOverlay,
                 roomCamera, playerMarker, playerLook, hintLabel, artBackdrop, hud, endScreen, refs, stressDirector);
+
+            // CSV 会话记录（实验数据落盘）：独立于界面流程，只依赖压力源与状态。
+            SetRef(sessionLogWriter, "stressDirector", stressDirector, ctx);
+            SetRef(sessionLogWriter, "stateManager", stateManager, ctx);
+
+            // 自适应音频（压力驱动 BGM 低通/音量/音高 + 心跳 + 对峙换曲）：同样只依赖压力源与界面态。
+            var adaptiveAudio = managers.AddComponent<AdaptiveAudioDirector>();
+            SetRef(adaptiveAudio, "stressDirector", stressDirector, ctx);
+            SetRef(adaptiveAudio, "uiManager", uiManager, ctx);
+            SetRef(adaptiveAudio, "bgmClipMain", LoadBgmClip("BGM_Ghost_Story"), ctx);
+            SetRef(adaptiveAudio, "bgmClipDread", LoadBgmClip("BGM_The_Dread"), ctx);
 
 
             SaveScene(scene, MansionScenePath);
@@ -416,6 +429,9 @@ namespace PaperCoffin.Editor
             ExpectWired(hud.Inventory, "stateManager", ctx);
             ExpectWired(hud.Inventory, "uiManager", ctx);
             ExpectWired(hud.Inventory, "group", ctx);
+            ExpectWired(hud.Intro, "stateManager", ctx);
+            ExpectWired(hud.Intro, "saveManager", ctx);
+            ExpectWired(hud.Intro, "group", ctx);
             ExpectWired(playerLook, "stateManager", ctx);
             ExpectWired(roomPresenter, "playerLook", ctx);
             ExpectWired(roomPresenter, "layout", ctx);
@@ -878,6 +894,24 @@ namespace PaperCoffin.Editor
 
                 var position = PropLocalPosition(room, propId, p);
 
+                // ①.0c C-8：祠堂墙上的「无睛」眼眶——除视觉外还挂交互
+                //（点击掉出《残缺的祖籍》并触发剧情跳脸，见 WallEyeInteractable）。
+                if (string.Equals(propId, "eye_blank", StringComparison.Ordinal))
+                {
+                    BuildEye(parent, EyeKind.Blank, position, ctx);
+                    var eyeInstance = parent.Find("Eye_blank");
+                    if (eyeInstance != null)
+                    {
+                        EnsureInteractableCollider(eyeInstance.gameObject, BlockSize(eyeInstance.gameObject));
+                        var wallEye = eyeInstance.gameObject.AddComponent<WallEyeInteractable>();
+                        SetRef(wallEye, "stateManager", stateManager, ctx);
+                        SetRef(wallEye, "uiManager", uiManager, ctx);
+                    }
+
+                    refs.Eyes++;
+                    continue;
+                }
+
                 // ① 墙上的眼睛
                 EyeKind eyeKind;
                 if (PlaceholderSpec.TryParseEyePropId(propId, out eyeKind))
@@ -1032,6 +1066,27 @@ namespace PaperCoffin.Editor
                             SetStr(burner, "roomId", room.roomId, ctx);
                             SetRef(burner, "incenseManager", ctx.Incense, ctx);
                             SetRef(burner, "uiManager", uiManager, ctx);
+                        }
+                    }
+
+                    continue;
+                }
+
+                // ③.5b C-7：大门红纸封印——结局链交互（闭睛结局拿大门钥匙后撕封出宅）。
+                if (propId == "red_paper_seal")
+                {
+                    PlaceholderSpec.PropSpec sealSpec;
+                    if (PlaceholderSpec.TryGetProp(propId, out sealSpec))
+                    {
+                        BuildSimpleProp(parent, propId, sealSpec, position, ctx);
+                        var sealInstance = parent.Find("Prop_" + propId);
+                        if (sealInstance != null)
+                        {
+                            EnsureInteractableCollider(sealInstance.gameObject, BlockSize(sealInstance.gameObject));
+                            var seal = sealInstance.gameObject.AddComponent<GateSealInteractable>();
+                            SetRef(seal, "stateManager", stateManager, ctx);
+                            SetRef(seal, "uiManager", uiManager, ctx);
+                            SetRef(seal, "sessionRecorder", ctx.SessionRecorder, ctx);
                         }
                     }
 
@@ -1282,7 +1337,7 @@ namespace PaperCoffin.Editor
                     return true;
                 case "chest_main_hall":
                     requiredItemId = "key_chest";
-                    rewards = "candle:2";
+                    rewards = "candle:1";
                     displayName = "主厅盒子";
                     return true;
                 default:
@@ -1561,9 +1616,10 @@ namespace PaperCoffin.Editor
             // ⑧c 凝视对峙面板（StandoffController 驱动）。
             refs.Standoff = BuildStandoffPanel(canvasRt, stateManager, pointerSource, ctx);
 
-            // ⑧d 通用确认框与结局二选一。
+            // ⑧d 通用确认框、结局二选一与模式选择。
             refs.Confirm = BuildConfirmPanel(canvasRt, ctx);
             refs.EndingChoice = BuildEndingChoicePanel(canvasRt, ctx);
+            refs.ModeSelect = BuildModeSelectPanel(canvasRt, ctx);
 
             // ⑧.5 非模态提示条（插香 / 拾取 / 教学）：底部居中，默认透明，不挡点击。
             var noticeRt = NewFixedUi(canvasRt, "NoticeBoard", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
@@ -1583,6 +1639,11 @@ namespace PaperCoffin.Editor
             refs.Inventory = BuildInventoryPanel(canvasRt, stateManager, pointerSource, uiManager,
                 backpackButton, ctx);
             SetRef(uiManager, "inventoryPanelBehaviour", refs.Inventory, ctx);
+
+            // ⑧.7 主菜单（新游戏 / 继续 / 退出）：盖住所有 HUD 与面板，
+            //      但必须建在自绘指针之前——否则指针会被它压住看不见。
+            refs.Intro = BuildIntroScreen(canvasRt, stateManager, ctx.Save, uiManager, ctx);
+            SetRef(uiManager, "introScreenBehaviour", refs.Intro, ctx);
 
             // ⑨ 自绘指针必须最后建，才能压在面板之上。
             var cursorRt = NewFixedUi(canvasRt, "Cursor", new Vector2(0f, 0f), new Vector2(0f, 0f),
@@ -1678,6 +1739,10 @@ namespace PaperCoffin.Editor
             var closeButton = MakeButton(panel, "Close", Center, Center, new Vector2(0f, -264f),
                 new Vector2(220f, 54f), "关闭", ctx);
 
+            // 合并后的祠堂残书：拾取进背包后在这里打开阅读（不再有「只读不拿」的第二本）。
+            var readButton = MakeButton(panel, "Read", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-38f, -215f), new Vector2(180f, 44f), "阅读", ctx);
+
             var inventory = root.gameObject.AddComponent<InventoryPanel>();
             SetRef(inventory, "stateManager", stateManager, ctx);
             SetRef(inventory, "uiManager", uiManager, ctx);
@@ -1685,6 +1750,7 @@ namespace PaperCoffin.Editor
             SetRef(inventory, "group", group, ctx);
             SetRef(inventory, "toggleButton", toggleButton, ctx);
             SetRef(inventory, "closeButton", closeButton, ctx);
+            SetRef(inventory, "readButton", readButton, ctx);
             SetRef(inventory, "emptyText", emptyText, ctx);
             SetRef(inventory, "detailText", detailText, ctx);
             SetRefArray(inventory, "itemButtons", itemButtons.ToArray(), ctx);
@@ -1754,6 +1820,183 @@ namespace PaperCoffin.Editor
             return endingPanel;
         }
 
+        /// <summary>
+        /// 模式选择面板（G-1）：新游戏 / 继续游戏后弹出，剧本三模式。
+        /// </summary>
+        private static ModeSelectPanel BuildModeSelectPanel(RectTransform parent, BuildContext ctx)
+        {
+            var root = NewUi(parent, "ModeSelectPanel");
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+
+            var backdrop = NewUi(root, "Backdrop");
+            AddImage(backdrop, new Color(0f, 0f, 0f, 0.85f), true);
+
+            var panel = NewFixedUi(root, "Panel", Center, Center, Vector2.zero, new Vector2(860f, 460f));
+            AddImage(panel, new Color(0.09f, 0.089f, 0.095f, 0.98f), true);
+
+            var bodyRt = NewFixedUi(panel, "Body", Center, Center, new Vector2(0f, 150f), new Vector2(760f, 60f));
+            AddUiText(bodyRt, ctx.Font, "选择操作方式", 34f,
+                new Color(0.90f, 0.88f, 0.84f, 1f), TextAlignmentOptions.Center);
+
+            var descRt = NewFixedUi(panel, "Desc", Center, Center, new Vector2(0f, 88f), new Vector2(760f, 76f));
+            AddUiText(descRt, ctx.Font,
+                "纯鼠标：鼠标凝视 + 键盘转头，无需任何设备\n两者辅助：脑机压力联动氛围，鼠标点击交互\n纯脑机：自动轮流高亮可交互项，按空格确认（眨眼确认需脑环信号）",
+                18f, new Color(0.66f, 0.62f, 0.55f, 1f), TextAlignmentOptions.Center);
+
+            var mouseButton = MakeButton(panel, "Mouse", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 10f), new Vector2(560f, 74f), "纯鼠标", ctx);
+            var assistButton = MakeButton(panel, "Assist", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, -74f), new Vector2(560f, 74f), "两者辅助", ctx);
+            var bciButton = MakeButton(panel, "Bci", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, -158f), new Vector2(560f, 74f), "纯脑机（空格确认）", ctx);
+
+            var modePanel = root.gameObject.AddComponent<ModeSelectPanel>();
+            SetRef(modePanel, "group", group, ctx);
+            SetRef(modePanel, "mouseButton", mouseButton, ctx);
+            SetRef(modePanel, "assistButton", assistButton, ctx);
+            SetRef(modePanel, "bciButton", bciButton, ctx);
+            return modePanel;
+        }
+
+        /// <summary>
+        /// 主菜单：标题 + 新游戏 / 继续 / 退出 + 存档摘要。
+        /// 放在 HUD 画布里而不是单独场景——本工程的状态全在 Mansion 场景，独立场景反而要做状态迁移。
+        /// </summary>
+        private static IntroScreen BuildIntroScreen(RectTransform parent, GameStateManager stateManager,
+            SaveManager saveManager, UIManager uiManager, BuildContext ctx)
+        {
+            var root = NewUi(parent, "IntroScreen");
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+
+            var backdrop = NewUi(root, "Backdrop");
+            AddImage(backdrop, new Color(0.012f, 0.012f, 0.014f, 0.985f), true);
+
+            var titleRt = NewFixedUi(root, "Title", Center, Center, new Vector2(0f, 196f),
+                new Vector2(1200f, 150f));
+            var title = AddUiText(titleRt, ctx.Font, "纸  灵", 112f,
+                new Color(0.90f, 0.86f, 0.76f, 1f), TextAlignmentOptions.Center);
+            title.characterSpacing = 6f;
+
+            // G-2：副标题按剧本（中文说明）+ 保留英文名一行。
+            var subtitleRt = NewFixedUi(root, "Subtitle", Center, Center, new Vector2(0f, 106f),
+                new Vector2(1200f, 40f));
+            var subtitle = AddUiText(subtitleRt, ctx.Font, "脑机接口 · 恐怖解谜小游戏", 22f,
+                new Color(0.58f, 0.54f, 0.47f, 0.95f), TextAlignmentOptions.Center);
+            subtitle.characterSpacing = 8f;
+
+            var subtitleEnRt = NewFixedUi(root, "SubtitleEn", Center, Center, new Vector2(0f, 70f),
+                new Vector2(1200f, 32f));
+            var subtitleEn = AddUiText(subtitleEnRt, ctx.Font, "PAPER  COFFIN", 17f,
+                new Color(0.46f, 0.43f, 0.38f, 0.9f), TextAlignmentOptions.Center);
+            subtitleEn.characterSpacing = 12f;
+
+            var dividerRt = NewFixedUi(root, "Divider", Center, Center, new Vector2(0f, 34f),
+                new Vector2(520f, 2f));
+            AddImage(dividerRt, new Color(0.56f, 0.34f, 0.22f, 0.55f), false);
+
+            var summaryRt = NewFixedUi(root, "SaveSummary", Center, Center, new Vector2(0f, -16f),
+                new Vector2(980f, 72f));
+            var saveSummary = AddUiText(summaryRt, ctx.Font, string.Empty, 21f,
+                new Color(0.70f, 0.66f, 0.58f, 1f), TextAlignmentOptions.Center);
+
+            var newGameButton = MakeButton(root, "NewGame", Center, Center, new Vector2(0f, -100f),
+                new Vector2(340f, 60f), "新游戏", ctx);
+            var continueButton = MakeButton(root, "Continue", Center, Center, new Vector2(0f, -172f),
+                new Vector2(340f, 60f), "继续游戏", ctx);
+            var quitButton = MakeButton(root, "Quit", Center, Center, new Vector2(0f, -244f),
+                new Vector2(340f, 60f), "退出", ctx);
+
+            // 继续按钮的置灰由 IntroScreen.RefreshSummary 按存档是否存在决定。
+            var footerRt = NewFixedUi(root, "Footer", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 42f), new Vector2(1200f, 30f));
+            AddUiText(footerRt, ctx.Font,
+                "A/D 或 ← → 转头　·　左键互动　·　B 背包　·　H 帮助　·　F11 全屏",
+                18f, new Color(0.46f, 0.44f, 0.40f, 0.9f), TextAlignmentOptions.Center);
+
+            // 主音量：音频层接入后必须给玩家一个静音手段（无独立设置面板，先放主菜单底部一行）。
+            var volumeLabelRt = NewFixedUi(root, "VolumeLabel", Center, Center,
+                new Vector2(-320f, -298f), new Vector2(140f, 36f));
+            AddUiText(volumeLabelRt, ctx.Font, "音量", 24f,
+                new Color(0.70f, 0.66f, 0.58f, 1f), TextAlignmentOptions.Center);
+
+            var volumeSlider = MakeSlider(root, "VolumeSlider", Center, Center,
+                new Vector2(80f, -298f), new Vector2(460f, 30f), ctx);
+
+            var intro = root.gameObject.AddComponent<IntroScreen>();
+            SetRef(intro, "stateManager", stateManager, ctx);
+            SetRef(intro, "saveManager", saveManager, ctx);
+            SetRef(intro, "uiManager", uiManager, ctx);
+            SetRef(intro, "group", group, ctx);
+            SetRef(intro, "titleText", title, ctx);
+            SetRef(intro, "subtitleText", subtitle, ctx);
+            SetRef(intro, "saveSummaryText", saveSummary, ctx);
+            SetRef(intro, "newGameButton", newGameButton, ctx);
+            SetRef(intro, "continueButton", continueButton, ctx);
+            SetRef(intro, "quitButton", quitButton, ctx);
+            SetRef(intro, "volumeSlider", volumeSlider, ctx);
+            return intro;
+        }
+
+        /// <summary>
+        /// 横向音量滑条（工程里第一处 Slider，手工搭 UGUI 结构）：
+        /// 背景 14px 深槽 + 填充条 + 圆形手柄，左到右 0~1。
+        /// </summary>
+        private static Slider MakeSlider(RectTransform parent, string name, Vector2 anchor, Vector2 pivot,
+            Vector2 position, Vector2 size, BuildContext ctx)
+        {
+            var rt = NewFixedUi(parent, name, anchor, pivot, position, size);
+
+            var bgRt = NewFixedUi(rt, "Background", Center, Center, Vector2.zero,
+                new Vector2(size.x, 14f));
+            AddImage(bgRt, new Color(0.24f, 0.22f, 0.20f, 1f), true);
+
+            var fillAreaRt = NewFixedUi(rt, "FillArea", new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(0f, 14f));
+            fillAreaRt.anchorMin = new Vector2(0f, 0.5f);
+            fillAreaRt.anchorMax = new Vector2(1f, 0.5f);
+            fillAreaRt.offsetMin = new Vector2(7f, -7f);
+            fillAreaRt.offsetMax = new Vector2(-7f, 7f);
+
+            var fillRt = NewFixedUi(fillAreaRt, "Fill", new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero);
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = Vector2.one;
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+            var fillImage = AddImage(fillRt, new Color(0.72f, 0.56f, 0.32f, 1f), false);
+
+            var handleAreaRt = NewFixedUi(rt, "HandleArea", new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(0f, 0f));
+            handleAreaRt.anchorMin = new Vector2(0f, 0f);
+            handleAreaRt.anchorMax = new Vector2(1f, 1f);
+            handleAreaRt.offsetMin = new Vector2(7f, 0f);
+            handleAreaRt.offsetMax = new Vector2(-7f, 0f);
+
+            var handleRt = NewFixedUi(handleAreaRt, "Handle", new Vector2(0.8f, 0f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(22f, 30f));
+            handleRt.anchorMin = new Vector2(0.8f, 0f);
+            handleRt.anchorMax = new Vector2(0.8f, 1f);
+            handleRt.offsetMin = new Vector2(-11f, 0f);
+            handleRt.offsetMax = new Vector2(11f, 0f);
+            var handleImage = AddImage(handleRt, new Color(0.90f, 0.86f, 0.76f, 1f), true);
+
+            var slider = rt.gameObject.AddComponent<Slider>();
+            slider.fillRect = fillRt;
+            slider.handleRect = handleRt;
+            slider.targetGraphic = handleImage;
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = IntroScreen.DefaultVolume;
+            return slider;
+        }
+
         private static StandoffPanel BuildStandoffPanel(RectTransform parent, GameStateManager stateManager,
             MonoBehaviour pointerSource, BuildContext ctx)
         {
@@ -1765,6 +2008,11 @@ namespace PaperCoffin.Editor
 
             var backdrop = NewUi(root, "Backdrop");
             AddImage(backdrop, new Color(0f, 0f, 0f, 0.94f), true);
+
+            // 纸灵脸：在分区之下、背景之上。对峙中缝线崩开由 StandoffPanel 换图。
+            var faceRt = NewUi(root, "Face");
+            var faceImage = AddImage(faceRt, new Color(1f, 1f, 1f, 0.85f), false);
+            faceImage.preserveAspect = true;
 
             // 分区：0 中央（教学单区也在中央）、1 左、2 右。频率由面板默认 12/13/15Hz。
             var zoneRects = new RectTransform[3];
@@ -1803,8 +2051,30 @@ namespace PaperCoffin.Editor
 
             var jumpscare = NewUi(root, "Jumpscare");
             AddImage(jumpscare, new Color(0f, 0f, 0f, 0.97f), true);
+            // 纸人跳脸终稿素材（组员 v3.1）：铺在黑幕与文字之间。
+            var scareFaceSprite = LoadSpiritSprite("paper_men_jumpscare");
+            if (scareFaceSprite != null)
+            {
+                var scareFaceRt = NewFixedUi(jumpscare, "ScareFace", Center, Center, Vector2.zero,
+                    new Vector2(1100f, 620f));
+                var scareFaceImage = AddImage(scareFaceRt, Color.white, false);
+                scareFaceImage.sprite = scareFaceSprite;
+                scareFaceImage.preserveAspect = true;
+            }
+
             var scareText = NewFixedUi(jumpscare, "Face", Center, Center, Vector2.zero, new Vector2(900f, 300f));
             AddUiText(scareText, ctx.Font, "它扑了上来", 56f, new Color(0.85f, 0.80f, 0.75f, 1f), TextAlignmentOptions.Center);
+
+            // 8 种缝线组合脸（索引与 StandoffPanel.FaceIndex 一致）。
+            var faceSprites = new Sprite[8];
+            faceSprites[0] = LoadSpiritSprite("paper_spirit_face_0_base");
+            faceSprites[1] = LoadSpiritSprite("paper_spirit_face_0_open_1");
+            faceSprites[2] = LoadSpiritSprite("paper_spirit_face_0_open_2");
+            faceSprites[3] = LoadSpiritSprite("paper_spirit_face_0_open_12");
+            faceSprites[4] = LoadSpiritSprite("paper_spirit_face_0_open_3");
+            faceSprites[5] = LoadSpiritSprite("paper_spirit_face_0_open_13");
+            faceSprites[6] = LoadSpiritSprite("paper_spirit_face_0_open_23");
+            faceSprites[7] = LoadSpiritSprite("paper_spirit_face_0_open_123");
 
             var panel = root.gameObject.AddComponent<StandoffPanel>();
             SetRef(panel, "controller", ctx.Standoff, ctx);
@@ -1815,6 +2085,8 @@ namespace PaperCoffin.Editor
             SetRefArray(panel, "zoneImages", zoneImages, ctx);
             SetRefArray(panel, "zoneProgressBars", zoneBars, ctx);
             SetRef(panel, "timerText", timerText, ctx);
+            SetRef(panel, "faceImage", faceImage, ctx);
+            SetRefArray(panel, "faceSprites", faceSprites, ctx);
             SetRef(panel, "messageText", messageText, ctx);
             SetRef(panel, "candleButton", candleButton, ctx);
             SetRef(panel, "jumpscareOverlay", jumpscare.gameObject, ctx);
@@ -1867,11 +2139,20 @@ namespace PaperCoffin.Editor
             var closeButton = MakeButton(panel, "Close", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(120f, 56f), new Vector2(200f, 64f), "关闭", ctx);
 
-            // 跳脸遮屏：全屏黑 + 纸人占位（终稿由美术替换）。默认隐藏，由 ScalePanel.Awake 接管。
+            // 跳脸遮屏：全屏黑 + 纸人跳脸终稿。默认隐藏，由 ScalePanel.Awake 接管。
             var jumpscare = NewUi(root, "Jumpscare");
             AddImage(jumpscare, new Color(0f, 0f, 0f, 0.97f), true);
-            var scareTextRt = NewFixedUi(jumpscare, "Face", Center, Center, Vector2.zero, new Vector2(900f, 300f));
-            AddUiText(scareTextRt, ctx.Font, "一张白纸糊住了你的视线", 44f,
+            var scaleScareSprite = LoadSpiritSprite("paper_men_jumpscare");
+            if (scaleScareSprite != null)
+            {
+                var scaleScareRt = NewFixedUi(jumpscare, "ScareFace", Center, Center, Vector2.zero,
+                    new Vector2(1100f, 620f));
+                var scaleScareImage = AddImage(scaleScareRt, Color.white, false);
+                scaleScareImage.sprite = scaleScareSprite;
+                scaleScareImage.preserveAspect = true;
+            }
+            var scareTextRt = NewFixedUi(jumpscare, "Face", Center, Center, new Vector2(0f, -300f), new Vector2(900f, 120f));
+            AddUiText(scareTextRt, ctx.Font, "一张白纸糊住了你的视线", 40f,
                 new Color(0.86f, 0.82f, 0.78f, 1f), TextAlignmentOptions.Center);
 
             var scalePanel = root.gameObject.AddComponent<ScalePanel>();
@@ -1924,6 +2205,8 @@ namespace PaperCoffin.Editor
                 new Vector2(40f, 30f), new Vector2(130f, 52f), "上一页", ctx);
             var nextButton = MakeButton(panel, "Next", new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-40f, 30f), new Vector2(130f, 52f), "下一页", ctx);
+            var closeButton = MakeButton(panel, "Close", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 30f), new Vector2(160f, 52f), "合上", ctx);
 
             var readablePanel = root.gameObject.AddComponent<ReadablePanel>();
             SetRef(readablePanel, "pointerSourceBehaviour", pointerSource, ctx);
@@ -1934,6 +2217,7 @@ namespace PaperCoffin.Editor
             SetRef(readablePanel, "pageIndicator", pageText, ctx);
             SetRef(readablePanel, "prevButton", prevButton, ctx);
             SetRef(readablePanel, "nextButton", nextButton, ctx);
+            SetRef(readablePanel, "closeButton", closeButton, ctx);
             return readablePanel;
         }
 
@@ -1950,7 +2234,7 @@ namespace PaperCoffin.Editor
             AddImage(backdrop, new Color(0f, 0f, 0f, 0.78f), true);
 
             var panel = NewFixedUi(root, "Panel", Center, Center, Vector2.zero, new Vector2(620f, 660f));
-            AddImage(panel, new Color(0.09f, 0.089f, 0.095f, 0.98f), true);
+            var panelImage = AddImage(panel, new Color(0.09f, 0.089f, 0.095f, 0.98f), true);
 
             var hintRt = NewFixedUi(panel, "Hint", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -28f), new Vector2(560f, 60f));
@@ -1996,6 +2280,17 @@ namespace PaperCoffin.Editor
 
             var circleSprite = LoadPlaceholderSprite(PlaceholderArtFactory.SpriteCircle, ctx);
 
+            // 机关盒美术：背景用破旧木板纹理；四颗瞳眼按 EyeKind 各自取正式机关眼素材
+            // （无瞳 / 圆瞳 / 闭瞳 / 竖瞳）。都从 ItemArtLibrary 取，缺失时沿用骨架期占位。
+            var woodSprite = LoadUiSprite("ui_puzzle_wood_bg");
+            if (woodSprite != null)
+            {
+                panelImage.sprite = woodSprite;
+                panelImage.type = Image.Type.Simple;
+                panelImage.preserveAspect = false;
+                panelImage.color = new Color(0.92f, 0.90f, 0.88f, 0.98f);
+            }
+
             for (var i = 0; i < kinds.Length; i++)
             {
                 var kind = kinds[i];
@@ -2007,22 +2302,16 @@ namespace PaperCoffin.Editor
                 var shapeRt = NewUi(piece, "Shape");
                 shapeRt.offsetMin = new Vector2(10f, 10f);
                 shapeRt.offsetMax = new Vector2(-10f, -10f);
-                var shape = AddImage(shapeRt, new Color(0.82f, 0.80f, 0.76f, 1f), true);
-                shape.sprite = circleSprite;
+                var shape = AddImage(shapeRt, Color.white, true);
+                // #2 对号入座：竖瞳 slit / 圆瞳 round / 闭瞳 shut / 无瞳 blank。
+                // 旧实现四颗共用 item_eye_wet（灵眼道具图），与机关盒的四瞳设定完全不符。
+                var eyeSprite = LoadUiSprite(PuzzleBoxPanel.EyeArtIdFor(kind));
+                shape.sprite = eyeSprite != null ? eyeSprite : circleSprite;
                 shape.preserveAspect = true;
 
+                // 程序绘制的「瞳孔色块」会盖住正式眼睛素材，不再生成；
+                // pupilShape 允许为空，机关的选中/交换逻辑只依赖 eyeShape 与 nameLabel。
                 Image pupil = null;
-                var pupilSize = PlaceholderSpec.PupilSize(kind);
-                if (pupilSize.x > 0.0001f && pupilSize.y > 0.0001f)
-                {
-                    var ratioX = pupilSize.x / Mathf.Max(0.0001f, PlaceholderSpec.EyeSize.x);
-                    var ratioY = pupilSize.y / Mathf.Max(0.0001f, PlaceholderSpec.EyeSize.y);
-
-                    var pupilRt = NewFixedUi(piece, "Pupil", Center, Center, Vector2.zero,
-                        new Vector2(PieceDiameter * ratioX, PieceDiameter * ratioY));
-                    pupil = AddImage(pupilRt, new Color(0.925f, 0.902f, 0.847f, 1f), false);
-                    pupil.sprite = circleSprite;
-                }
 
                 var nameRt = NewFixedUi(piece, "Name", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f),
                     new Vector2(0f, -6f), new Vector2(EyePieceBoxSize, 34f));
@@ -2081,6 +2370,10 @@ namespace PaperCoffin.Editor
             var black = NewUi(canvasRt, "Black");
             var blackImage = AddImage(black, new Color(0f, 0f, 0f, 0f), false);
 
+            // 点睛瞬间的闪白：夹在黑幕与文案之间，闪的时候盖住世界，但不挡住随后淡入的文案。
+            var flash = NewUi(canvasRt, "Flash");
+            var flashImage = AddImage(flash, new Color(1f, 0.97f, 0.92f, 0f), false);
+
             var content = NewUi(canvasRt, "Content");
             var group = content.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
@@ -2105,6 +2398,7 @@ namespace PaperCoffin.Editor
             var endScreen = canvasGo.AddComponent<EndScreen>();
             SetRef(endScreen, "stateManager", stateManager, ctx);
             SetRef(endScreen, "blackOverlay", blackImage, ctx);
+            SetRef(endScreen, "flashOverlay", flashImage, ctx);
             SetRef(endScreen, "contentGroup", group, ctx);
             SetRef(endScreen, "titleText", title, ctx);
             SetRef(endScreen, "summaryText", summary, ctx);
@@ -2139,6 +2433,8 @@ namespace PaperCoffin.Editor
             SetRef(uiManager, "standoffPanelBehaviour", hud.Standoff, ctx);
             SetRef(uiManager, "confirmPanelBehaviour", hud.Confirm, ctx);
             SetRef(uiManager, "endingChoicePanelBehaviour", hud.EndingChoice, ctx);
+            SetRef(uiManager, "modeSelectPanelBehaviour", hud.ModeSelect, ctx);
+            SetRef(uiManager, "introScreenBehaviour", hud.Intro, ctx);
             if (hud.Vitals != null)
             {
                 SetRef(hud.Vitals, "stateManager", stateManager, ctx);
@@ -2282,6 +2578,12 @@ namespace PaperCoffin.Editor
             SetRef(screen, "roomLabel", hud.RoomName, ctx);
             SetRef(screen, "pageLabel", hud.PageLabel, ctx);
             SetRef(screen, "hoverLabel", hud.HoverLabel, ctx);
+
+            // 纯脑机扫描控制器（G-1 / E-4）：挂在同一对象上，接线房间热点 / UI / 状态。
+            var scanController = screen.gameObject.AddComponent<ScanInteractionController>();
+            SetRef(scanController, "presenter", screen, ctx);
+            SetRef(scanController, "uiManager", uiManager, ctx);
+            SetRef(scanController, "stateManager", stateManager, ctx);
 
             // 3D 表现整层关闭（只关渲染，不关逻辑组件）。
             var genRoot = roomPresenter.transform.parent;
@@ -2446,6 +2748,15 @@ namespace PaperCoffin.Editor
                 new EditorBuildSettingsScene(MansionScenePath, true),
                 new EditorBuildSettingsScene(CorridorScenePath, true),
             };
+
+            // 分辨率与全屏策略（只影响下一次构建；运行期由 DisplayBootstrap 兜住）。
+            // 旧值 1024×768 是 4:3，和 16:9 的插画完全不合，窗口一开就是黑边 + 拉伸。
+            PlayerSettings.defaultScreenWidth = DisplayBootstrap.WindowedWidth;
+            PlayerSettings.defaultScreenHeight = DisplayBootstrap.WindowedHeight;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution = true;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.allowFullscreenSwitch = true;
         }
 
         // ───────────────────────────── 解析 ─────────────────────────────
@@ -2781,6 +3092,28 @@ namespace PaperCoffin.Editor
             }
 
             return prefab;
+        }
+
+        /// <summary>
+        /// 从正式素材库按文件名 id 取 Sprite。素材库缺失或 id 不存在时返回 null，
+        /// 调用方一律有占位兜底，绝不因美术缺失阻断场景重建。
+        /// </summary>
+        private static Sprite LoadUiSprite(string artId)
+        {
+            var library = AssetDatabase.LoadAssetAtPath<ItemArtLibrary>(ItemArtLibraryPath);
+            return library != null ? library.Find(artId) : null;
+        }
+
+        /// <summary>按文件名（不含扩展名）取 BGM 曲目。缺失返回 null，音频组件对 null 曲目自动跳过。</summary>
+        private static AudioClip LoadBgmClip(string clipName)
+        {
+            return AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/BGM/" + clipName + ".mp3");
+        }
+
+        /// <summary>按文件名（不含扩展名）取纸灵素材。缺失返回 null，调用方自行兜底。</summary>
+        private static Sprite LoadSpiritSprite(string fileName)
+        {
+            return AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Spirit/" + fileName + ".png");
         }
 
         private static Sprite LoadPlaceholderSprite(string spriteName, BuildContext ctx)
@@ -3266,7 +3599,9 @@ namespace PaperCoffin.Editor
             public StandoffPanel Standoff;
             public ConfirmPanel Confirm;
             public EndingChoicePanel EndingChoice;
+            public ModeSelectPanel ModeSelect;
             public InventoryPanel Inventory;
+            public IntroScreen Intro;
         }
     }
 }

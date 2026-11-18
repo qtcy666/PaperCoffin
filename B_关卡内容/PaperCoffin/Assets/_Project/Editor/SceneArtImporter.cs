@@ -79,9 +79,11 @@ namespace PaperCoffin.Editor
                 if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = false; changed = true; }
                 if (importer.filterMode != FilterMode.Bilinear) { importer.filterMode = FilterMode.Bilinear; changed = true; }
                 if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; changed = true; }
-                if (importer.maxTextureSize < 2048) { importer.maxTextureSize = 2048; changed = true; }
+                // 4096：给后续 2K 出图留余量（原来 2048 会把 2560 宽的图直接砍半，全屏必然糊）。
+                if (importer.maxTextureSize < 4096) { importer.maxTextureSize = 4096; changed = true; }
                 if (importer.textureCompression != TextureImporterCompression.CompressedHQ) { importer.textureCompression = TextureImporterCompression.CompressedHQ; changed = true; }
                 if (!Mathf.Approximately(importer.spritePixelsPerUnit, 100f)) { importer.spritePixelsPerUnit = 100f; changed = true; }
+                if (ConfigureStandaloneQuality(importer)) { changed = true; }
 
                 if (changed)
                 {
@@ -93,6 +95,33 @@ namespace PaperCoffin.Editor
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             BuildLibrary();
             Debug.Log("[SceneArt] 导入完成：配置 " + configured + " 张，共 " + pngs.Length + " 张 PNG");
+        }
+
+        /// <summary>
+        /// Windows/Standalone 单独指定 BC7：默认的自动压缩在暗色插画上会挑 DXT1，
+        /// 大面积暗部出现色带与「糊一层」的观感；BC7 同样是 1 字节/像素，体积不变、细节明显更实。
+        /// </summary>
+        private static bool ConfigureStandaloneQuality(TextureImporter importer)
+        {
+            var settings = importer.GetPlatformTextureSettings("Standalone");
+            var needsUpdate = !settings.overridden
+                              || settings.format != TextureImporterFormat.BC7
+                              || settings.maxTextureSize < 4096
+                              || settings.crunchedCompression;
+
+            if (!needsUpdate)
+            {
+                return false;
+            }
+
+            settings.overridden = true;
+            settings.maxTextureSize = 4096;
+            settings.format = TextureImporterFormat.BC7;
+            settings.textureCompression = TextureImporterCompression.CompressedHQ;
+            settings.crunchedCompression = false;
+            settings.compressionQuality = 100;
+            importer.SetPlatformTextureSettings(settings);
+            return true;
         }
 
         private static void BuildLibrary()

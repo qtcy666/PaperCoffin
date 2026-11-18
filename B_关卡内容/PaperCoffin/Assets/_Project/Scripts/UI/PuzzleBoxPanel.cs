@@ -1,4 +1,5 @@
 ﻿using PaperCoffin.Game.Core;
+using PaperCoffin.Game.Audio;
 using PaperCoffin.Game.World;
 using TMPro;
 using UnityEngine;
@@ -65,7 +66,7 @@ namespace PaperCoffin.Game.UI
         [SerializeField]
         private TMP_Text usageHintText;
 
-        [Tooltip("世界飘字（成功后「盒中有一把钥匙」）")]
+        [Tooltip("世界飘字（成功后「盒中有一把钥匙——钥匙上刻着「中堂」」，D-3 按剧本）")]
         [SerializeField]
         private WorldHintLabel worldHintLabel;
 
@@ -87,8 +88,9 @@ namespace PaperCoffin.Game.UI
         private EyePieceVisual[] pieces = new EyePieceVisual[PuzzleDefinition.SlotCount];
 
         [Header("外观")]
+        // 瞳眼已换成正式道具素材（灵眼贴图），常态保持原色，不再用灰白染色把贴图压暗。
         [SerializeField]
-        private Color normalColor = new Color(0.82f, 0.80f, 0.76f, 1f);
+        private Color normalColor = new Color(1f, 1f, 1f, 1f);
 
         [SerializeField]
         private Color selectedColor = new Color(1f, 0.92f, 0.62f, 1f);
@@ -120,7 +122,7 @@ namespace PaperCoffin.Game.UI
         private string usageHint = "点两颗瞳眼交换位置";
 
         [SerializeField]
-        private string rewardMessage = "盒中有一把钥匙";
+        private string rewardMessage = "盒中有一把钥匙——钥匙上刻着「中堂」";
 
         private IPointerSource pointer;
         private PuzzleDefinition puzzle;
@@ -163,6 +165,68 @@ namespace PaperCoffin.Game.UI
             get { return solved; }
         }
 
+        /// <summary>
+        /// EyeKind → 正式机关眼素材 id（用户反馈 #2「对号入座」）。
+        /// 四张图语义：无瞳 blank / 圆瞳 round / 闭瞳 shut / 竖瞳 slit（红）。
+        /// 旧实现四颗瞳眼一律用 item_eye_wet，导致「上错素材、四颗长得一样」。
+        /// </summary>
+        public static string EyeArtIdFor(EyeKind kind)
+        {
+            switch (kind)
+            {
+                case EyeKind.Vertical:
+                    return "ui_puzzle_eye_slit";
+                case EyeKind.Round:
+                    return "ui_puzzle_eye_round";
+                case EyeKind.Closed:
+                    return "ui_puzzle_eye_shut";
+                case EyeKind.Blank:
+                    return "ui_puzzle_eye_blank";
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// 运行时把四颗瞳眼换成对应素材。放在代码里而不是手改场景：
+        /// Mansion.unity 由 MansionBuilder 重建，序列化引用会在下次重建时漂移；
+        /// 这里与 Builder 双保险，保证「已生成的场景」和「重建后的场景」都正确。
+        /// </summary>
+        private void ApplyEyeSprites()
+        {
+            if (pieces == null)
+            {
+                return;
+            }
+
+            var ui = UIManager.Active != null ? UIManager.Active : FindAnyObjectByType<UIManager>();
+            var library = ui != null ? ui.ArtLibrary : null;
+            if (library == null)
+            {
+                return;
+            }
+
+            for (var i = 0; i < pieces.Length; i++)
+            {
+                var image = pieces[i].eyeShape as Image;
+                if (image == null)
+                {
+                    continue;
+                }
+
+                var sprite = library.FindUi(EyeArtIdFor(pieces[i].kind));
+                if (sprite == null)
+                {
+                    continue;
+                }
+
+                image.sprite = sprite;
+                image.preserveAspect = true;
+                image.type = Image.Type.Simple;
+                image.color = normalColor;
+            }
+        }
+
         private void Awake()
         {
             if (group == null || stateManager == null || panelRect == null)
@@ -202,6 +266,7 @@ namespace PaperCoffin.Game.UI
             }
 
             wired = true;
+            ApplyEyeSprites();
             HideAllPieces();
         }
 
@@ -242,6 +307,9 @@ namespace PaperCoffin.Game.UI
                 ApplyLid();
             }
 
+            // UIManager.Awake 与面板 Awake 的执行顺序不保证；打开时再贴一次，
+            // 避免首次打开恰好发生在 ArtLibrary 注入之前而退回占位图。
+            ApplyEyeSprites();
             RefreshPieces();
             SnapPieces();
 
@@ -387,6 +455,8 @@ namespace PaperCoffin.Game.UI
             SwapSlots(layout, a, b);
 
             RefreshPieces();
+
+            HorrorSfxDirector.PlayPuzzleSwap();
 
             if (MatchesSolution())
             {

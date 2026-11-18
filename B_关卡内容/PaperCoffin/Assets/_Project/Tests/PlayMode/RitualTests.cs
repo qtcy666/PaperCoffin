@@ -94,5 +94,19 @@ namespace PaperCoffin.Tests
             ritual.CompleteRitual("circular");
             Assert.AreEqual("circular", chosenEnding, "圆睛结局同样可走通");
         }
+
+        [Test]
+        public void CompleteRitual_Closed_GrantsGateKey_CircularDoesNot()
+        {
+            // C-7（按剧本）：闭睛结局获得「大门钥匙」，去大门撕开封印出宅；圆睛结局不发放。
+            GiveAllMaterials();
+            ritual.CompleteRitual("closed");
+            Assert.AreEqual(1, gsm.ItemCount("key_gate"), "闭睛结局应发放大门钥匙");
+            Assert.IsFalse(gsm.HasFlag("gate_opened"), "钥匙到手 ≠ 大门已开，须去大门点击封印");
+
+            GiveAllMaterials();
+            ritual.CompleteRitual("circular");
+            Assert.AreEqual(1, gsm.ItemCount("key_gate"), "圆睛结局不再发放钥匙（此前一支已发放）");
+        }
     }
 }

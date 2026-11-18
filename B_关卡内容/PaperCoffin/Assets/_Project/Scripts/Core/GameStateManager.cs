@@ -285,5 +285,57 @@ namespace PaperCoffin.Game.Core
                 GameEvents.RaisePuzzleSolved(puzzleId);
             }
         }
+
+        // ─────────────────────────── 开局 / 继续（主菜单用） ───────────────────────────
+
+        /// <summary>
+        /// 「新游戏」：把状态清回初始态并落到 <c>MansionLayout.startRoomId</c>。
+        /// 与 <see cref="SaveManager.DeleteSave"/> 配套调用；单独调用只清运行时状态。
+        /// </summary>
+        public bool StartNewRun()
+        {
+            if (state == null || layout == null)
+            {
+                return false;
+            }
+
+            state.Reset();
+
+            var startRoom = layout.FindRoom(layout.startRoomId);
+            if (startRoom == null)
+            {
+                Debug.LogError("[PaperCoffin] 起始区域不存在 roomId = " + layout.startRoomId, this);
+                return false;
+            }
+
+            state.currentRoomId = startRoom.roomId;
+            state.visitedRooms.Add(startRoom.roomId);
+
+            // 先播房间切换（表现层换图），再播 SaveLoaded（各面板按新状态刷新）。
+            GameEvents.RaiseRoomChanged(string.Empty, startRoom.roomId, null);
+            GameEvents.RaiseSaveLoaded();
+            return true;
+        }
+
+        /// <summary>
+        /// 「继续游戏」：读档已经把 <c>State.currentRoomId</c> 换成存档里的房间，
+        /// 这里只负责让表现层也搬过去。同房间也要强制重渲染，否则会停在主菜单背后的初始画面。
+        /// </summary>
+        public bool RestoreRoomFromState()
+        {
+            if (state == null || layout == null || string.IsNullOrEmpty(state.currentRoomId))
+            {
+                return false;
+            }
+
+            if (layout.FindRoom(state.currentRoomId) == null)
+            {
+                Debug.LogError("[PaperCoffin] 存档里的区域不存在 roomId = " + state.currentRoomId, this);
+                return false;
+            }
+
+            GameEvents.RaiseRoomChanged(string.Empty, state.currentRoomId, null);
+            return true;
+        }
     }
 }

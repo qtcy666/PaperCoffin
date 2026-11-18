@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using PaperCoffin.Game.Core;
+using TMPro;
 using PaperCoffin.Game.UI;
 using PaperCoffin.Game.World;
 using UnityEditor;
@@ -552,6 +553,31 @@ namespace PaperCoffin.Tests
 
             Assert.AreEqual(StandoffOutcome.Win, controller.Outcome,
                 "后续三眼纸灵应能被注视击退，而不是必定失败");
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator 仲裁E4_纯脑机对峙说明含扫描描述()
+        {
+            GameModeSettings.Select(GameModeSettings.Mode.Bci);
+
+            Canvas.ForceUpdateCanvases();
+            var panel = Object.FindAnyObjectByType<StandoffPanel>(FindObjectsInactive.Include);
+            var controller = Object.FindAnyObjectByType<StandoffController>(FindObjectsInactive.Include);
+            Assert.IsNotNull(panel);
+            Assert.IsNotNull(controller);
+
+            // 关掉自动 Update，只手工触发一次 OnBegin 读取说明文案。
+            panel.enabled = false;
+
+            controller.BeginStandoff("central_corridor", false);
+            typeof(StandoffPanel).GetMethod("OnBegin", Flags).Invoke(panel, null);
+
+            var messageText = (TMP_Text)typeof(StandoffPanel).GetField("messageText", Flags).GetValue(panel);
+            Assert.IsNotNull(messageText, "StandoffPanel 应有 messageText");
+            StringAssert.Contains("纯脑机", messageText.text, "纯脑机模式下对峙说明应含扫描 / 空格锁定描述");
+
+            GameModeSettings.Select(GameModeSettings.Mode.Mouse);
             yield break;
         }
     }

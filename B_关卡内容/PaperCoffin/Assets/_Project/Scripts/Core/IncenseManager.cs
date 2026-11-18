@@ -10,7 +10,10 @@ namespace PaperCoffin.Game.Core
     /// 规则：
     /// - 每房限插 maxIncense 支；持续 1 支 120s / 2 支 180s / 3 支 300s，逐根燃尽。
     /// - 相邻两个房间不能同时燃香（香火互斥，会「跳到隔壁去」）；主厅常燃香不参与互斥。
+    /// - B-2（按剧本）：满三支的房间香火不熄（三香不灭），本房仍可插香；熄灭只挑 1~2 支的邻房。
     /// - 防御：≥1 支纸灵不敢进；≥2 支对峙中退得更快；≥3 支纸灵不会来（插香瞬间驱走）。
+    /// - B-3（按剧本）：从 ≥2 支燃香的房间离开后，获得 TwoIncenseBlessSeconds 秒「二香祝福」，
+    ///   期间出室遇灵之机大减（GhostDirector 消费）。
     /// - 主厅 1 支常燃香永续；起始卧室 / 大门为规则级绝对安全区（不写香火也安全）。
     /// - 插香记录 lastIncenseRoomId（最近存档点）。
     /// </summary>
@@ -30,6 +33,19 @@ namespace PaperCoffin.Game.Core
 
         [SerializeField]
         private float durationThree = 300f;
+
+        [Header("B-3 二香祝福：离开 ≥2 支燃香房间后的庇佑时长（秒）")]
+        [SerializeField]
+        private float twoIncenseBlessSeconds = 60f;
+
+        /// <summary>当前二香祝福剩余秒数（B-3，供测试与表现层读取）。</summary>
+        public float BlessRemain { get; private set; }
+
+        /// <summary>二香祝福是否生效（B-3：出室一段时间遇灵之机大减）。</summary>
+        public bool TwoIncenseBlessed
+        {
+            get { return BlessRemain > 0f; }
+        }
 
         public void Bind(GameStateManager manager)
         {
@@ -189,8 +205,8 @@ namespace PaperCoffin.Game.Core
 
         /// <summary>
         /// 纯评估：在 roomId 插一支香是否允许、是否会先熄灭邻房、以及提示语。
-        /// 规则：常燃香房（主厅）豁免一切冲突；邻房有 ≥3 支则本房不可插（三支豁免）；
-        /// 邻房有 1~2 支则允许但会先熄灭它（先插熄灭）。
+        /// 规则：常燃香房（主厅）豁免一切冲突；B-2（按剧本）邻房满三支也不拒绝本房插香——
+        /// 三支香护及四邻、香火不灭；邻房有 1~2 支则允许但会先熄灭它（先插熄灭）。
         /// </summary>
         public IncensePlacement EvaluatePlacement(string roomId)
         {
@@ -247,10 +263,8 @@ namespace PaperCoffin.Game.Core
 
                 if (count >= 3)
                 {
-                    // 三支豁免：已满三支的房间优先，本房不可插。
-                    result.allowed = false;
-                    result.message = "隔壁（" + nroom.displayName + "）香火已满三支，先去那里处理。";
-                    return result;
+                    // B-2（按剧本）：满三支的房间香火不灭（三香护及四邻），但仍允许本房插香。
+                    continue;
                 }
 
                 if (result.extinguishRoomId == null)
@@ -265,7 +279,8 @@ namespace PaperCoffin.Game.Core
         /// <summary>
         /// 插一支香。全部校验集中在管理器（配置驱动），交互物只负责转发与提示。
         /// 冲突处理：邻房有 1~2 支香时先熄灭它（先插熄灭），再在本房点香；
-        /// 邻房已满 3 支时拒绝（三支豁免）。
+        /// B-2（按剧本）邻房满三支时香火不灭，仍允许本房插香。
+        /// B-8（按剧本）：成功话术为「香已插入，时光于此刻定格……」。
         /// </summary>
         public bool TryPlaceIncense(string roomId, out string message)
         {
@@ -314,14 +329,45 @@ namespace PaperCoffin.Game.Core
             if (!string.IsNullOrEmpty(eval.extinguishRoomId))
             {
                 var extinguished = FindRoom(eval.extinguishRoomId);
-                message = "你先熄灭了隔壁" + (extinguished != null ? extinguished.displayName : "房间") + "的香火，再在这里点了一支香。";
+                // B-8（按剧本）：熄灭场景保留前缀，随后接定格话术。
+                message = "你先熄灭了隔壁" + (extinguished != null ? extinguished.displayName : "房间") + "的香火。"
+                    + "香已插入，时光于此刻定格。若身死，你将回到此香燃起之时、此室之中。";
             }
             else
             {
-                message = "插了一支香（本室 " + next + "/" + room.maxIncense + " 支）。这里现在是你的存档点与聚气点。";
+                // B-8（按剧本）：插香成功 = 存档点定格话术。
+                message = "香已插入，时光于此刻定格。若身死，你将回到此香燃起之时、此室之中。";
             }
 
             return true;
+        }
+
+        private void Start()
+        {
+            // 注意：GameStateManager.Awake 会 GameEvents.Clear()，订阅必须放 Start（不放 OnEnable）。
+            GameEvents.RoomChanged += HandleRoomChangedForBlessing;
+        }
+
+        private void OnDestroy()
+        {
+            GameEvents.RoomChanged -= HandleRoomChangedForBlessing;
+        }
+
+        /// <summary>
+        /// B-3（按剧本）：从 ≥2 支燃香的房间离开时，获得一段时间的「二香祝福」——
+        /// 「二香：灵不常近于身，出室一时辰内，遇灵之机大减。」
+        /// </summary>
+        private void HandleRoomChangedForBlessing(string fromRoomId, string toRoomId, string viaDoorId)
+        {
+            if (string.IsNullOrEmpty(fromRoomId))
+            {
+                return;
+            }
+
+            if (BurningCount(fromRoomId) >= 2)
+            {
+                BlessRemain = twoIncenseBlessSeconds;
+            }
         }
 
         private void Update()
@@ -331,12 +377,25 @@ namespace PaperCoffin.Game.Core
                 return;
             }
 
+            // #1 / #8：剧情 / 模态期间香不燃尽、二香祝福不递减。
+            // 只 gate Update，公开 Tick(float) 仍供测试手动驱动。
+            if (GamePauseContext.IsPaused)
+            {
+                return;
+            }
+
             Tick(Time.deltaTime);
         }
 
-        /// <summary>燃尽结算。Update 自动调用；测试可手动驱动。</summary>
+        /// <summary>燃尽结算 + 二香祝福递减。Update 自动调用；测试可手动驱动。</summary>
         public void Tick(float dt)
         {
+            // B-3：二香祝福独立于香火燃尽倒计时（即使全宅无香也可在祝福期内）。
+            if (dt > 0f && BlessRemain > 0f)
+            {
+                BlessRemain = Mathf.Max(0f, BlessRemain - dt);
+            }
+
             var state = stateManager != null ? stateManager.State : null;
             if (state == null || dt <= 0f || state.incenseCount.Count == 0)
             {

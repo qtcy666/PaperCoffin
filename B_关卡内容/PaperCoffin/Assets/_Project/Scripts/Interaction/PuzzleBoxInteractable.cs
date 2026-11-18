@@ -56,10 +56,22 @@ namespace PaperCoffin.Game.Interaction
                 return;
             }
 
-            if (stateManager != null && stateManager.HasFlag("phone_ringing"))
+            // 旧实现只看 phone_ringing 一个标志：读档 / 回档或响铃流程异常时该标志可能残留，
+            // 即便玩家早已接完电话，机关盒也永远回一句「先接电话」，主线彻底卡死。
+            // 现在以「是否已接听」为准：接听之后无条件放行，并顺手清掉残留标志。
+            if (stateManager != null)
             {
-                uiManager.ShowNotice("电话在响，先接电话。");
-                return;
+                var answered = stateManager.HasFlag("phone_answered");
+                if (answered && stateManager.HasFlag("phone_ringing"))
+                {
+                    stateManager.ClearFlag("phone_ringing");
+                }
+
+                if (!answered && stateManager.HasFlag("phone_ringing"))
+                {
+                    uiManager.ShowNotice("电话在响，先接电话。");
+                    return;
+                }
             }
 
             uiManager.OpenPuzzleBox(puzzle.puzzleId);

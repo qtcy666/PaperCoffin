@@ -1,4 +1,5 @@
-﻿using PaperCoffin.Game.Core;
+﻿using PaperCoffin.Game.Audio;
+using PaperCoffin.Game.Core;
 using PaperCoffin.Game.World;
 using TMPro;
 using UnityEngine;
@@ -53,6 +54,10 @@ namespace PaperCoffin.Game.UI
         [SerializeField]
         private Button nextButton;
 
+        [Tooltip("「合上」按钮（剧本 G-5）。打开时显示，锁定期间禁用")]
+        [SerializeField]
+        private Button closeButton;
+
         [Header("时序（秒）")]
         [SerializeField]
         private float fadeDuration = 0.25f;
@@ -79,10 +84,25 @@ namespace PaperCoffin.Game.UI
             get { return isOpen || alpha01 > 0.01f; }
         }
 
+        /// <summary>
+        /// 外部锁定秒数（C-8 祖籍书剧情）：&gt; 0 时忽略 Esc / 右键 / 点暗背景等一切关闭请求，
+        /// 按 unscaled 时间自动递减。死亡回档等代码路径直接调 <see cref="Close"/> 不受此锁影响。
+        /// </summary>
+        public float CloseLockSeconds { get; set; }
+
         /// <summary>当前页码（0 基）。</summary>
         public int PageIndex
         {
             get { return pageIndex; }
+        }
+
+        /// <summary>
+        /// 当前页是否真的有正文显示（用户反馈 #6：祖籍书剧情据此确认「内容已呈现」）。
+        /// 只看 IsOpen 不够——面板可能开着但正文为空（定义丢失 / 未接线）。
+        /// </summary>
+        public bool HasContent
+        {
+            get { return isOpen && bodyText != null && !string.IsNullOrEmpty(bodyText.text); }
         }
 
         /// <summary>面板本体（书页区域）。测试用。</summary>
@@ -153,8 +173,52 @@ namespace PaperCoffin.Game.UI
                 nextButton.onClick.AddListener(NextPage);
             }
 
+            if (closeButton != null)
+            {
+                closeButton.onClick.RemoveAllListeners();
+                closeButton.onClick.AddListener(Close);
+            }
+
+            ConfigureBody();
             wired = true;
             ApplyPage();
+        }
+
+        /// <summary>
+        /// 用户反馈 #2 / #6：长页正文溢出书页、压住「上一页 / 合上 / 下一页」。
+        ///
+        /// 场景里 bodyText 是固定 fontSize=30、autoSizing=0、overflowMode=Overflow，
+        /// 且矩形只按 (x=-80, y=-140) 缩进 —— 主厅纸条第 2 页、《残缺的祖籍》
+        /// 这种十几行的长正文会一直往下画到按钮区甚至面板外。
+        /// 这里在运行时统一收敛：正文限制在「页码之下、按钮之上」的框里并自动缩字号，
+        /// 再给书页加 RectMask2D 兜底裁切。不改场景资源，MansionBuilder 重建后依然生效。
+        /// </summary>
+        private void ConfigureBody()
+        {
+            const float leftRight = 40f;
+            const float bottomMargin = 100f;   // 按钮 y=30、高 52 → 顶边约 56，留足余量
+            const float topMargin = 72f;       // 页码指示器所在行
+
+            var rt = bodyText.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(leftRight, bottomMargin);
+            rt.offsetMax = new Vector2(-leftRight, -topMargin);
+
+            bodyText.alignment = TextAlignmentOptions.TopLeft;
+            bodyText.textWrappingMode = TextWrappingModes.Normal;
+            bodyText.enableAutoSizing = true;
+            bodyText.fontSizeMin = 12f;
+            bodyText.fontSizeMax = 30f;
+            bodyText.overflowMode = TextOverflowModes.Ellipsis;
+
+            // 正文是书页的第一个子节点，天然压在按钮之下；再加遮罩防止极端长页外溢。
+            bodyText.transform.SetAsFirstSibling();
+            if (content != null && content.GetComponent<RectMask2D>() == null)
+            {
+                content.gameObject.AddComponent<RectMask2D>();
+            }
         }
 
         /// <summary>打开一本可阅读物。总是从第 1 页开始。</summary>
@@ -185,6 +249,7 @@ namespace PaperCoffin.Game.UI
             isOpen = true;
             openedFrame = Time.frameCount;
             ApplyPage();
+            HorrorSfxDirector.PlayPageTurn(); // 打开书：真实翻页（皱巴巴纸张）音
 
             group.blocksRaycasts = true;
             group.interactable = true;
@@ -207,7 +272,19 @@ namespace PaperCoffin.Game.UI
         {
             var dt = Time.unscaledDeltaTime;
 
-            if (isOpen && pointer != null && Time.frameCount != openedFrame)
+            if (CloseLockSeconds > 0f)
+            {
+                CloseLockSeconds = Mathf.Max(0f, CloseLockSeconds - dt);
+            }
+
+            // 「合上」按钮：打开时显示；锁定期间（C-8 祖籍书剧情）禁用，强制读完。
+            if (closeButton != null)
+            {
+                closeButton.gameObject.SetActive(isOpen);
+                closeButton.interactable = CloseLockSeconds <= 0f;
+            }
+
+            if (isOpen && CloseLockSeconds <= 0f && pointer != null && Time.frameCount != openedFrame)
             {
                 var closeRequested = pointer.EscapeDownThisFrame || pointer.RightDownThisFrame;
 
@@ -241,6 +318,7 @@ namespace PaperCoffin.Game.UI
 
             pageIndex--;
             ApplyPage();
+            HorrorSfxDirector.PlayPageTurn();
         }
 
         private void NextPage()
@@ -252,6 +330,7 @@ namespace PaperCoffin.Game.UI
 
             pageIndex++;
             ApplyPage();
+            HorrorSfxDirector.PlayPageTurn();
         }
 
         private void ApplyPage()

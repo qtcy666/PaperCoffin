@@ -66,7 +66,7 @@ namespace PaperCoffin.Game.Interaction
 
             if (hintLabel != null)
             {
-                hintLabel.Show("拾取了：" + item.displayName, hintAnchor != null ? hintAnchor.position : transform.position);
+                hintLabel.Show("拾取：" + item.displayName, hintAnchor != null ? hintAnchor.position : transform.position);
             }
 
             // 不隐藏：IsAvailable 已由 GameState.keys 决定；死亡读档回滚钥匙后，

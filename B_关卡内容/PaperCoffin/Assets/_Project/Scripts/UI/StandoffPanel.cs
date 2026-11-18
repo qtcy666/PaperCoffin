@@ -50,8 +50,28 @@ namespace PaperCoffin.Game.UI
         [SerializeField]
         private GameObject jumpscareOverlay;
 
+        [Header("纸灵脸部（组员 v3.1 素材，8 种缝线组合）")]
+        [Tooltip("缝线崩开状态对应的全屏脸图。索引 = FaceIndex(左眼,右眼,额缝)：0=base，1=open_1，2=open_2，3=open_12，4=open_3，5=open_13，6=open_23，7=open_123")]
+        [SerializeField]
+        private Sprite[] faceSprites = new Sprite[0];
+
+        [SerializeField]
+        private Image faceImage;
+
+        [SerializeField]
+        private float faceAlpha = 0.85f;
+
         [SerializeField]
         private float[] zoneFrequencies = { 12f, 13f, 15f };
+
+        [Header("纯脑机扫描（E-4）")]
+        [Tooltip("自动轮流高亮分区的间隔（秒）。按空格锁定当前分区")]
+        [SerializeField]
+        private float scanZoneInterval = 0.8f;
+
+        private float bciScanTimer;
+        private int bciScanIndex;
+        private bool bciLock;
 
         private IPointerSource pointer;
         private int shownStandoffId = -1;
@@ -69,6 +89,15 @@ namespace PaperCoffin.Game.UI
         public bool IsOpen
         {
             get { return controller != null && controller.Active || alpha01 > 0.01f; }
+        }
+
+        /// <summary>
+        /// 缝线状态 → 脸图索引。约定（与构建器装载顺序一致）：
+        /// bit0=左眼窝(1)、bit1=右眼窝(2)、bit2=额缝(3)；0 为 base。
+        /// </summary>
+        public static int FaceIndex(bool leftEye, bool rightEye, bool forehead)
+        {
+            return (forehead ? 4 : 0) | (rightEye ? 2 : 0) | (leftEye ? 1 : 0);
         }
 
         private void Awake()
@@ -104,6 +133,16 @@ namespace PaperCoffin.Game.UI
             var dt = Time.deltaTime;
             var active = controller != null && controller.Active;
 
+            // 3D 对峙新玩法：表现层与判定层全部交给 Ghost3DConfrontationDirector。
+            // 本面板仍需保持 IsOpen == controller.Active（让 UIManager.IsModalOpen 冻结 2D 世界），
+            // 但不显示任何 2D 闪烁点 / 脸图，也不驱动 controller.Tick（避免 2D 判定抢先结算）。
+            var use3D = controller != null && controller.Use3DConfrontation;
+            if (use3D && group != null && (group.blocksRaycasts || group.interactable))
+            {
+                group.blocksRaycasts = false;
+                group.interactable = false;
+            }
+
             // 用「场次序号」而不是 Active 布尔量判断是否换了一局：
             // 遭遇冷却缺失时，纸灵可能在同一帧里先结算旧对峙、再立刻开新对峙，
             // 面板根本没机会观察到 Active=false。只看布尔量会跳过 OnBegin/OnEnd，
@@ -125,7 +164,7 @@ namespace PaperCoffin.Game.UI
                 shownStandoffId = -1;
             }
 
-            if (active)
+            if (active && !use3D)
             {
                 TickStandoff(dt);
             }
@@ -146,7 +185,8 @@ namespace PaperCoffin.Game.UI
                 }
             }
 
-            var target = active ? 1f : 0f;
+            // 3D 模式：整块 2D 面板保持全透明，绝不遮挡黑空间与 3D 纸灵。
+            var target = active && !use3D ? 1f : 0f;
             if (!Mathf.Approximately(alpha01, target) && group != null)
             {
                 alpha01 = Mathf.MoveTowards(alpha01, target, dt / 0.2f);
@@ -176,6 +216,9 @@ namespace PaperCoffin.Game.UI
                 }
             }
 
+            // 脸图回到 base：上一局崩开的缝线不带到这一局。
+            SetFaceSprite(0);
+
             if (candleButton != null)
             {
                 candleButton.gameObject.SetActive(!controller.Tutorial);
@@ -188,8 +231,15 @@ namespace PaperCoffin.Game.UI
             {
                 messageText.text = controller.Tutorial
                     ? "不要闭眼。看着它。"
-                    : "盯住每一处闪烁，直到它崩开。";
+                    : (GameModeSettings.ScanEnabled
+                        ? "（纯脑机）分区会自动轮流高亮，按空格锁定当前分区，直到它崩开。"
+                        : "盯住每一处闪烁，直到它崩开。");
             }
+
+            // 纯脑机扫描重置（E-4）。
+            bciScanIndex = 0;
+            bciScanTimer = scanZoneInterval;
+            bciLock = false;
 
             // 引导 3：非教学对峙开局，先给一句机制说明，避免新手第一次莫名其妙被打。
             introTimer = controller.Tutorial ? 0f : introHintSeconds;
@@ -214,15 +264,73 @@ namespace PaperCoffin.Game.UI
             }
         }
 
+        /// <summary>按索引设置脸图；素材缺失时保持当前图（不闪空）。</summary>
+        private void SetFaceSprite(int index)
+        {
+            if (faceImage == null || faceSprites == null
+                || index < 0 || index >= faceSprites.Length
+                || faceSprites[index] == null)
+            {
+                return;
+            }
+
+            faceImage.sprite = faceSprites[index];
+            faceImage.color = new Color(1f, 1f, 1f, faceAlpha);
+        }
+
+        /// <summary>
+        /// 缝线驱动换脸：分区注视满 <see cref="StandoffController.GazePerZone"/> 即视为崩开。
+        /// 分区约定：0=中央（额缝）、1=左（左眼窝）、2=右（右眼窝）。
+        /// </summary>
+        private void UpdateFace()
+        {
+            if (faceImage == null || faceSprites == null || faceSprites.Length == 0 || controller == null)
+            {
+                return;
+            }
+
+            var progress = controller.ZoneProgress;
+            if (progress == null)
+            {
+                return;
+            }
+
+            var threshold = controller.GazePerZone;
+            var left = progress.Length > 1 && progress[1] >= threshold;
+            var right = progress.Length > 2 && progress[2] >= threshold;
+            var forehead = progress.Length > 0 && progress[0] >= threshold;
+            SetFaceSprite(FaceIndex(left, right, forehead));
+        }
+
         private void TickStandoff(float dt)
         {
-            // ① 注视分区（降级：鼠标悬停即注视）。
-            // 手感 2：命中用「圆形」而不是整块矩形——缝合口 / 眼睛若是圆形或斜置，
-            // 矩形命中框会与视觉错位，玩家「看着眼睛却没累计进度」。这里取区域短边一半为半径，
-            // 只有指针落在区域中心圆内才算注视到该区。
+            // ① 注视分区。
+            // 纯脑机（E-4）：无指针，改为自动轮流高亮分区，空格锁定当前分区；
+            // 其余模式（降级）：鼠标悬停即注视。
             var zone = -1;
-            if (pointer != null)
+            if (GameModeSettings.ScanEnabled)
             {
+                bciScanTimer -= dt;
+                if (!bciLock && bciScanTimer <= 0f)
+                {
+                    bciScanIndex = controller.ZoneCount > 0
+                        ? (bciScanIndex + 1) % controller.ZoneCount
+                        : 0;
+                    bciScanTimer = scanZoneInterval;
+                }
+
+                if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+                {
+                    bciLock = !bciLock;
+                }
+
+                zone = bciScanIndex;
+            }
+            else if (pointer != null)
+            {
+                // 手感 2：命中用「圆形」而不是整块矩形——缝合口 / 眼睛若是圆形或斜置，
+                // 矩形命中框会与视觉错位，玩家「看着眼睛却没累计进度」。这里取区域短边一半为半径，
+                // 只有指针落在区域中心圆内才算注视到该区。
                 for (var i = 0; i < controller.ZoneCount && i < zoneRects.Length; i++)
                 {
                     if (zoneRects[i] == null || !zoneRects[i].gameObject.activeInHierarchy)
@@ -292,6 +400,8 @@ namespace PaperCoffin.Game.UI
                     zoneProgressBars[i].fillAmount = Mathf.Clamp01(controller.ZoneProgress[i] / 3f);
                 }
             }
+
+            UpdateFace();
 
             if (timerText != null)
             {

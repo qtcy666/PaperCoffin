@@ -28,7 +28,6 @@ MonoBehaviour:
   - eye_blank
   - organbox
   - incense_burner
-  - readable_broken
   - pickup_incense2
   - pickup_key_chest
   - pickup_book_broken

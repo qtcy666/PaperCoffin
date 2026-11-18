@@ -132,7 +132,7 @@ namespace PaperCoffin.Editor
             // 祠堂 / 书房贴在天井北墙左右两端（南墙与天井北墙同一条线），各三门。
             failures += AddRoom(list, "ancestral_hall", "祠堂", RoomKind.Room,
                 -14f, 38f, 12f, 8f, 3, AlertMode.CandleLow,
-                new[] { "eye_blank", "organbox", "incense_burner", "readable_broken", "pickup_incense2", "pickup_key_chest", "pickup_book_broken" });
+                new[] { "eye_blank", "organbox", "incense_burner", "pickup_incense2", "pickup_key_chest", "pickup_book_broken" });
             failures += AddRoom(list, "study", "书房", RoomKind.Room,
                 14f, 38f, 12f, 8f, 3, AlertMode.CandleLow,
                 new[] { "eye_vertical", "readable_wuling", "pickup_eye_spirit", "incense_burner" });
@@ -366,20 +366,24 @@ namespace PaperCoffin.Editor
                 "起始卧室纸人堆里翻出的半截钥匙。可放在天平一端，用灵眼补全。"));
             list.Add(MakeItem("eye_spirit", "灵眼", false,
                 "魂魄所凝，有重量，可当天平的砝码。起始卧室骷髅尸体与书房各有一颗，两次置换各耗一颗。"));
-            list.Add(MakeItem("incense", "香", false,
-                "插香 = 存档 + 聚气 + 防御。共 5 支：起始卧室 1 / 祠堂 2 / 天井 1 / 中堂 1。"));
+            list.Add(MakeItem("incense", "一炷香", false,
+                "香火燃处，纸灵不敢近。插进香炉，那里便是你存身续气之地。"));
             list.Add(MakeItem("book_broken", "残缺的书", false,
-                "祠堂取得的残书，关于机关但内容不完整。可在起始卧室天平上置换为完整的书。"));
+                "祠堂取得的残书，关于机关但内容不完整。可在背包里翻开阅读，也可在起始卧室天平上置换为完整的书。"));
             list.Add(MakeItem("book_complete", "完整的书", false,
                 "天平第二次置换的产物。内含男主人日记，末页写着机关盒解法。持有后按 R 重读。"));
             list.Add(MakeItem("candle", "蜡烛", false,
-                "主厅盒子的产物，共 2 支（一支教学驱散、一支留作仪式）。持蜡烛遭受攻击时不扣心气，纸灵被驱散并掉落红纸。"));
+                "主厅盒中仅有的一支蜡烛。持在身上，纸灵近身时它护你一次——纸灵被驱散并掉落红纸，此后这支蜡烛便再无驱灵之力。"));
+            list.Add(MakeItem("book_ancestral", "残缺的祖籍", false,
+                "祠堂墙上那只空眼窝里掉出的册页，画着三代祖籍。最末一代，并列着两个名字。"));
+            list.Add(MakeItem("key_gate", "大门钥匙", false,
+                "合上仪式之后，不知何时躺在了你手边的铁钥匙。足可拆掉大门上的红纸封印。"));
             list.Add(MakeItem("red_paper", "红纸", false,
                 "用蜡烛驱散纸灵后掉落。仪式材料之一。"));
             list.Add(MakeItem("skull", "骷髅头", false,
-                "电话事件后出现在电话下方。跳脸瞬间化为骨粉。"));
+                "电话事件后出现在电话下方。点击它触发跳脸，遮屏期间化为骨粉。"));
             list.Add(MakeItem("bone_ash", "骨粉", false,
-                "骷髅头在跳脸瞬间化成的粉末。仪式材料之一。"));
+                "骷髅头在跳脸遮屏期间化成的粉末。需玩家亲手点击收集，仪式材料之一。"));
             list.Add(MakeItem("brush", "毛笔", false,
                 "中堂取得。仪式材料之一，用于点睛。"));
 
@@ -484,10 +488,21 @@ namespace PaperCoffin.Editor
 
             list.Add(book);
 
-            // 主厅纸条：定稿只有正面「香火不能断」（原「它来了」+ 自动翻面设计已取消）。
-            var note = AddReadable("note_main_hall", "main_hall", new[] { "note_main_hall_p0.txt" });
+            // 主厅纸条：正面「香火不能断」+ 背页完整香规口诀（B-9 按剧本）。
+            var note = AddReadable("note_main_hall", "main_hall",
+                new[] { "note_main_hall_p0.txt", "note_main_hall_p1.txt" });
             if (note == null)
             {
+                return null;
+            }
+
+            // 口诀页守卫：一香 / 二香 / 三香三条都必须在，防止原文被误改后仍静默烘入。
+            if (!note.pages[1].Contains("一香") || !note.pages[1].Contains("二香")
+                || !note.pages[1].Contains("三香"))
+            {
+                Debug.LogError(
+                    "[MansionDataSeeder] 主厅纸条背页香规口诀与预期不符（缺一香/二香/三香条目），"
+                    + "拒绝把错误文本烘进 asset。请核对 " + ReadableRoot + " 下的 note_main_hall_p1.txt。");
                 return null;
             }
 
@@ -508,8 +523,10 @@ namespace PaperCoffin.Editor
 
             list.Add(booklet);
 
-            // 祠堂残缺的书：只给眼型诀、绝不给方位映射——解法只能来自完整的书末页。
-            var broken = AddReadable("book_broken_ancestral", "ancestral_hall",
+            // 祠堂残缺的书：已与 pickup_book_broken 合并成同一本道具，hostRoomId 清空，
+            // 不再作为房间读物摆放；收集进背包后由背包「阅读」按钮打开。
+            // 内容铁律不变：只给眼型诀、绝不给方位映射——解法只能来自完整的书末页。
+            var broken = AddReadable("book_broken_ancestral", string.Empty,
                 new[] { "book_broken_ancestral_p0.txt" });
             if (broken == null)
             {
@@ -523,6 +540,27 @@ namespace PaperCoffin.Editor
             }
 
             list.Add(broken);
+
+            // C-8（按剧本）：残缺的祖籍——祠堂墙眼（eye_blank）点击后自动拾取并翻开的剧情读物。
+            // 物品携带（hostRoomId 为空）：不在房间里摆放，由 AncestralBookSequence / 背包「阅读」打开。
+            // 内容铁律：三代祖籍图，末代并列两个名字，但绝不点破哪个是主角（留给剧情台词）。
+            var ancestral = AddReadable("book_ancestral", string.Empty,
+                new[] { "book_ancestral_p0.txt" });
+            if (ancestral == null)
+            {
+                return null;
+            }
+
+            if (!ancestral.pages[0].Contains("沈敬堂") || !ancestral.pages[0].Contains("沈弘业")
+                || !ancestral.pages[0].Contains("沈知微"))
+            {
+                Debug.LogError(
+                    "[MansionDataSeeder] 祖籍书原文与预期不符（三代祖籍名不齐），"
+                    + "拒绝把错误文本烘进 asset。请核对 " + ReadableRoot + " 下的 book_ancestral_p0.txt。");
+                return null;
+            }
+
+            list.Add(ancestral);
 
             // 完整的书：男主人日记 5 页 + 末页机关解法。物品携带（hostRoomId 为空），不作为房间读物摆放。
             var complete = AddReadable("book_complete", string.Empty,
@@ -693,11 +731,13 @@ namespace PaperCoffin.Editor
             log.AppendLine("layout_null_refs=" + nullRefs);
             log.AppendLine("start=" + layout.startRoomId + "/" + layout.startDoorId);
 
+            // C-8 / C-7：新增 book_ancestral、key_gate 两个物品（14→16）；
+            // book_ancestral 同时是物品携带读物（6→7）。
             var countsOk = layout.rooms.Length == 15
                            && layout.doors.Length == 17
-                           && layout.items.Length == 14
+                           && layout.items.Length == 16
                            && layout.puzzles.Length == 1
-                           && layout.readables.Length == 6
+                           && layout.readables.Length == 7
                            && layout.scaleRecipes.Length == 2;
             log.AppendLine("counts_ok=" + countsOk);
 

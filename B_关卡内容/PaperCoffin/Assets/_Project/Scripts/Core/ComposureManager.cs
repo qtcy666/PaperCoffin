@@ -8,7 +8,7 @@ namespace PaperCoffin.Game.Core
     ///
     /// 规则（数值表）：
     /// - 初始 2 格 / 上限 3 格 / 初始积温 50（0~100）。
-    /// - 聚气：处于「有燃烧香或常燃香」的房间，积温 +0.5/s；涨满回 1 格（封顶后停满）。
+    /// - 聚气：处于「有燃烧香或常燃香」的房间，积温 +0.5/s（B-7：香支数加成 + 低心气加成，加法合计）；涨满回 1 格（封顶后停满）。
     /// - 恐惧：凝视对峙 −1.0/s、电话响铃 −0.5/s；跌空扣 1 格并把积温拉回基态。
     /// - 被攻击：独立扣 1 格（蜡烛豁免由对峙控制器判定，不走这里）。
     /// - 归零：触发 <see cref="GameEvents.PlayerDied"/>，回档由存档系统接管。
@@ -51,6 +51,10 @@ namespace PaperCoffin.Game.Core
         [Tooltip("上限房 id 列表（聚气加速）。留空则不起作用")]
         [SerializeField]
         private string[] capRoomIds = { "main_hall", "starting_bedroom" };
+
+        [Tooltip("B-7 心气越低聚气越快：低心气加成系数。加成 = 系数 ×（1 - 当前心气/心气上限），与香支加成加法合计")]
+        [SerializeField]
+        private float lowComposureBonusScale = 1.0f;
 
         private bool inStandoff;
         private bool phoneRinging;
@@ -99,6 +103,12 @@ namespace PaperCoffin.Game.Core
         private void Update()
         {
             if (stateManager == null || stateManager.CurrentPhase != Phase.Playing)
+            {
+                return;
+            }
+
+            // #1 / #8：剧情 / 模态期间积温与心气结算暂停。
+            if (GamePauseContext.IsPaused)
             {
                 return;
             }
@@ -184,8 +194,10 @@ namespace PaperCoffin.Game.Core
 
         private void Regenerate(GameState state, float dt)
         {
-            // 聚气加速：① 上限房（主厅 / 卧室）给 capRoomMultiplier 倍；
-            // ② 房间内每燃一支香小幅加速，让「多插香 = 更快回血」成立。
+            // 聚气加速（B-7 按剧本·二者结合·加法合计）：
+            // ① 上限房（主厅 / 卧室）给 capRoomMultiplier 倍；
+            // ② 房间内每燃一支香小幅加速（+0.15/支），让「多插香 = 更快回血」成立；
+            // ③ 心气越低聚气越快（+缺失比例×系数），与香支加成**加法**并入总倍率。
             var mult = 1f;
             if (capRoomIds != null && stateManager != null && stateManager.Layout != null)
             {
@@ -201,6 +213,11 @@ namespace PaperCoffin.Game.Core
             {
                 mult += 0.15f * sticks;
             }
+
+            // B-7 低心气加成：满心气无加成；心气越空，香火「回稳」越快。
+            var cap = Mathf.Max(1, state.composureCap);
+            var missing = 1f - Mathf.Clamp01((float)state.composure / cap);
+            mult += lowComposureBonusScale * missing;
 
             var warmth = state.warmth + regenPerSecond * mult * dt;
             while (warmth >= GameState.WarmthMax)

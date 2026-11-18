@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_incense
   m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.ItemDefinition
   itemId: incense
-  displayName: "\u9999"
+  displayName: "\u4E00\u70B7\u9999"
   isKey: 0
   placeholderColor: {r: 0.87, g: 0.82, b: 0.36, a: 1}
-  description: "\u63D2\u9999 = \u5B58\u6863 + \u805A\u6C14 + \u9632\u5FA1\u3002\u5171 5 \u652F\uFF1A\u8D77\u59CB\u5367\u5BA4 1 / \u7960\u5802 2 / \u5929\u4E95 1 / \u4E2D\u5802 1\u3002"
+  description: "\u9999\u706B\u71C3\u5904\uFF0C\u7EB8\u7075\u4E0D\u6562\u8FD1\u3002\u63D2\u8FDB\u9999\u7089\uFF0C\u90A3\u91CC\u4FBF\u662F\u4F60\u5B58\u8EAB\u7EED\u6C14\u4E4B\u5730\u3002"
   pickupPrefab: {fileID: 4045897744179544893, guid: 47ba8fe3a3194ba46bcc6492e7edfed8, type: 3}

@@ -106,6 +106,12 @@ namespace PaperCoffin.Game.Interaction
                 return;
             }
 
+            // 纯脑机扫描模式（G-1 / E-4）：世界点击归 ScanInteractionController，关闭射线点击。
+            if (GameModeSettings.ScanEnabled)
+            {
+                return;
+            }
+
             // 热点定位模式：点击全部归定位器，绝不开门 / 开抽屉。
             if (PaperCoffin.Game.World.HotspotCalibrator.Active)
             {

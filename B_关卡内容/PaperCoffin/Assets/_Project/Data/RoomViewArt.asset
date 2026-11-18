@@ -81,21 +81,21 @@ MonoBehaviour:
         y: 0.19
         width: 0.11
         height: 0.315
-    - id: book_broken_ancestral
-      kind: readable
+    - id: eye_blank
+      kind: walleye
+      uv:
+        serializedVersion: 2
+        x: 0.34
+        y: 0.76
+        width: 0.32
+        height: 0.17
+    - id: pickup_book_broken
+      kind: pickup
       uv:
         serializedVersion: 2
         x: 0.345
         y: 0.248
         width: 0.1
-        height: 0.075
-    - id: pickup_book_broken
-      kind: pickup
-      uv:
-        serializedVersion: 2
-        x: 0.452
-        y: 0.248
-        width: 0.04
         height: 0.075
     - id: incense_burner_ancestral_hall
       kind: burner
@@ -198,9 +198,9 @@ MonoBehaviour:
       uv:
         serializedVersion: 2
         x: 0.465
-        y: 0.82
-        width: 0.085
-        height: 0.105
+        y: 0.075
+        width: 0.12
+        height: 0.13
   - roomId: study
     facing: 2
     sprite: {fileID: 21300000, guid: 577b58a9739b42640a4b7f870f275440, type: 3}
@@ -229,6 +229,14 @@ MonoBehaviour:
         y: 0.16
         width: 0.115
         height: 0.415
+    - id: pickup_eye_spirit
+      kind: pickup
+      uv:
+        serializedVersion: 2
+        x: 0.465
+        y: 0.075
+        width: 0.12
+        height: 0.13
   - roomId: skywell
     facing: 0
     sprite: {fileID: 21300000, guid: 1dff30796ccdd1f43b0d840776c80c58, type: 3}
@@ -681,6 +689,14 @@ MonoBehaviour:
         y: 0.115
         width: 0.12
         height: 0.625
+    - id: red_paper_seal
+      kind: gate
+      uv:
+        serializedVersion: 2
+        x: 0.075
+        y: 0.14
+        width: 0.1
+        height: 0.14
   - roomId: north_corridor
     facing: 0
     sprite: {fileID: 21300000, guid: 4c1dc018a0d4ffc4e9fb2c47e042bebf, type: 3}

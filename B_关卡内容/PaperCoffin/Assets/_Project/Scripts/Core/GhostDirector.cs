@@ -1,4 +1,6 @@
 ﻿using System.Collections.Generic;
+using PaperCoffin.Game.Interaction;
+using PaperCoffin.Game.Audio;
 using PaperCoffin.Game.UI;
 using UnityEngine;
 
@@ -13,6 +15,9 @@ namespace PaperCoffin.Game.Core
     /// - 遭遇：纸灵走进玩家房间、或玩家走进纸灵房间（且无防御）→ 普通对峙。
     /// - 结算：胜利退去（蜡烛驱散掉红纸）；失败攻击（蜡烛首次护身免伤并掉红纸，教学不豁免）。
     /// - ≥3 支香的房间：纸灵立即被驱走。
+    /// - B-3（按剧本·2026-11-12 实现）：从 ≥2 支燃香的房间离开后获得二香祝福（IncenseManager），
+    ///   祝福期（60s）内：① 纸灵不进玩家房间、不触发遭遇（遇灵之机大减）；
+    ///   ② 每隔约 8s 把纸灵推到离玩家房间图距离最远的房间（纸灵周期性远离玩家一次，落实「灵不常近于身」）。
     /// - 2026-11-03 走查修订：任何一次遭遇结束后（无论胜负）都有 30s 遭遇冷却，
     ///   冷却期间玩家不会再遇到纸灵；冷却结束时纸灵重新出现在未开放区。
     ///   解锁后纸灵在**全区域**（开放区 + 未开放区）游荡，并优先待在未开放区，
@@ -67,6 +72,16 @@ namespace PaperCoffin.Game.Core
         [Tooltip("一次遭遇结束后，玩家不会再遇到纸灵的秒数。冷却结束时纸灵重新出现在未开放区")]
         private float encounterCooldown = 30f;
 
+        [Header("定时逼近（用户反馈：提高遇灵概率）")]
+        [SerializeField]
+        [Tooltip("自上次遭遇后，每隔多少秒纸灵朝玩家方向走一格并咆哮一次")]
+        private float approachInterval = 60f;
+
+        [Header("二香祝福（B-3 · 剧本）")]
+        [SerializeField]
+        [Tooltip("二香祝福期内，每隔多少秒把纸灵推到离玩家房间图距离最远的房间，落实「灵不常近于身」")]
+        private float blessPushInterval = 8f;
+
         [Header("中堂开启后的逼近（设计 5.7）")]
         [SerializeField]
         [Tooltip("开启中堂后，纸灵每隔多少秒向中堂走一步。越小越快")]
@@ -95,6 +110,8 @@ namespace PaperCoffin.Game.Core
         private bool hallRushActive;
         private float hallRushStepTimer;
         private float hallDwellRemain;
+        private float blessPushTimer;
+        private float approachTimer;
 
         /// <summary>纸灵当前所在房间。</summary>
         public string GhostRoomId { get; private set; }
@@ -171,6 +188,21 @@ namespace PaperCoffin.Game.Core
                 return;
             }
 
+            // #1 / #8：剧情文字或模态面板打开时纸灵完全静止（不游荡、不逼近、不浮动）。
+            if (GamePauseContext.IsPaused)
+            {
+                return;
+            }
+
+            // 结局仪式已完成（ritual_done）：纸灵退场，不再游荡 / 逼近 / 遭遇。
+            // 结局后玩家仍处于 Playing 阶段（结束画面由玩家主动结束会话才切到 Ended），
+            // 所以仅靠 Phase 门控拦不住——必须显式按仪式完成标志停摆。
+            if (stateManager.HasFlag(RitualInteractable.RitualDoneFlag))
+            {
+                DeactivateGhost();
+                return;
+            }
+
             TickCooldown(Time.deltaTime);
             UpdateGhostProximity();
             BobGhost(Time.deltaTime);
@@ -187,12 +219,39 @@ namespace PaperCoffin.Game.Core
                 return;
             }
 
+            // 定时逼近：自上次遭遇后每 approachInterval 秒，纸灵朝玩家方向走一格并咆哮。
+            // 走 LureByLoudNoise 复用「沿拓扑逼近 + 遭遇判定」，不会凭空贴脸；
+            // 与开门声吸引共用同一入口，只是这里额外配一声怪物咆哮。
+            approachTimer += Time.deltaTime;
+            if (approachTimer >= Mathf.Max(1f, approachInterval))
+            {
+                approachTimer = 0f;
+                if (LureByLoudNoise())
+                {
+                    HorrorSfxDirector.PlayGhostRoar();
+                    Debug.Log("[PaperCoffin] 定时逼近（60s）：纸灵朝玩家移动一格并咆哮。");
+                }
+            }
+
             wanderTimer += Time.deltaTime;
             if (wanderTimer >= nextWanderInterval)
             {
                 wanderTimer = 0f;
                 nextWanderInterval = NextWanderInterval();
                 Wander();
+            }
+
+            // B-3（按剧本·实现）：二香祝福期内纸灵周期性远离玩家——
+            // 每隔 blessPushInterval 秒推到离玩家房间图距离最远的房间（CanEnter 内），
+            // 落实「灵不常近于身，出室一时辰内，遇灵之机大减」。
+            if (incenseManager != null && incenseManager.TwoIncenseBlessed)
+            {
+                blessPushTimer -= Time.deltaTime;
+                if (blessPushTimer <= 0f)
+                {
+                    blessPushTimer = blessPushInterval;
+                    PushSpiritAwayFromPlayer();
+                }
             }
         }
 
@@ -225,6 +284,24 @@ namespace PaperCoffin.Game.Core
             {
                 ghostNearbyRaised = near;
                 GameEvents.RaiseGhostNearby(near);
+            }
+        }
+
+        /// <summary>
+        /// 结局仪式完成后调用：纸灵退场——隐藏纸灵视觉，并复位「邻近」事件，
+        /// 让环境压迫（暗角 / 血闪 / 心跳）随之解除。每帧调用也无副作用（幂等）。
+        /// </summary>
+        private void DeactivateGhost()
+        {
+            if (ghostVisual != null && ghostVisual.gameObject.activeSelf)
+            {
+                ghostVisual.gameObject.SetActive(false);
+            }
+
+            if (ghostNearbyRaised)
+            {
+                ghostNearbyRaised = false;
+                GameEvents.RaiseGhostNearby(false);
             }
         }
 
@@ -368,12 +445,87 @@ namespace PaperCoffin.Game.Core
             return next;
         }
 
+        /// <summary>
+        /// 大声响吸引（用户反馈需求 3）：门吱呀 / 锁门砰合计每 3 次算作一次「巨响」，
+        /// 纸灵沿房间拓扑朝玩家方向移动一步。走 <see cref="MoveTo"/> 以复用遭遇判定
+        /// （冷却期 / 二香祝福 / 香火保护仍会被 <see cref="CanEnter"/> 与 <see cref="TryTriggerEncounter"/> 拦下，
+        /// 不会在玩家毫无防备时凭空贴脸）。
+        /// 剧情逼近（中堂）与对峙进行中时不打断既有调度。
+        /// </summary>
+        public bool LureByLoudNoise()
+        {
+            var state = stateManager != null ? stateManager.State : null;
+            var playerRoomId = state != null ? state.currentRoomId : null;
+            if (string.IsNullOrEmpty(playerRoomId) || string.IsNullOrEmpty(GhostRoomId))
+            {
+                return false;
+            }
+
+            if (hallRushActive || (standoffController != null && standoffController.Active))
+            {
+                return false; // 剧情逼近 / 对峙中不插队
+            }
+
+            if (string.Equals(playerRoomId, GhostRoomId, System.StringComparison.Ordinal))
+            {
+                return false; // 已在同室，交给正常遭遇逻辑
+            }
+
+            // BFS：从玩家房间反推每格到玩家的距离，挑一个「更近且能进」的相邻房间走一步。
+            var distances = new Dictionary<string, int>();
+            var queue = new Queue<string>();
+            distances[playerRoomId] = 0;
+            queue.Enqueue(playerRoomId);
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var adjacent in AdjacentRooms(current))
+                {
+                    if (string.IsNullOrEmpty(adjacent) || distances.ContainsKey(adjacent))
+                    {
+                        continue;
+                    }
+
+                    distances[adjacent] = distances[current] + 1;
+                    queue.Enqueue(adjacent);
+                }
+            }
+
+            int currentDistance;
+            if (!distances.TryGetValue(GhostRoomId, out currentDistance))
+            {
+                return false; // 图不连通：不硬拽
+            }
+
+            var best = currentDistance;
+            string next = null;
+            foreach (var adjacent in AdjacentRooms(GhostRoomId))
+            {
+                int distance;
+                if (!distances.TryGetValue(adjacent, out distance) || distance >= best || !CanEnter(adjacent))
+                {
+                    continue;
+                }
+
+                best = distance;
+                next = adjacent;
+            }
+
+            if (!string.IsNullOrEmpty(next))
+            {
+                MoveTo(next);
+                return true; // 确实走了一格
+            }
+            return false; // 没有更近且可进的邻房
+        }
+
         /// <summary>开启一次遭遇冷却。任何对峙结算（胜 / 负）都调用。</summary>
         private void StartEncounterCooldown()
         {
             cooldownRemain = Mathf.Max(0f, encounterCooldown);
             respawnPending = true;
             wanderTimer = 0f;
+            approachTimer = 0f; // 从本次遭遇重新计时，下次逼近在 60s 后
             // 遭遇已经发生，剧情逼近自然收尾，交回「冷却 + 自由游荡」。
             hallRushActive = false;
             hallDwellRemain = 0f;
@@ -457,6 +609,15 @@ namespace PaperCoffin.Game.Core
                 return false;
             }
 
+            // B-3（按剧本）二香祝福：「灵不常近于身，出室一时辰内，遇灵之机大减。」
+            // 祝福期内纸灵同样避开玩家所在房间（游荡 / 重生落点都不会贴到玩家脸上）；
+            // 此外 Update 每隔约 8s 还会把纸灵推到离玩家最远的房间（纸灵周期性远离玩家一次）。
+            if (incenseManager != null && incenseManager.TwoIncenseBlessed && state != null
+                && System.String.Equals(roomId, state.currentRoomId, System.StringComparison.Ordinal))
+            {
+                return false;
+            }
+
             return true;
         }
 
@@ -528,6 +689,83 @@ namespace PaperCoffin.Game.Core
             MoveTo(pool[random.Next(pool.Count)]);
         }
 
+        /// <summary>
+        /// B-3（按剧本·实现）：二香祝福期内，把纸灵推到离玩家房间图距离最远的「可进入」房间，
+        /// 落实「灵不常近于身」——纸灵周期性远离玩家一次。
+        /// 距离以玩家当前房间为源做 BFS；只从 <see cref="CanEnter"/> 通过的房间里挑最远者，
+        /// 且与玩家不连通的死角不选，避免把纸灵丢进永远走不回来的房间。
+        /// </summary>
+        private void PushSpiritAwayFromPlayer()
+        {
+            if (incenseManager == null || !incenseManager.TwoIncenseBlessed || stateManager == null)
+            {
+                return;
+            }
+
+            var state = stateManager.State;
+            var layout = stateManager.Layout;
+            if (state == null || string.IsNullOrEmpty(state.currentRoomId) || layout == null
+                || layout.rooms == null)
+            {
+                return;
+            }
+
+            // 以玩家当前房间为源，BFS 求每个房间的最短路距离。
+            var distances = new Dictionary<string, int>();
+            var queue = new Queue<string>();
+            distances[state.currentRoomId] = 0;
+            queue.Enqueue(state.currentRoomId);
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var adjacent in AdjacentRooms(current))
+                {
+                    if (string.IsNullOrEmpty(adjacent) || distances.ContainsKey(adjacent))
+                    {
+                        continue;
+                    }
+
+                    distances[adjacent] = distances[current] + 1;
+                    queue.Enqueue(adjacent);
+                }
+            }
+
+            // 在「可进入、非玩家房间、非当前所在」的候选里挑距离最远者。
+            string farthest = null;
+            var farthestDist = -1;
+            foreach (var room in layout.rooms)
+            {
+                if (room == null || string.IsNullOrEmpty(room.roomId)
+                    || System.String.Equals(room.roomId, state.currentRoomId, System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (!CanEnter(room.roomId))
+                {
+                    continue;
+                }
+
+                int dist;
+                if (!distances.TryGetValue(room.roomId, out dist))
+                {
+                    continue; // 与玩家不连通：不选
+                }
+
+                if (dist > farthestDist)
+                {
+                    farthestDist = dist;
+                    farthest = room.roomId;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(farthest)
+                && !System.String.Equals(farthest, GhostRoomId, System.StringComparison.Ordinal))
+            {
+                MoveTo(farthest);
+            }
+        }
+
         private void TryTriggerEncounter()
         {
             var state = stateManager != null ? stateManager.State : null;
@@ -538,6 +776,13 @@ namespace PaperCoffin.Game.Core
 
             // 遭遇冷却：刚打完一场（无论胜负）30 秒内不会再遭遇纸灵。
             if (cooldownRemain > 0f)
+            {
+                return;
+            }
+
+            // B-3（按剧本）二香祝福：离开双香房后一段时间内遇灵之机大减——直接不触发遭遇；
+            // 配合 Update 周期推力，纸灵被周期性推离玩家（灵不常近于身）。
+            if (incenseManager != null && incenseManager.TwoIncenseBlessed)
             {
                 return;
             }
@@ -590,6 +835,8 @@ namespace PaperCoffin.Game.Core
             if (outcome == StandoffOutcome.Win)
             {
                 Repel(standoffController.CandleUsed);
+                // E-2④（按剧本改词）：对峙成功后的旁白——它记住了你。
+                StoryNarrator.Enqueue("它认得你了，下一次，它不会轻易放过。");
                 return;
             }
 
@@ -620,6 +867,7 @@ namespace PaperCoffin.Game.Core
             // 被香火 / 对峙结算驱走时退出剧情逼近，避免下一帧又被强行拉回中堂。
             hallRushActive = false;
             hallDwellRemain = 0f;
+            HorrorSfxDirector.PlayCandleRepel(dropRedPaper);
 
             var state = stateManager != null ? stateManager.State : null;
             // ≥2 支香：对峙中纸灵退得更快（这里表现为多退一格）。

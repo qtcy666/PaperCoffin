@@ -52,6 +52,14 @@ namespace PaperCoffin.Tests
             return incense.TryPlaceIncense(roomId, out message);
         }
 
+        /// <summary>同步测试里手工触发 Start（订阅 RoomChanged），复刻运行时 GameStateManager.Awake(Clear) 之后订阅的顺序。</summary>
+        private static void InvokeStart(IncenseManager target)
+        {
+            var method = typeof(IncenseManager).GetMethod("Start",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            method?.Invoke(target, null);
+        }
+
         [Test]
         public void Place_Basic_ConsumesOneAndSetsSavePoint()
         {
@@ -98,22 +106,76 @@ namespace PaperCoffin.Tests
         }
 
         [Test]
-        public void EvaluatePlacement_ReportsExtinguishRoom_AndThreeStickReject()
+        public void EvaluatePlacement_ThreeStickNeighbor_AllowedButNotExtinguished()
         {
-            gsm.AddItem("incense", 5);
+            gsm.AddItem("incense", 6);
             Place("ancestral_hall"); // 1 支
 
             var preview = incense.EvaluatePlacement("skywell");
             Assert.IsTrue(preview.allowed, "邻房 1 支时应允许插香");
             Assert.AreEqual("ancestral_hall", preview.extinguishRoomId, "预览应标出将被先插熄灭的房间");
 
-            // 把祠堂堆到 3 支（满 ward）：天井再点香应被拒（三支豁免，不能熄灭满 ward）。
+            // 把祠堂堆到 3 支（满 ward）：B-2（按剧本）改为「三香不灭，仍可插香」。
             Place("ancestral_hall");
             Place("ancestral_hall");
             Assert.AreEqual(3, incense.BurningCount("ancestral_hall"), "祠堂堆满 3 支");
-            var blocked = incense.EvaluatePlacement("skywell");
-            Assert.IsFalse(blocked.allowed, "邻房满 3 支时本房不可插（三支豁免）");
-            Assert.IsNull(blocked.extinguishRoomId, "被拒时不该标 extinguishRoomId");
+            var allowed = incense.EvaluatePlacement("skywell");
+            Assert.IsTrue(allowed.allowed, "B-2：邻房满 3 支时本房仍可插香");
+            Assert.IsNull(allowed.extinguishRoomId, "B-2：满三支的邻房香火不灭");
+
+            Assert.IsTrue(Place("skywell"), "三香邻房在场时插香应成功");
+            Assert.AreEqual(3, incense.BurningCount("ancestral_hall"), "三香房不应被熄灭");
+            Assert.AreEqual(1, incense.BurningCount("skywell"), "本房点上了 1 支");
+        }
+
+        [Test]
+        public void TwoIncenseBless_TriggeredByLeavingTwoStickRoom()
+        {
+            // B-3（按剧本）：「二香：灵不常近于身，出室一时辰内，遇灵之机大减。」
+            // 同步测试里 Start 不会自动跑，手动触发以建立 RoomChanged 订阅（复刻运行时 Clear→订阅顺序）。
+            InvokeStart(incense);
+
+            gsm.AddItem("incense", 3);
+            Assert.IsFalse(incense.TwoIncenseBlessed, "初始无祝福");
+
+            Place("ancestral_hall");
+            GameEvents.RaiseRoomChanged("ancestral_hall", "skywell", null);
+            Assert.IsFalse(incense.TwoIncenseBlessed, "离开 1 支房不触发祝福");
+
+            Place("ancestral_hall");
+            Assert.AreEqual(2, incense.BurningCount("ancestral_hall"));
+            GameEvents.RaiseRoomChanged("ancestral_hall", "skywell", null);
+            Assert.IsTrue(incense.TwoIncenseBlessed, "离开 ≥2 支燃香房应触发二香祝福");
+            Assert.AreEqual(60f, incense.BlessRemain, 0.001f, "祝福时长 60 秒");
+
+            incense.Tick(10f);
+            Assert.AreEqual(50f, incense.BlessRemain, 0.001f, "祝福随时间递减");
+            Assert.IsTrue(incense.TwoIncenseBlessed, "递减中仍在祝福期");
+
+            // 从无香房离开不刷新祝福。
+            GameEvents.RaiseRoomChanged("skywell", "central_hall", null);
+            Assert.AreEqual(50f, incense.BlessRemain, 0.001f, "离开无香房不刷新祝福");
+
+            incense.Tick(60f);
+            Assert.IsFalse(incense.TwoIncenseBlessed, "祝福到期后失效");
+            Assert.AreEqual(0f, incense.BlessRemain, 0.001f);
+        }
+
+        [Test]
+        public void Place_Message_UsesScriptWording()
+        {
+            // B-8（按剧本）：成功话术「香已插入，时光于此刻定格……」。
+            gsm.AddItem("incense", 2);
+            string message;
+            Assert.IsTrue(incense.TryPlaceIncense("ancestral_hall", out message));
+            StringAssert.Contains("香已插入，时光于此刻定格", message);
+            StringAssert.Contains("若身死，你将回到此香燃起之时、此室之中", message);
+
+            // 先插熄灭场景：保留熄灭前缀 + B-8 定格句。
+            string extinguishMessage;
+            Assert.IsTrue(incense.TryPlaceIncense("skywell", out extinguishMessage));
+            StringAssert.Contains("熄灭了隔壁", extinguishMessage);
+            StringAssert.Contains("香已插入，时光于此刻定格", extinguishMessage);
         }
 
         [Test]

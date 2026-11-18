@@ -21,20 +21,7 @@ namespace PaperCoffin.Editor
         private const string IconChildName = "ArtIcon";
         private const string FrameChildName = "ArtFrame";
 
-        /// <summary>
-        /// 游戏里的 itemId → 美术 id。美术清单与 MMVP 玩法文档对同一件物品用了不同词，
-        /// 这里只做映射，不改数据、不改命名（源文件名保持交付时的样子）。
-        /// </summary>
-        private static readonly Dictionary<string, string> ItemIdToArtId = new Dictionary<string, string>
-        {
-            { "bone_ash", "bone_dust" },
-            { "eye_spirit", "eye_wet" },
-            { "incense", "incense_lit" },
-            { "candle", "candle_lit" },
-            { "red_paper", "paper_red" },
-            { "key_chest", "key_complete" }
-        };
-
+        // 玩法 id → 美术 id 的映射集中在 ItemArtLibrary.ResolveArtId，避免编辑器与运行时两套口径。
         [MenuItem("PaperCoffin/Art/Bind Item & UI Art To Scene", priority = 22)]
         public static void ApplyToSceneMenu()
         {
@@ -82,9 +69,7 @@ namespace PaperCoffin.Editor
                 if (name.StartsWith("Item_"))
                 {
                     var itemId = name.Substring("Item_".Length);
-                    string artId;
-                    var sprite = library.ResolveItemIcon(
-                        ItemIdToArtId.TryGetValue(itemId, out artId) ? artId : itemId);
+                    var sprite = library.ResolveItemIcon(itemId);
                     if (sprite != null)
                     {
                         EnsureImageChild(t, IconChildName, sprite, new Vector2(36f, 36f),

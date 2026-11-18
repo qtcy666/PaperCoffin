@@ -1,4 +1,5 @@
 ﻿using PaperCoffin.Game.Core;
+using PaperCoffin.Game.Audio;
 using PaperCoffin.Game.World;
 using UnityEngine;
 
@@ -52,6 +53,9 @@ namespace PaperCoffin.Game.UI
     public interface IEndScreen
     {
         void Show(SessionSummary summary);
+
+        /// <summary>带结局 id 的收束（点睛演出：圆睛 / 闭睛文案不同）。</summary>
+        void ShowEnding(SessionSummary summary, string endingId);
     }
 
     /// <summary>
@@ -75,6 +79,12 @@ namespace PaperCoffin.Game.UI
 
         /// <summary>正式美术素材库；没有接线时返回 null（界面仍可用程序化占位图）。</summary>
         public ItemArtLibrary ArtLibrary => artLibrary;
+
+        /// <summary>
+        /// 供运行时自举的 HUD（<see cref="HudItemBar"/>）取状态管理器。
+        /// 不直接暴露 public 字段，避免外部绕过 GameStateManager 的封装。
+        /// </summary>
+        public GameStateManager StateManagerForHud => stateManager;
 
         [Header("子面板（Phase 4 接线）")]
         [Tooltip("实现 IReadablePanel 的组件（主卧室书）")]
@@ -105,6 +115,14 @@ namespace PaperCoffin.Game.UI
         [SerializeField]
         private MonoBehaviour endingChoicePanelBehaviour;
 
+        [Tooltip("模式选择面板（新游戏 / 继续后弹出，剧本三模式）")]
+        [SerializeField]
+        private MonoBehaviour modeSelectPanelBehaviour;
+
+        [Tooltip("主菜单（新游戏 / 继续 / 退出）。打开期间世界点击被拦住")]
+        [SerializeField]
+        private MonoBehaviour introScreenBehaviour;
+
         [Tooltip("实现 IDegradedBanner 的组件（界面 D）")]
         [SerializeField]
         private MonoBehaviour degradedBannerBehaviour;
@@ -124,8 +142,16 @@ namespace PaperCoffin.Game.UI
         private IModalPanel standoffPanel;
         private ConfirmPanel confirmPanel;
         private EndingChoicePanel endingChoicePanel;
+        private ModeSelectPanel modeSelectPanel;
+        private IntroScreen introScreen;
         private IDegradedBanner degradedBanner;
         private IEndScreen endScreen;
+
+        /// <summary>
+        /// 当前场景里的 UI 入口（<see cref="GamePauseContext"/> 用它读模态状态）。
+        /// 每帧 FindObjectOfType 太贵，这里用 Awake / OnDestroy 维护单例引用。
+        /// </summary>
+        public static UIManager Active { get; private set; }
 
         /// <summary>是否有模态面板打开。打开时交互层不接收世界点击。</summary>
         public bool IsModalOpen
@@ -142,12 +168,16 @@ namespace PaperCoffin.Game.UI
                        || inventoryPanel != null && inventoryPanel.IsOpen
                        || standoffPanel != null && standoffPanel.IsOpen
                        || confirmPanel != null && confirmPanel.IsOpen
-                       || endingChoicePanel != null && endingChoicePanel.IsOpen;
+                       || endingChoicePanel != null && endingChoicePanel.IsOpen
+                       || modeSelectPanel != null && modeSelectPanel.IsOpen
+                       || introScreen != null && introScreen.IsOpen;
             }
         }
 
         private void Awake()
         {
+            Active = this;
+
             readablePanel = readablePanelBehaviour as IReadablePanel;
             puzzleBoxPanel = puzzleBoxPanelBehaviour as IPuzzleBoxPanel;
             scalePanel = scalePanelBehaviour as IScalePanel;
@@ -155,6 +185,8 @@ namespace PaperCoffin.Game.UI
             standoffPanel = standoffPanelBehaviour as IModalPanel;
             confirmPanel = confirmPanelBehaviour as ConfirmPanel;
             endingChoicePanel = endingChoicePanelBehaviour as EndingChoicePanel;
+            modeSelectPanel = modeSelectPanelBehaviour as ModeSelectPanel;
+            introScreen = introScreenBehaviour as IntroScreen;
             degradedBanner = degradedBannerBehaviour as IDegradedBanner;
             endScreen = endScreenBehaviour as IEndScreen;
 
@@ -165,8 +197,23 @@ namespace PaperCoffin.Game.UI
             WarnIfMiswired(standoffPanelBehaviour, standoffPanel, "IModalPanel(Standoff)");
             WarnIfMiswired(confirmPanelBehaviour, confirmPanel, "ConfirmPanel");
             WarnIfMiswired(endingChoicePanelBehaviour, endingChoicePanel, "EndingChoicePanel");
+            WarnIfMiswired(modeSelectPanelBehaviour, modeSelectPanel, "ModeSelectPanel");
+            WarnIfMiswired(introScreenBehaviour, introScreen, "IntroScreen");
             WarnIfMiswired(degradedBannerBehaviour, degradedBanner, "IDegradedBanner");
             WarnIfMiswired(endScreenBehaviour, endScreen, "IEndScreen");
+
+            // #4 / #5 / #6：屏幕下方常驻物品栏、获得物品弹窗、天平拖拽源。
+            // 由这里创建而不是 RuntimeInitializeOnLoadMethod —— PlayMode 测试
+            // 加载场景时后者不一定触发，从场景里必然存在的 UIManager 拉起最可靠。
+            HudItemBar.Ensure(this);
+        }
+
+        private void OnDestroy()
+        {
+            if (Active == this)
+            {
+                Active = null;
+            }
         }
 
         private void WarnIfMiswired(MonoBehaviour behaviour, object resolved, string interfaceName)
@@ -303,6 +350,19 @@ namespace PaperCoffin.Game.UI
             endingChoicePanel.Open(onChosen);
         }
 
+        /// <summary>模式选择（G-1）：新游戏 / 继续前弹出，回调带选定模式。</summary>
+        public void OpenModeSelect(System.Action<GameModeSettings.Mode> onChosen)
+        {
+            if (modeSelectPanel == null)
+            {
+                Debug.LogWarning("[PaperCoffin] 模式选择面板尚未接线，跳过选择并沿用上次的模式。", this);
+                onChosen?.Invoke(GameModeSettings.Current);
+                return;
+            }
+
+            modeSelectPanel.Open(onChosen);
+        }
+
         /// <summary>收起所有模态面板。切换阶段或结束会话前调用。</summary>
         public void CloseAllPanels()
         {
@@ -361,12 +421,35 @@ namespace PaperCoffin.Game.UI
             endScreen.Show(summary);
         }
 
+        /// <summary>
+        /// 界面 C 的结局版本：先收面板、推阶段，再让结束画面按结局 id 播不同的收束演出。
+        /// 结局 id 目前只有 <c>circular</c>（圆睛）与 <c>closed</c>（闭睛）。
+        /// </summary>
+        public void ShowEnding(SessionSummary summary, string endingId)
+        {
+            CloseAllPanels();
+
+            if (stateManager != null && stateManager.CurrentPhase != Phase.Ended)
+            {
+                SetPhase(Phase.Ended);
+            }
+
+            if (endScreen == null)
+            {
+                Debug.LogWarning("[PaperCoffin] 结束画面尚未接线，结局演出无法播放。", this);
+                return;
+            }
+
+            endScreen.ShowEnding(summary, endingId);
+        }
+
         /// <summary>显示一条短提示（插香 / 拾取 / 缺材料 / 教学）。不进入模态栈。</summary>
         public void ShowNotice(string text)
         {
             if (noticeBoard != null)
             {
                 noticeBoard.Show(text);
+                HorrorSfxDirector.PlayNotice();
             }
             else
             {

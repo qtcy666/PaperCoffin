@@ -1,4 +1,5 @@
-﻿using PaperCoffin.Game.World;
+﻿using PaperCoffin.Game.Core;
+using PaperCoffin.Game.World;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -70,7 +71,8 @@ namespace PaperCoffin.Game.UI
             // 两者都没有（死路）才隐藏。
             var canGoBack = presenter != null && presenter.CanGoBack;
             var canGoForward = !canGoBack && presenter != null && presenter.CanGoAnywhere;
-            var visible = canGoBack || canGoForward;
+            // #1 / #8：剧情文字或模态面板打开时世界完全静止，退路热区也不可见、不可点。
+            var visible = (canGoBack || canGoForward) && !GamePauseContext.IsPaused;
 
             if (group == null)
             {
@@ -100,7 +102,7 @@ namespace PaperCoffin.Game.UI
 
         private void HandleClick()
         {
-            if (presenter == null)
+            if (presenter == null || GamePauseContext.IsPaused)
             {
                 return;
             }

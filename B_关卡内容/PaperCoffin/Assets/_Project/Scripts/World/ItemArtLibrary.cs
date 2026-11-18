@@ -16,6 +16,32 @@ namespace PaperCoffin.Game.World
     [CreateAssetMenu(menuName = "PaperCoffin/Item & UI Art Library", fileName = "ItemArtLibrary")]
     public sealed class ItemArtLibrary : ScriptableObject
     {
+        /// <summary>
+        /// 玩法 itemId 与美术文件 id 不一致时的统一映射。
+        /// 素材文件名来自美术交付，不为了代码改名；所有界面 / 编辑器绑定都走这里。
+        /// </summary>
+        private static readonly System.Collections.Generic.Dictionary<string, string> ArtIdOverrides =
+            new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                { "eye_spirit", "eye_dry" },
+                { "key_chest", "key_bedroom" },
+                { "book_ancestral", "book_wuling" },
+                { "bone_ash", "bone_dust" },
+                { "red_paper", "paper_red" },
+                { "key_gate", "key_complete" },
+                { "incense", "incense_lit" },
+                { "candle", "candle_lit" }
+            };
+
+        /// <summary>把玩法 itemId 解析成美术 id；未登记时原样返回。</summary>
+        public static string ResolveArtId(string itemId)
+        {
+            string artId;
+            return !string.IsNullOrEmpty(itemId) && ArtIdOverrides.TryGetValue(itemId, out artId)
+                ? artId
+                : itemId;
+        }
+
         [Serializable]
         public sealed class Entry
         {
@@ -74,10 +100,16 @@ namespace PaperCoffin.Game.World
             return Find(id);
         }
 
-        /// <summary>物品栏图标：<c>ui_icon_&lt;itemId&gt;</c>（128×128）。</summary>
+        /// <summary>物品栏图标：<c>ui_icon_&lt;artId&gt;</c>（128×128）。兼容美术文件名与玩法 id 不一致的物品。</summary>
         public Sprite FindIcon(string itemId)
         {
-            return string.IsNullOrEmpty(itemId) ? null : Find("ui_icon_" + itemId);
+            if (string.IsNullOrEmpty(itemId))
+            {
+                return null;
+            }
+
+            var sprite = Find("ui_icon_" + itemId);
+            return sprite != null ? sprite : Find("ui_icon_" + ResolveArtId(itemId));
         }
 
         /// <summary>UI 件 / 按钮 / 光标：按素材 id 精确查找。</summary>
@@ -98,18 +130,19 @@ namespace PaperCoffin.Game.World
                 return icon;
             }
 
-            var baseSprite = FindItem(itemId);
+            var artId = ResolveArtId(itemId);
+            var baseSprite = FindItem(itemId) ?? FindItem(artId);
             if (baseSprite != null)
             {
                 return baseSprite;
             }
 
-            if (string.IsNullOrEmpty(itemId) || entries == null)
+            if (string.IsNullOrEmpty(artId) || entries == null)
             {
                 return null;
             }
 
-            var prefix = "item_" + itemId + "_";
+            var prefix = "item_" + artId + "_";
             for (var i = 0; i < entries.Length; i++)
             {
                 var entry = entries[i];

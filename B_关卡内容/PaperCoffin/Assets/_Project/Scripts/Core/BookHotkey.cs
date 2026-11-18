@@ -28,6 +28,12 @@ namespace PaperCoffin.Game.Core
                 return;
             }
 
+            // #1：剧情文字显示期间世界静止，不再用 R 键叠加打开书本。
+            if (GamePauseContext.IsPaused)
+            {
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.R) && stateManager.HasItem("book_complete"))
             {
                 uiManager.OpenReadable("book_complete");

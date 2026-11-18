@@ -91,6 +91,12 @@ namespace PaperCoffin.Game.Interaction
             {
                 uiManager.ShowNotice("拾取：" + displayName + (count > 1 ? " ×" + count : string.Empty));
             }
+
+            // C-10（按剧本）：拾取香时附一句风味旁白（“拾取：一炷香” + 风味句）。
+            if (string.Equals(itemId, "incense", System.StringComparison.Ordinal))
+            {
+                StoryNarrator.Enqueue("干燥的香枝，凑近时似乎还有一缕若有似无的檀气。");
+            }
         }
 
         public void OnHoverEnter()

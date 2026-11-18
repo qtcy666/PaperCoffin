@@ -1,4 +1,5 @@
 ﻿using PaperCoffin.Game.Core;
+using PaperCoffin.Game.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,6 +14,12 @@ namespace PaperCoffin.Game.Interaction
     [DisallowMultipleComponent]
     public sealed class CursorFeedback : MonoBehaviour
     {
+        /// <summary>
+        /// 屏幕热点（ScreenHotspotButton）是否悬停。InteractionManager 的 3D 射线
+        /// 在纯 2D 画面里永远命不中，所以由热点自己置位，避免每帧被重置成 Default。
+        /// </summary>
+        public static bool HotspotHovered;
+
         [Header("注入")]
         [Tooltip("实现 IPointerSource 的组件（LegacyPointerSource）")]
         [SerializeField]
@@ -51,6 +58,21 @@ namespace PaperCoffin.Game.Interaction
         private IPointerSource pointer;
         private CursorState state = CursorState.Default;
         private Color currentColor;
+        private Texture2D handCursor;
+        private bool handCursorResolved;
+
+        /// <summary>由屏幕热点调用：进入 / 离开热点时切换手形光标。</summary>
+        public static void SetHotspotHover(bool hovered)
+        {
+            HotspotHovered = hovered;
+            var feedback = FindAnyObjectByType<CursorFeedback>();
+            if (feedback == null)
+            {
+                return;
+            }
+
+            feedback.SetState(hovered ? CursorState.Interactable : CursorState.Default);
+        }
 
         /// <summary>当前光标状态。</summary>
         public CursorState State
@@ -91,13 +113,51 @@ namespace PaperCoffin.Game.Interaction
         {
             // 退出游玩（含切场景、停止播放）时恢复系统光标，
             // 否则编辑器里会出现「鼠标不见了」的假故障。
+            HotspotHovered = false;
+            Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
             Cursor.visible = true;
         }
 
         /// <summary>设置光标状态。</summary>
         public void SetState(CursorState newState)
         {
+            // 2D 热点已经命中时，3D 射线的 Default 不能把它覆盖掉。
+            if (HotspotHovered && newState == CursorState.Default)
+            {
+                newState = CursorState.Interactable;
+            }
+
             state = newState;
+            ApplySystemCursor();
+        }
+
+        /// <summary>
+        /// 命中任意热点就用正式手形光标 cursor_hand；离开热点恢复系统默认箭头。
+        /// 自绘指针开启时由它自己着色，不改系统光标，避免两套指针打架。
+        /// </summary>
+        private void ApplySystemCursor()
+        {
+            if (hideSystemCursor)
+            {
+                return;
+            }
+
+            if (!handCursorResolved)
+            {
+                handCursorResolved = true;
+                var ui = UIManager.Active != null ? UIManager.Active : FindAnyObjectByType<UIManager>();
+                var library = ui != null ? ui.ArtLibrary : null;
+                var sprite = library != null ? library.FindUi("cursor_hand") : null;
+                handCursor = sprite != null ? sprite.texture : null;
+            }
+
+            if (state == CursorState.Default || handCursor == null)
+            {
+                Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+                return;
+            }
+
+            Cursor.SetCursor(handCursor, Vector2.zero, CursorMode.Auto);
         }
 
         private void Update()

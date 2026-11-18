@@ -177,5 +177,7 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: e1e7456e18d3f494fb18e2aba023c022, type: 3}
   - id: ui_puzzle_frame
     sprite: {fileID: 21300000, guid: cc2e166b646338144838f62ea27fc801, type: 3}
+  - id: ui_puzzle_wood_bg
+    sprite: {fileID: 21300000, guid: 899bd795aed8bb049869b8ce10d23719, type: 3}
   - id: ui_slot_frame
     sprite: {fileID: 21300000, guid: ffbef946f0b5de341a90596c1bcf8522, type: 3}
