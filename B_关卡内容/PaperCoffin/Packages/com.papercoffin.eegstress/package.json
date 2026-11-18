@@ -1,0 +1,17 @@
+{
+  "name": "com.papercoffin.eegstress",
+  "version": "0.1.0",
+  "displayName": "Paper Coffin EEG Stress",
+  "description": "EEG 压力值接入层：纯 Unity Mock 假信号 + Python WebSocket 桥接客户端 + 压力调度器（含断线回落与阈值滞回）。",
+  "unity": "2021.3",
+  "author": {
+    "name": "Paper Coffin Team"
+  },
+  "keywords": [
+    "eeg",
+    "biofeedback",
+    "horror",
+    "websocket"
+  ],
+  "dependencies": {}
+}

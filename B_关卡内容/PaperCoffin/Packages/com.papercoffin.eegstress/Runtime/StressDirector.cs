@@ -1,0 +1,142 @@
+﻿using UnityEngine;
+using UnityEngine.Events;
+
+namespace PaperCoffin.EEG
+{
+    /// <summary>
+    /// 压力值的唯一出口。
+    ///
+    /// 所有玩法表现（后处理强度、光源、音效层、AI 追击）都从这里读压力值，
+    /// 而不是各自去找信号源。这样"换来源 / 断线 / 离线回放"只影响这一个组件。
+    ///
+    /// 断线策略：不保持最后一帧的强度（那会让恐怖效果卡在高位），
+    /// 而是按 <see cref="fallbackRate"/> 平滑回落到 <see cref="fallbackStress"/>。
+    /// </summary>
+    [AddComponentMenu("PaperCoffin/EEG/Stress Director")]
+    [DisallowMultipleComponent]
+    public class StressDirector : MonoBehaviour
+    {
+        [Header("数据来源")]
+        [Tooltip("留空则自动在本对象及其子物体中查找")]
+        [SerializeField] private StressSourceBehaviour source;
+
+        [Header("平滑（在来源之上再加一层，防止后处理跳变）")]
+        [Tooltip("时间常数（秒）。0 = 不平滑，越大越迟钝")]
+        [Range(0f, 1f)]
+        [SerializeField] private float smoothing = 0.15f;
+        [SerializeField] private bool useUnscaledTime = true;
+
+        [Header("惊吓阈值（带滞回，避免在边界反复触发）")]
+        [SerializeField] private float panicEnter = 75f;
+        [SerializeField] private float panicExit = 60f;
+
+        [Header("断线兜底")]
+        [Tooltip("断线或信号不可信时压力值回落到这里")]
+        [SerializeField] private float fallbackStress = 20f;
+        [Tooltip("回落速率（每秒多少分）")]
+        [SerializeField] private float fallbackRate = 25f;
+
+        [Header("事件")]
+        [SerializeField] private UnityEvent<float> onStressChanged = new UnityEvent<float>();
+        [SerializeField] private UnityEvent onPanicEnter = new UnityEvent();
+        [SerializeField] private UnityEvent onPanicExit = new UnityEvent();
+        [SerializeField] private UnityEvent<bool> onConnectionChanged = new UnityEvent<bool>();
+
+        private float _lastBroadcast = -1f;
+
+        /// <summary>当前压力值 0-100（已过本组件的平滑）。</summary>
+        public float Stress { get; private set; }
+
+        /// <summary>归一化压力值 0-1，可直接喂给后处理插值/动画曲线。</summary>
+        public float Stress01 => Mathf.Clamp01(Stress * 0.01f);
+
+        /// <summary>是否处于惊吓状态（带滞回）。</summary>
+        public bool IsPanic { get; private set; }
+
+        /// <summary>来源是否连通。</summary>
+        public bool IsConnected => source != null && source.IsConnected;
+
+        /// <summary>当前是否有可信信号。false 时表现层应走"降级"分支。</summary>
+        public bool HasUsableSignal => source != null && source.IsConnected && source.Latest.IsUsable;
+
+        /// <summary>当前模式/来源描述，调试与 UI 显示用。</summary>
+        public string ModeDescription => source == null ? "no-source" : source.Latest.mode;
+
+        public StressSourceBehaviour Source => source;
+
+        private void Awake()
+        {
+            if (source == null) source = GetComponentInChildren<StressSourceBehaviour>();
+            if (source == null)
+                Debug.LogWarning("[EEG] StressDirector 没有找到 StressSourceBehaviour，将一直使用兜底值");
+            Stress = fallbackStress;
+        }
+
+        private void OnEnable()
+        {
+            if (source != null) source.ConnectionChanged += HandleConnectionChanged;
+            onConnectionChanged?.Invoke(IsConnected);
+        }
+
+        private void OnDisable()
+        {
+            if (source != null) source.ConnectionChanged -= HandleConnectionChanged;
+        }
+
+        private void HandleConnectionChanged(bool connected)
+        {
+            onConnectionChanged?.Invoke(connected);
+            Debug.Log($"[EEG] 连接状态: {(connected ? "已连接" : "断开")}");
+        }
+
+        private void Update()
+        {
+            float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+            if (dt <= 0f) return;
+
+            bool usable = HasUsableSignal;
+
+            if (!usable)
+            {
+                // 断线 / 信号不可信：平滑回落，不要保持虚假的高强度
+                Stress = Mathf.MoveTowards(Stress, fallbackStress, fallbackRate * dt);
+            }
+            else
+            {
+                float target = source.Latest.stress;
+                float tau = Mathf.Max(0f, smoothing);
+                float k = tau <= 0.0001f ? 1f : 1f - Mathf.Exp(-dt / tau);   // 帧率无关
+                Stress += (target - Stress) * k;
+                Stress = Mathf.Clamp(Stress, 0f, 100f);
+            }
+
+            UpdatePanicHysteresis();
+
+            if (Mathf.Abs(Stress - _lastBroadcast) >= 0.01f)
+            {
+                _lastBroadcast = Stress;
+                onStressChanged?.Invoke(Stress);
+            }
+        }
+
+        private void UpdatePanicHysteresis()
+        {
+            bool wasPanic = IsPanic;
+            if (!IsPanic && Stress >= panicEnter) IsPanic = true;
+            else if (IsPanic && Stress <= panicExit) IsPanic = false;
+
+            if (IsPanic == wasPanic) return;
+
+            if (IsPanic) onPanicEnter?.Invoke();
+            else onPanicExit?.Invoke();
+        }
+
+        /// <summary>供调试 UI / 日志使用。</summary>
+        public string Describe()
+        {
+            return string.Format(
+                "stress {0:F1} panic {1} signal {2} mode {3}",
+                Stress, IsPanic, HasUsableSignal, ModeDescription);
+        }
+    }
+}
