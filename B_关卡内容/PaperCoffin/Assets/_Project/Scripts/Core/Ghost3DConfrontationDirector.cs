@@ -50,6 +50,7 @@ namespace PaperCoffin.Game.Core
                 return;
             }
             s_instance = this;
+            ApplyTuning();
         }
 
         private void OnDisable()
@@ -84,49 +85,118 @@ namespace PaperCoffin.Game.Core
         private float stageTime;
 
         // ── 可调数值 ─────────────────────────────────────────────────────────
-        private const int ConfrontLayer = 30;         // 专用层：只有对峙相机渲染
-        private const int ChargeCountToWin = 3;       // 三次击退后结束
+        // 原为 const，现改为 static 字段：默认值保持与最初设计完全一致，
+        // 运行时由 confrontation_tuning.json 覆盖（组长改文本即可调参，无需 Unity / 编译）。
+        private const int ConfrontLayer = 30;         // 专用层：只有对峙相机渲染（结构性，不开放）
 
-        private const float EncounterSeconds = 2.6f;  // ① 静止凝视时长
-        private const float EncounterDarkSeconds = 1.35f; // ② 渐黑时长
-        private const float TransferBlackHold = 0.28f;    // ③ 全黑保持（切换瞬间）
-        private const float TransferFadeIn = 0.80f;       // ③ 淡入对峙空间
+        private static int ChargeCountToWin = 3;       // 三次击退后结束
 
-        private const float HoldMin = 0.75f;          // ④ 两次瞬移之间的停留
-        private const float HoldMax = 1.25f;
-        private const float BlinkFlashSeconds = 0.10f; // 瞬移时的黑闪
+        private static float EncounterSeconds = 2.6f;  // ① 静止凝视时长
+        private static float EncounterDarkSeconds = 1.35f; // ② 渐黑时长
+        private static float TransferBlackHold = 0.28f;    // ③ 全黑保持（切换瞬间）
+        private static float TransferFadeIn = 0.80f;       // ③ 淡入对峙空间
+
+        private static float HoldMin = 0.75f;          // ④ 两次瞬移之间的停留
+        private static float HoldMax = 1.25f;
+        private static float BlinkFlashSeconds = 0.10f; // 瞬移时的黑闪
 
         // 纸灵是完整人形（HeadShell = 身体，HeadShell.001 = 头），按真人比例略高一点更压迫。
-        private const float SpiritHeight = 2.05f;
-        private const float CameraEyeY = 1.55f;
+        private static float SpiritHeight = 2.05f;
+        private static float CameraEyeY = 1.55f;
         // 三段瞬移的落点（相对相机视线方向的水平偏角 / 距离 / 离地高度由 stands 计算）
-        private const float FarZ = -13f;              // 对峙空间起点（远处）
-        private const float Step2Dist = 7.6f;
-        private const float Step3Dist = 3.5f;
-        private const float NearDist = 0.56f;         // ⑤ 贴脸距离（快贴到鼻尖）
-        private const float BehindDist = 0.85f;       // ⑤ 背后距离
-        private const float PeekDist = 0.95f;         // 探头距离
+        private static float FarZ = -13f;              // 对峙空间起点（远处）
+        private static float Step2Dist = 7.6f;
+        private static float Step3Dist = 3.5f;
+        private static float NearDist = 0.56f;         // ⑤ 贴脸距离（快贴到鼻尖）
+        private static float BehindDist = 0.85f;       // ⑤ 背后距离
+        private static float PeekDist = 0.95f;         // 探头距离
 
         // 可见范围 = 纸灵初始站立的最远距离再收紧一点：它站在起点时只剩一层隐约的轮廓。
-        private const float FogStart = 6.8f;
-        private const float FogEnd = 14.2f;
+        private static float FogStart = 6.8f;
+        private static float FogEnd = 14.2f;
+        private static Color FogTint = new Color(0.007f, 0.006f, 0.008f);
 
-        private const float BehindCheck = 1.5f;       // 背后多久没被看到就探头
-        private const float FocusAngle = 20f;         // 「处于视野中央」判定角
-        private const float GazeRequired = 1.45f;     // 一次击退需要累计注视秒数
-        private const float DistractionLimit = 12f;   // 一直不看纸灵多久判负
+        private static float BehindCheck = 1.5f;       // 背后多久没被看到就探头
+        private static float FocusAngle = 20f;         // 「处于视野中央」判定角
+        private static float GazeRequired = 1.45f;     // 一次击退需要累计注视秒数
+        private static float DistractionLimit = 12f;   // 一直不看纸灵多久判负
 
-        private const float RepelStruggle = 0.75f;    // ⑥ 尖叫挣扎时长
-        private const float RepelAwayHold = 1.0f;     // ⑥ 传送到视野外后的静止
-        private const float FinalRepelSeconds = 1.9f;
-        private const float RestoreDarkSeconds = 0.55f;
-        private const float RestoreLightSeconds = 0.80f;
+        private static float RepelStruggle = 0.75f;    // ⑥ 尖叫挣扎时长
+        private static float RepelAwayHold = 1.0f;     // ⑥ 传送到视野外后的静止
+        private static float FinalRepelSeconds = 1.9f;
+        private static float RestoreDarkSeconds = 0.55f;
+        private static float RestoreLightSeconds = 0.80f;
 
-        private const float CandleFocusAngle = 13f;
-        private const float CandleGazeRequired = 1.6f;
-        private const float MawOpenSign = 1f;
+        private static float CandleFocusAngle = 13f;
+        private static float CandleGazeRequired = 1.6f;
+        private const float MawOpenSign = 1f;           // 结构性：张口标记，不开放
 
-        private const float LookSensitivity = 2.0f;
+        private static float LookSensitivity = 2.0f;
+
+        // 灯光强度（可被配置覆盖）
+        private static float KeyLightIntensity = 1.15f;
+        private static float RimLightIntensity = 11f;
+        private static float FaceLightIntensity = 7.5f;
+        private static float MawLightIntensity = 1.2f;
+        private static float MawLightRange = 2.2f;
+
+        /// <summary>把包外 JSON 的参数镜像到上面的字段；缺失字段保留 C# 默认值。</summary>
+        private static void ApplyTuning()
+        {
+            var t = ConfrontTuning.Data;
+            ChargeCountToWin = t.chargeCountToWin;
+            EncounterSeconds = t.encounterSeconds;
+            EncounterDarkSeconds = t.encounterDarkSeconds;
+            TransferBlackHold = t.transferBlackHold;
+            TransferFadeIn = t.transferFadeIn;
+            HoldMin = t.holdMin;
+            HoldMax = t.holdMax;
+            BlinkFlashSeconds = t.blinkFlashSeconds;
+            SpiritHeight = t.spiritHeight;
+            CameraEyeY = t.cameraEyeY;
+            FarZ = t.farZ;
+            Step2Dist = t.step2Dist;
+            Step3Dist = t.step3Dist;
+            NearDist = t.nearDist;
+            BehindDist = t.behindDist;
+            PeekDist = t.peekDist;
+            FogStart = t.fogStart;
+            FogEnd = t.fogEnd;
+            FogTint = new Color(t.fogR, t.fogG, t.fogB, 1f);
+            BehindCheck = t.behindCheck;
+            FocusAngle = t.focusAngle;
+            GazeRequired = t.gazeRequired;
+            DistractionLimit = t.distractionLimit;
+            RepelStruggle = t.repelStruggle;
+            RepelAwayHold = t.repelAwayHold;
+            FinalRepelSeconds = t.finalRepelSeconds;
+            RestoreDarkSeconds = t.restoreDarkSeconds;
+            RestoreLightSeconds = t.restoreLightSeconds;
+            CandleFocusAngle = t.candleFocusAngle;
+            CandleGazeRequired = t.candleGazeRequired;
+            PeekSeconds = t.peekSeconds;
+            LookSensitivity = t.lookSensitivity;
+            KeyLightIntensity = t.keyIntensity;
+            RimLightIntensity = t.rimIntensity;
+            FaceLightIntensity = t.faceIntensity;
+            MawLightIntensity = t.mawIntensity;
+            MawLightRange = t.mawRange;
+        }
+
+        /// <summary>热重载后把颜色/强度类参数即时作用到已存在的灯光与雾。</summary>
+        private void ReapplyLiveTuning()
+        {
+            if (fogCaptured)
+            {
+                RenderSettings.fogColor = FogTint;
+                RenderSettings.fogStartDistance = FogStart;
+                RenderSettings.fogEndDistance = FogEnd;
+            }
+            if (keyLight != null) keyLight.intensity = KeyLightIntensity;
+            if (rimLight != null) rimLight.intensity = RimLightIntensity;
+            if (faceLight != null) faceLight.intensity = FaceLightIntensity;
+            if (mawLight != null) mawLight.range = MawLightRange;
+        }
 
         // FBX 里整个人形是「躺着、脸朝 +Y」的（DonorRig/HeadShell 节点 X 旋转 -90°），
         // 不补这 90° 就永远只看得到后脑勺。
@@ -254,7 +324,7 @@ namespace PaperCoffin.Game.Core
         private Vector3 peekFrom;
         private Vector3 peekTo;
         private float peekTime;
-        private const float PeekSeconds = 0.32f;
+        private static float PeekSeconds = 0.32f;
 
         // ⑥ 击退演出
         private Vector3 repelAwayPos;
@@ -266,6 +336,13 @@ namespace PaperCoffin.Game.Core
         // ── 主循环 ───────────────────────────────────────────────────────────
         private void Update()
         {
+            // 包外配置热重载：组长改完 JSON 保存，约 0.75 秒内生效，无需重启游戏/重新编译。
+            if (ConfrontTuning.PollHotReload())
+            {
+                ApplyTuning();
+                ReapplyLiveTuning();
+            }
+
             if (standoff == null)
             {
                 standoff = FindAnyObjectByType<StandoffController>();
@@ -347,7 +424,7 @@ namespace PaperCoffin.Game.Core
                 // 灯放在唇齿之间（比头心更靠相机一点、略低），射程只有 0.62m：
                 // 门牙被照亮、越往喉咙越暗，嘴腔就有了纵深而不是一张平贴图。
                 mawLight.transform.position = headPos + toCamera * 0.90f + Vector3.down * 0.02f;
-                var wantIntensity = mouthOpenShown ? 1.2f : 0f;
+                var wantIntensity = mouthOpenShown ? MawLightIntensity : 0f;
                 mawLight.intensity = Mathf.Lerp(mawLight.intensity, wantIntensity, 0.16f);
             }
 
@@ -1743,7 +1820,7 @@ namespace PaperCoffin.Game.Core
             keyLight = keyGo.AddComponent<Light>();
             keyLight.type = LightType.Directional;
             keyLight.color = new Color(0.78f, 0.84f, 1f);
-            keyLight.intensity = 1.15f;
+            keyLight.intensity = KeyLightIntensity;
             keyLight.cullingMask = 1 << ConfrontLayer;
             keyLight.shadows = LightShadows.Soft;
             keyLight.shadowStrength = 0.85f;
@@ -1753,7 +1830,7 @@ namespace PaperCoffin.Game.Core
             rimLight = rimGo.AddComponent<Light>();
             rimLight.type = LightType.Point;
             rimLight.color = new Color(0.55f, 0.68f, 1f);
-            rimLight.intensity = 11f;
+            rimLight.intensity = RimLightIntensity;
             rimLight.range = 9f;
             rimLight.shadows = LightShadows.None;
             rimLight.cullingMask = 1 << ConfrontLayer;
@@ -1763,7 +1840,7 @@ namespace PaperCoffin.Game.Core
             faceLight = faceGo.AddComponent<Light>();
             faceLight.type = LightType.Point;
             faceLight.color = new Color(1f, 0.72f, 0.52f);  // 暖得像烛光/血光
-            faceLight.intensity = 7.5f;
+            faceLight.intensity = FaceLightIntensity;
             faceLight.range = 5.5f;
             faceLight.shadows = LightShadows.None;
             faceLight.cullingMask = 1 << ConfrontLayer;
@@ -1777,7 +1854,7 @@ namespace PaperCoffin.Game.Core
             mawLight.type = LightType.Point;
             mawLight.color = new Color(1f, 0.23f, 0.11f);
             mawLight.intensity = 0f;               // 只在血盆大口显示时点亮
-            mawLight.range = 2.2f;
+            mawLight.range = MawLightRange;
             mawLight.shadows = LightShadows.None;
             mawLight.cullingMask = 1 << ConfrontLayer;
         }
@@ -1798,7 +1875,7 @@ namespace PaperCoffin.Game.Core
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             // 比纯黑高一点点：远处不是「消失」，而是「化进一层几乎看不见的黑雾」。
-            RenderSettings.fogColor = new Color(0.007f, 0.006f, 0.008f);
+            RenderSettings.fogColor = FogTint;
             RenderSettings.fogStartDistance = FogStart;
             RenderSettings.fogEndDistance = FogEnd;
         }
