@@ -12,21 +12,45 @@
 | 单周目时长 | 10–20 分钟 |
 | 核心玩法 | 拾取与组合道具、解开纸扎仪式谜题、双结局 |
 | 脑机增强 | EEG 压力值驱动环境反馈，可完全降级为鼠标游玩 |
-| 引擎 | Unity 2022.3.62f3c1 |
+| 引擎（主干） | Unity 6000.6.6f1 · URP 17.6 |
+| 引擎（旧版保留） | Unity 2022.3.62f3c1 · URP 14 |
 | 团队 | 4 人（程序 / 关卡 / 美术 / 测试交付） |
 
 ## 快速开始
 
 **直接试玩**：从 [Releases](https://github.com/qtcy666/PaperCoffin/releases) 下载对应平台包，解压后运行。
 
-**从源码运行**：
+**从源码运行（主干 · 3D 关卡）**：
 
-1. 安装 Unity `2022.3.62f3c1`（Unity Hub → Add project）。
-2. 打开 `PaperCoffin/` 工程，等待资源导入完成。
-3. 打开场景 `PaperCoffin/Assets/Scenes/MVPMain.unity`，点击 Play。
-4. 没有脑机设备时使用模拟输入，不影响主线通关；脑机相关说明见 [docs/脑机知识说明.md](docs/脑机知识说明.md)。
+1. 安装 Unity `6000.6.6f1`（需勾选 Mac/Windows Build Support 模块）。
+2. 打开 `B_关卡内容/PaperCoffin/` 工程，等待资源导入完成。
+3. 打开场景 `B_关卡内容/PaperCoffin/Assets/_Project/Scenes/Mansion.unity`，点击 Play。
+4. 默认 Mock 数据源即可游玩；接入脑机见 [`B_关卡内容/docs/脑机数据源接入说明.md`](B_关卡内容/docs/脑机数据源接入说明.md)。
+
+**从源码运行（旧版 · 2D 融合版）**：
+
+1. 安装 Unity `2022.3.62f3c1`。
+2. 打开 `PaperCoffin/` 工程，场景 `PaperCoffin/Assets/Scenes/MVPMain.unity`。
+3. 没有脑机设备时使用模拟输入，不影响主线通关。
 
 > 首次克隆后执行一次 `git config core.hooksPath .githooks`，启用目录隔离与提交信息检查。
+
+## 主干切换 v4.0 · 3D 关卡工程（2026-11-18）
+
+主干由 2D 融合版切换为郑瑞航的 3D 关卡工程。
+
+| 项 | 变更 |
+| --- | --- |
+| 主干工程 | `B_关卡内容/PaperCoffin/`（Unity 6000.6.6f1 · URP 17.6） |
+| 旧版工程 | `PaperCoffin/`（Unity 2022.3 · URP 14）保留可运行，标记 legacy |
+| 脑机数据源 | `B_关卡内容/EEG_Bridge/` + `TcpStressSource`，兼容主线 TCP 9000 |
+| 可运行包 | [v0.3 Windows x64](https://github.com/qtcy666/PaperCoffin/releases/tag/v0.3-confrontation-tunable-win64)（包外 `confrontation_tuning.json` 可热调参） |
+
+**已知限制**：
+
+- macOS 版需在装有 Unity 6000.6.6f1 的 Mac 上自建；编辑器安装包分片见 [v0.4 Release](https://github.com/qtcy666/PaperCoffin/releases/tag/v0.4-unity-6000.6.6f1-mac-arm)（补齐 `part02` 后可安装）。
+- 脑机链路跨平台（Mac 桥 ↔ Windows 包）尚未联调。
+- Unity 6000.6.6f1 非 LTS，长期支持结束后需评估升级。
 
 ## 融合版 v3.3 · 游戏内连接脑机（2026-11-17）
 
@@ -151,7 +175,7 @@ git push origin <你的名字>
 
 ## 版本与发布
 
-- 当前版本：`v3.3-fusion`
+- 当前版本：`v4.0-main-3d`
 - 版本记录：[CHANGELOG.md](CHANGELOG.md)
 - 发布流程：[docs/release.md](docs/release.md)
 - 构建产物只放 Releases，不提交进仓库

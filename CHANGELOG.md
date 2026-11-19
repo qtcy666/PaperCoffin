@@ -4,6 +4,26 @@
 
 ## [Unreleased]
 
+## [4.0-main-3d] - 2026-11-18
+
+### Changed
+
+- **主干切换**：`main` 并入郑瑞航的 3D 关卡工程（`B_关卡内容/PaperCoffin`，Unity 6000.6.6f1 / URP 17.6），成为后续开发基线。
+- 原 2D 融合版（根目录 `PaperCoffin/`，Unity 2022.3 / URP 14）保留可运行，标记为 legacy。
+
+### Added
+
+- `B_关卡内容/EEG_Bridge/`：脑机桥服务（server / sources / stress_model），兼容主线 TCP 9000 协议。
+- `TcpStressSource`：读取桥输出的 fear，自动换算为 0–100 压力值。
+- `EEGStress` 改为 embedded package 入仓（17 文件），移除 `manifest.json` 中对本机 `03_EEG` 的外部路径依赖。
+- `confrontation_tuning.json` 包外热调参：40 项参数，改完保存约 1 秒生效。
+
+### Known
+
+- macOS 编辑器安装包分片缺 `part02`，本机暂无法安装 Unity 6000.6.6f1、无法构建 Mac 包。
+- 脑机链路跨平台（Mac 桥 ↔ Windows 包）尚未联调。
+- Unity 6000.6.6f1 非 LTS。
+
 ## [3.3-fusion] - 2026-11-17
 
 ### Added
