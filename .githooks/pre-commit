@@ -12,6 +12,7 @@ branch=$(git rev-parse --abbrev-ref HEAD)
 [ -d "$(git rev-parse --git-dir)/rebase-apply" ] && exit 0
 
 case "$branch" in
+  赵知轩) allowed="fearness detect v1/" ;;
   赵知轩) allowed="A_核心代码/ fearness detect v1/" ;;
   郑瑞航) allowed="B_关卡内容/" ;;
   吴宇桐) allowed="C_美术资产/ 场景美术/" ;;

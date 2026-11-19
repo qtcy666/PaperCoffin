@@ -1,0 +1,1 @@
+"""PaperCoffin Fear System backend."""
