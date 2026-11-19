@@ -1,0 +1,16 @@
+# EEG → 压力值 桥接层依赖 (Python 3.12)
+# 安装:
+#   uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+#
+# 注意: 必须用 Python 3.12。3.13/3.14 目前没有 PyTorch / 部分科学计算轮子,
+# 而 brainflow / pylsl 的 Windows 轮子也以 3.12 最稳。
+
+websockets>=14,<18
+numpy>=1.26
+pylsl>=1.16
+brainflow>=5.13
+
+# 可选(未启用, 后续做多模态融合或本地 TTS 时再开):
+# scipy>=1.11          # 更严谨的频带滤波(现在用 numpy FFT 代替)
+# pandas>=2.2          # 实验数据统计导出
+# mne>=1.6             # EEG 录制/分析(你们已有 D:\MNE 环境, 可不重复装)

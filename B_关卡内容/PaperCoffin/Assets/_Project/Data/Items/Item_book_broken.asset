@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 392a9d4285f24804bb2cc5ae058d3c15, type: 3}
+  m_Name: Item_book_broken
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.ItemDefinition
+  itemId: book_broken
+  displayName: "\u6B8B\u7F3A\u7684\u4E66"
+  isKey: 0
+  placeholderColor: {r: 0.87, g: 0.82, b: 0.36, a: 1}
+  description: "\u7960\u5802\u53D6\u5F97\u7684\u6B8B\u4E66\uFF0C\u5173\u4E8E\u673A\u5173\u4F46\u5185\u5BB9\u4E0D\u5B8C\u6574\u3002\u53EF\u5728\u80CC\u5305\u91CC\u7FFB\u5F00\u9605\u8BFB\uFF0C\u4E5F\u53EF\u5728\u8D77\u59CB\u5367\u5BA4\u5929\u5E73\u4E0A\u7F6E\u6362\u4E3A\u5B8C\u6574\u7684\u4E66\u3002"
+  pickupPrefab: {fileID: 4045897744179544893, guid: 47ba8fe3a3194ba46bcc6492e7edfed8, type: 3}

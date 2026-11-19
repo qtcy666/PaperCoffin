@@ -1,0 +1,183 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46409012ad616f34198870cb190eb77a, type: 3}
+  m_Name: ItemArtLibrary
+  m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.World.ItemArtLibrary
+  entries:
+  - id: btn_back
+    sprite: {fileID: 21300000, guid: dc195d0221f4a0044b1acf601e892e86, type: 3}
+  - id: btn_confirm
+    sprite: {fileID: 21300000, guid: 19a6d86561504cd4796080c1b743bc1f, type: 3}
+  - id: cursor_hand
+    sprite: {fileID: 21300000, guid: b4ea8cf31354f7c4bbf568d38b0c4099, type: 3}
+  - id: hand_candle
+    sprite: {fileID: 21300000, guid: 945bc6bb0341678458d4604f84f629f9, type: 3}
+  - id: item_altar_incense_1
+    sprite: {fileID: 21300000, guid: 1a8e5df277381f84c92dc5d55f7ed2cc, type: 3}
+  - id: item_altar_incense_2
+    sprite: {fileID: 21300000, guid: 23bf5d55ca5e5e24f9b9f93f6dfe22bf, type: 3}
+  - id: item_altar_incense_3
+    sprite: {fileID: 21300000, guid: bd5cb23d39ed94a4e9048887e0374c25, type: 3}
+  - id: item_altar_incense_empty
+    sprite: {fileID: 21300000, guid: aea8dc95f9111ad4a8b051e114c65046, type: 3}
+  - id: item_altar_incense_long_lit
+    sprite: {fileID: 21300000, guid: e15132643b177244885414bfc4f938eb, type: 3}
+  - id: item_bone_dust
+    sprite: {fileID: 21300000, guid: 5b89f77559b44144dbcaac362b1588e4, type: 3}
+  - id: item_book_broken
+    sprite: {fileID: 21300000, guid: 86bf0391f7f93984aa9d03d3f45b16fb, type: 3}
+  - id: item_book_complete
+    sprite: {fileID: 21300000, guid: f69758fbcab232b4c9d47103e06f320b, type: 3}
+  - id: item_book_wuling
+    sprite: {fileID: 21300000, guid: 0c78a160bddef1c4eb1e33e7795c9b68, type: 3}
+  - id: item_book_wuming
+    sprite: {fileID: 21300000, guid: 826842b158e360d438dbc651b328fb7b, type: 3}
+  - id: item_brush
+    sprite: {fileID: 21300000, guid: a6f4ca5ad0543a1449fd024e5787acb6, type: 3}
+  - id: item_candle_lit
+    sprite: {fileID: 21300000, guid: 3e962e27e4647f74abdd16a13d3669a4, type: 3}
+  - id: item_candle_unlit
+    sprite: {fileID: 21300000, guid: c3da7bff1e00088468b0af646943c2ff, type: 3}
+  - id: item_chest_bedroom
+    sprite: {fileID: 21300000, guid: 354da690228a04f4887cffc89cf20263, type: 3}
+  - id: item_chest_bedroom_open
+    sprite: {fileID: 21300000, guid: 9b4358f392d0dcd46b8ea3b630669b22, type: 3}
+  - id: item_chest_hall
+    sprite: {fileID: 21300000, guid: a5c49f2c993867243b5db2f8a30c2e28, type: 3}
+  - id: item_chest_hall_open
+    sprite: {fileID: 21300000, guid: 01f8bd465dbaa6a48b49a3d9f186d1f3, type: 3}
+  - id: item_corpse_awake
+    sprite: {fileID: 21300000, guid: d98cefd104618cf4e86cb2e549891a3d, type: 3}
+  - id: item_corpse_normal
+    sprite: {fileID: 21300000, guid: 459cd742f4c0f13479cf831039dc8870, type: 3}
+  - id: item_door_seal_intact
+    sprite: {fileID: 21300000, guid: 4b8c39e7dcd62d64aa561666fb1f5707, type: 3}
+  - id: item_door_seal_torn
+    sprite: {fileID: 21300000, guid: 956ac116974ced441a213bf03e3fd6a9, type: 3}
+  - id: item_drawer_closed
+    sprite: {fileID: 21300000, guid: b3a6f64d0f98c86409caa252cb143914, type: 3}
+  - id: item_drawer_open
+    sprite: {fileID: 21300000, guid: 31262406e3b13d64cb27d1f66226a42c, type: 3}
+  - id: item_eye_dry
+    sprite: {fileID: 21300000, guid: 902a9fbf27c32714da85bc4d71b3b8fc, type: 3}
+  - id: item_eye_wet
+    sprite: {fileID: 21300000, guid: 67cf5384759f8f94cbb3576c5eb62e82, type: 3}
+  - id: item_incense_lit
+    sprite: {fileID: 21300000, guid: 4c54ba92f7b332b4795578fd420d7638, type: 3}
+  - id: item_incense_unlit
+    sprite: {fileID: 21300000, guid: c9b3e63c4e59fab45af45a9ce273ef7c, type: 3}
+  - id: item_key_bedroom
+    sprite: {fileID: 21300000, guid: 1da50229bd14b8a438fd46154e3f228d, type: 3}
+  - id: item_key_broken
+    sprite: {fileID: 21300000, guid: 8e322a102f179924391e527df47da80d, type: 3}
+  - id: item_key_complete
+    sprite: {fileID: 21300000, guid: 95ded2b45108a9742b84dfffd63ee6b5, type: 3}
+  - id: item_key_hall
+    sprite: {fileID: 21300000, guid: b7d629e88921594409035b0552fbf15b, type: 3}
+  - id: item_note
+    sprite: {fileID: 21300000, guid: d16e993d2726b964cbf62ec16417e55c, type: 3}
+  - id: item_paper_pile_loose
+    sprite: {fileID: 21300000, guid: 93748fd5a1333e64f939887437b4e805, type: 3}
+  - id: item_paper_pile_tight
+    sprite: {fileID: 21300000, guid: ef483c2371bc0ec47a3180ba8c5d07da, type: 3}
+  - id: item_paper_red
+    sprite: {fileID: 21300000, guid: 5e9a655b15a8a19499b1ba2fa6200a87, type: 3}
+  - id: item_phone_idle
+    sprite: {fileID: 21300000, guid: e7404d7bbe563884b8312fad7913b72a, type: 3}
+  - id: item_phone_offhook
+    sprite: {fileID: 21300000, guid: c61e9d475b884f84eadf3edeb43950c7, type: 3}
+  - id: item_phone_ringing
+    sprite: {fileID: 21300000, guid: 6930e388403b68643bb0dbe98cfcff95, type: 3}
+  - id: item_puzzle_box_blank
+    sprite: {fileID: 21300000, guid: a3ad7e991d8f31b47ac476af89c74062, type: 3}
+  - id: item_puzzle_box_lit
+    sprite: {fileID: 21300000, guid: 5087307895fa52942b99d39e0910864d, type: 3}
+  - id: item_scale_idle
+    sprite: {fileID: 21300000, guid: 5f2a7a0ed3af1df4d99b6967d252107e, type: 3}
+  - id: item_scale_left
+    sprite: {fileID: 21300000, guid: d2e34504a1aee8e45b9f64a5badb5c0b, type: 3}
+  - id: item_scale_right
+    sprite: {fileID: 21300000, guid: ccfd09f969f61c24d884c2fd412c6723, type: 3}
+  - id: item_skull
+    sprite: {fileID: 21300000, guid: 105c8231392163a439e2d5dde24c88c4, type: 3}
+  - id: journal_book
+    sprite: {fileID: 21300000, guid: 4896d122c304aff4d87dcb611fc99bee, type: 3}
+  - id: popup_chest_body
+    sprite: {fileID: 21300000, guid: 71c98ab82b177e04a961eab18a202d13, type: 3}
+  - id: popup_chest_clasp
+    sprite: {fileID: 21300000, guid: daee1a7dbaaf6754585a522cdc093db1, type: 3}
+  - id: popup_chest_lid
+    sprite: {fileID: 21300000, guid: b2437ff2ac84f5045ba7bcd5a46c3796, type: 3}
+  - id: popup_scale_a_base
+    sprite: {fileID: 21300000, guid: 13ea3bfc28effd74dba475e519f48e16, type: 3}
+  - id: popup_scale_a_beam
+    sprite: {fileID: 21300000, guid: d9495dd881c1728448f12f73fbaecd07, type: 3}
+  - id: popup_scale_b_base
+    sprite: {fileID: 21300000, guid: 731771e93b98aae48a65f99e7dd1afb8, type: 3}
+  - id: popup_scale_b_beam
+    sprite: {fileID: 21300000, guid: ec5db706286a61d4389323e56a844ff6, type: 3}
+  - id: ui_heart_bar_bg
+    sprite: {fileID: 21300000, guid: cae6e660fc9cb8b4abed58c59a71578f, type: 3}
+  - id: ui_heart_bar_fill
+    sprite: {fileID: 21300000, guid: 23cb50be63d54f646847a7404867272c, type: 3}
+  - id: ui_heart_flame
+    sprite: {fileID: 21300000, guid: ba69a220ddb3c254e8ab53c0fb6c5661, type: 3}
+  - id: ui_heart_flame_64
+    sprite: {fileID: 21300000, guid: c9890f403db732c4ab7b0d262916f7d5, type: 3}
+  - id: ui_heart_pip
+    sprite: {fileID: 21300000, guid: 2a23b75387b89c84c829ed932b07a382, type: 3}
+  - id: ui_icon_bone_dust
+    sprite: {fileID: 21300000, guid: 5e9580b398795584cbfeaec89c958aa2, type: 3}
+  - id: ui_icon_book_broken
+    sprite: {fileID: 21300000, guid: eff665ff36dc7224dbedd0a78dd430e3, type: 3}
+  - id: ui_icon_book_complete
+    sprite: {fileID: 21300000, guid: 8c7fd9296d31df04e98ee6438a315c20, type: 3}
+  - id: ui_icon_book_wuling
+    sprite: {fileID: 21300000, guid: db38bd30ec4b349409f93b8c589feec6, type: 3}
+  - id: ui_icon_brush
+    sprite: {fileID: 21300000, guid: 2fb162b2e8209334f911eaa5dfd4bde7, type: 3}
+  - id: ui_icon_candle_lit
+    sprite: {fileID: 21300000, guid: abaae2dd54fb12043b120c6035badcd6, type: 3}
+  - id: ui_icon_candle_unlit
+    sprite: {fileID: 21300000, guid: e361c47174c539a4188731241487c046, type: 3}
+  - id: ui_icon_eye_dry
+    sprite: {fileID: 21300000, guid: b7e0fd1bd540cc44a8384f04776bc115, type: 3}
+  - id: ui_icon_eye_wet
+    sprite: {fileID: 21300000, guid: 359bdc932a701b84ebd4402740f212a1, type: 3}
+  - id: ui_icon_incense_lit
+    sprite: {fileID: 21300000, guid: e619922c338bf7f48937df82f8d34b2e, type: 3}
+  - id: ui_icon_incense_unlit
+    sprite: {fileID: 21300000, guid: 8a87b937d67243142803e8f6f486f072, type: 3}
+  - id: ui_icon_key_bedroom
+    sprite: {fileID: 21300000, guid: 5ec80eab89e552e4baa2514692908e72, type: 3}
+  - id: ui_icon_key_broken
+    sprite: {fileID: 21300000, guid: 6da14cbf811ddae47a36aa99cf459c66, type: 3}
+  - id: ui_icon_key_complete
+    sprite: {fileID: 21300000, guid: 07d8ab34ceea8f94da7d8bdc375290af, type: 3}
+  - id: ui_icon_key_hall
+    sprite: {fileID: 21300000, guid: 833c609437f7f5c43be113a2ad4f10d8, type: 3}
+  - id: ui_icon_paper_red
+    sprite: {fileID: 21300000, guid: 678b6298d5afa2c4cb8bcc4617d74005, type: 3}
+  - id: ui_puzzle_eye_blank
+    sprite: {fileID: 21300000, guid: 15ac120575e1a9e4d9dd1b68880d07d0, type: 3}
+  - id: ui_puzzle_eye_round
+    sprite: {fileID: 21300000, guid: 6d0a85f27f70b6e49b57ea36553dab67, type: 3}
+  - id: ui_puzzle_eye_shut
+    sprite: {fileID: 21300000, guid: dc301d0ba2f75134cbd452f164ea163e, type: 3}
+  - id: ui_puzzle_eye_slit
+    sprite: {fileID: 21300000, guid: e1e7456e18d3f494fb18e2aba023c022, type: 3}
+  - id: ui_puzzle_frame
+    sprite: {fileID: 21300000, guid: cc2e166b646338144838f62ea27fc801, type: 3}
+  - id: ui_puzzle_wood_bg
+    sprite: {fileID: 21300000, guid: 899bd795aed8bb049869b8ce10d23719, type: 3}
+  - id: ui_slot_frame
+    sprite: {fileID: 21300000, guid: ffbef946f0b5de341a90596c1bcf8522, type: 3}

@@ -1,0 +1,77 @@
+# Unity 工程 .gitignore 模板
+# 放置位置：Unity 工程根目录（与 Assets/ 同级），重命名为 .gitignore
+#
+# 判定原则：Library/ Temp/ Obj/ 都是 Unity 可再生的产物，提交它们只会让仓库膨胀、
+# 让每次 Pull 冲突。只有 Assets/ 与 ProjectSettings/ 是必须提交的。
+
+# --- Unity 生成目录 ---
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# 如果用了 Unity 的 Version Control 包，它的缓存也别提交
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# --- IDE 自动生成的工程文件（会随打开方式变化而互相覆盖）---
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# --- 构建产物 ---
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# --- 崩溃与诊断 ---
+sysinfo.txt
+crashlytics-build.properties
+*.stackdump
+
+# --- 操作系统 ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- 编辑器 ---
+.idea/
+.vs/
+.vscode/
+.idea/**/workspace.xml
+
+# --- 绝不提交的敏感文件 ---
+*.keystore
+!debug.keystore
+secrets.json
+*.jks
+
+# --- 占位中文字体（体积大且不可再分发）---
+# 骨架期用系统 msyh.ttc 生成 TMP 字体 asset；正式交付换成 Noto Sans SC / 思源黑体（OFL 可分发）。
+# 只忽略字体源文件，生成的 TMP Dynamic Font Asset（*.asset）仍提交。
+/Assets/_Project/Art/Fonts/*.ttc
+/Assets/_Project/Art/Fonts/*.ttf
+/Assets/_Project/Art/Fonts/*.otf
+
+# --- IDE 解决方案文件（Rider/Unity 自动生成）---
+*.slnx
+
+# --- 生成器报告（本地诊断，不入库）---
+/.reports/
