@@ -1,7 +1,10 @@
+using System;
 using PaperCoffin.Game.Core;
 using PaperCoffin.Game.Audio;
+using PaperCoffin.Game.World;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace PaperCoffin.Game.UI
@@ -45,7 +48,27 @@ namespace PaperCoffin.Game.UI
                 return;
             }
 
+            // 启动场景是 Calibration，此时 Mansion 的 UIManager / 素材库还没加载。
+            // 等 Mansion 场景加载完再自举，避免素材库取空后整段演出失效。
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+            TrySpawn(SceneManager.GetActiveScene());
+        }
+
+        private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            TrySpawn(scene);
+        }
+
+        private static void TrySpawn(Scene scene)
+        {
+            if (spawned || scene.name.IndexOf("Mansion", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return;
+            }
+
             spawned = true;
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
             var go = new GameObject("SkullAshSequence", typeof(SkullAshSequence));
             DontDestroyOnLoad(go);
         }
@@ -78,6 +101,32 @@ namespace PaperCoffin.Game.UI
         private void LoadSprites()
         {
             var library = uiManager != null ? uiManager.ArtLibrary : null;
+
+            // 场景切换后 FindObjectOfType 可能拿到上一个场景的 UIManager（其素材库为空），
+            // 这里在已加载对象里找一个真正带素材库的 UIManager，再退到素材库资产本身。
+            if (library == null)
+            {
+                var managers = Resources.FindObjectsOfTypeAll<UIManager>();
+                for (var i = 0; i < managers.Length; i++)
+                {
+                    if (managers[i] != null && managers[i].ArtLibrary != null)
+                    {
+                        uiManager = managers[i];
+                        library = managers[i].ArtLibrary;
+                        break;
+                    }
+                }
+            }
+
+            if (library == null)
+            {
+                var libraries = Resources.FindObjectsOfTypeAll<ItemArtLibrary>();
+                if (libraries.Length > 0)
+                {
+                    library = libraries[0];
+                }
+            }
+
             if (library == null)
             {
                 Debug.LogWarning("[PaperCoffin] SkullAshSequence 取不到 ItemArtLibrary，骷髅头贴图不可用。");
@@ -96,6 +145,10 @@ namespace PaperCoffin.Game.UI
             if (skullSprite == null || ashSprite == null)
             {
                 Debug.LogWarning("[PaperCoffin] SkullAshSequence 缺少 item_skull / item_bone_dust 素材。");
+            }
+            else
+            {
+                Debug.Log("[PaperCoffin] SkullAshSequence 素材就绪：item_skull / item_bone_dust");
             }
         }
 

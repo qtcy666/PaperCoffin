@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **3D 主干 macOS 构建与实机验收**（2026-11-26）：Unity 6000.6.6f1 arm64 构建成功，校准 → Mansion 全流程通过，包内中文字符缺失 0 次。
+- **macOS 中文方框**：运行时字体兜底加入 macOS 中文字体（PingFang / Hiragino / Heiti / Songti），并支持按 CJK 关键字枚举系统字体，命中 `Songti SC`。
+- **景深被构建剥离**：关闭 URP `StripUnusedPostProcessingVariantsAndResources`，恢复 `GaussianDepthOfField` 等后处理 shader。
+- **骷髅头演出缺素材**：`SkullAshSequence` 改为 Mansion 场景加载后自举，并保留素材库兜底查找。
+- 补充默认 Volume Profile（Depth of Field）与 Input Actions 预加载资产，避免 URP / InputSystem 引用缺失。
+
+### Known
+
+- Burst AOT 链接器在 macOS 上被系统拒绝执行（构建摘要 8 条告警），Unity 自动回退，不影响构建与运行。
+- Mac 中文字体暂用系统 `Songti SC`，与 Windows 端黑体字形不一致；后续可内置 Noto Sans SC 统一。
+- Mac 桥 ↔ Windows 包跨平台脑机联调仍未完成。
+
 ## [4.0-main-3d] - 2026-11-18
 
 ### Changed

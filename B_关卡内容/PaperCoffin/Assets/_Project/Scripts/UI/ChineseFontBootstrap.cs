@@ -24,10 +24,15 @@ namespace PaperCoffin.Game.UI
     {
         private const string ProjectFontAssetName = "PaperCoffinSC SDF";
 
-        /// <summary>系统兜底字体族（按优先级）。全部无需工程内字体文件。</summary>
+        /// <summary>
+        /// 系统兜底字体族（按优先级）。全部无需工程内字体文件。
+        /// macOS 的 TTC 字体族名有中英两种写法，两种都列上，避免只认 Windows 字体。
+        /// </summary>
         private static readonly string[] SystemFamilies =
         {
-            "Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Noto Sans SC"
+            "Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Noto Sans SC",
+            "PingFang SC", "苹方-简", "Hiragino Sans GB", "冬青黑体简体中文",
+            "Heiti SC", "STHeiti", "Songti SC", "宋体-简"
         };
 
         /// <summary>验证用探针字符：覆盖界面里最常见的中文。</summary>
@@ -184,8 +189,84 @@ namespace PaperCoffin.Game.UI
                 UnityEngine.Object.Destroy(created);
             }
 
+            // ③ 仍失败时枚举系统已安装字体，按 CJK 关键字挑一个简体中文字体。
+            //    覆盖没有写进候选、但系统实际可用的字体（不同 macOS / 精简 Windows）。
+            string[] installed;
+            try
+            {
+                installed = Font.GetOSInstalledFontNames();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[PaperCoffin] 系统字体枚举失败：" + e.Message);
+                installed = Array.Empty<string>();
+            }
+
+            for (var i = 0; i < installed.Length; i++)
+            {
+                if (!LooksLikeSimplifiedChinese(installed[i]))
+                {
+                    continue;
+                }
+
+                TMP_FontAsset created = null;
+                try
+                {
+                    created = TMP_FontAsset.CreateFontAsset(installed[i], "Regular", 90);
+                }
+                catch (Exception)
+                {
+                    created = null;
+                }
+
+                if (created != null && CanRenderChinese(created))
+                {
+                    Debug.Log("[PaperCoffin] 中文字体使用系统字体：" + installed[i]);
+                    return created;
+                }
+
+                if (created != null)
+                {
+                    UnityEngine.Object.Destroy(created);
+                }
+            }
+
             Debug.LogWarning("[PaperCoffin] 未能解析到可渲染中文的 TMP 字体，界面可能显示方框。");
             return null;
+        }
+
+        /// <summary>按字体族名判断是否为简体中文字体；排除繁体/日文变体。</summary>
+        private static bool LooksLikeSimplifiedChinese(string family)
+        {
+            if (string.IsNullOrEmpty(family))
+            {
+                return false;
+            }
+
+            if (family.IndexOf("TC", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                family.IndexOf("HK", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                family.IndexOf("繁", StringComparison.Ordinal) >= 0 ||
+                family.IndexOf("日", StringComparison.Ordinal) >= 0)
+            {
+                return false;
+            }
+
+            string[] keys =
+            {
+                "PingFang", "苹方", "Heiti", "黑体", "Hiragino", "冬青",
+                "Songti", "宋体", "YaHei", "雅黑", "SimHei",
+                "Noto Sans SC", "Noto Sans CJK", "Source Han Sans"
+            };
+
+            for (var i = 0; i < keys.Length; i++)
+            {
+                if (family.IndexOf(keys[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Dynamic 模式下 tryAddCharacter=true 会实时把字形加入图集，正好用来验活。</summary>
