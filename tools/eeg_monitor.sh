@@ -43,6 +43,12 @@ case "${1:-start}" in
       echo "已在运行：$URL"
       exit 0
     fi
+    # 监控台自带游戏推送，会和独立桥争用 9000；启动前接管
+    if pgrep -f "[b]ci_bridge.py" >/dev/null 2>&1; then
+      echo "检测到独立脑机桥（bci_bridge.py），先停止以释放 9000"
+      pkill -f "[b]ci_bridge.py" 2>/dev/null || true
+      sleep 1
+    fi
     if [ ! -x "$PY" ]; then
       echo "缺少 Python 环境：$PY"
       echo "请先执行： python3 -m venv .venv-bci && .venv-bci/bin/pip install muselsl numpy matplotlib"

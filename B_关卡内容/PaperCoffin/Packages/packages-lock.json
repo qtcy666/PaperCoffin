@@ -1,9 +1,9 @@
 {
   "dependencies": {
     "com.papercoffin.eegstress": {
-      "version": "file:../../../03_EEG/unity_package/EEGStress",
+      "version": "file:com.papercoffin.eegstress",
       "depth": 0,
-      "source": "local",
+      "source": "embedded",
       "dependencies": {}
     },
     "com.unity.2d.sprite": {
