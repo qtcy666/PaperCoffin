@@ -21,6 +21,7 @@ Xmuse / Muse 头环 -> 《纸灵》脑机桥
     python3 tools/bci_bridge.py                      # 自动扫描并连接头环(自动识别型号)
     python3 tools/bci_bridge.py -a <地址>            # 指定设备地址
     python3 tools/bci_bridge.py --model athena       # 强制按 Athena 协议连接
+    python3 tools/bci_bridge.py --host 0.0.0.0       # 跨机器联调：允许局域网游戏连入
 """
 
 import argparse
@@ -387,9 +388,11 @@ def main():
                    help="协议: auto 自动探测(默认) / athena / legacy")
     p.add_argument("--preset", default=None, help="Muse preset（默认自动）")
     p.add_argument("--port", type=int, default=GAME_PORT, help="游戏端口，默认 9000")
+    p.add_argument("--host", default=GAME_HOST,
+                   help="监听地址；跨机器联调用 0.0.0.0，默认仅本机 127.0.0.1")
     args = p.parse_args()
 
-    link = GameLink(port=args.port)
+    link = GameLink(host=args.host, port=args.port)
     if args.simulate:
         run_simulate(link, simulate_blink=args.simulate_blink)
         return 0

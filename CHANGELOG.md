@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- **跨平台脑机联调**（2026-12-03）：桥新增 `--host`（默认仍 127.0.0.1，跨机器用 0.0.0.0）；游戏新增 `bci_endpoint.json`，存在时自动把 StressDirector 切到 `TcpStressSource`，否则保持 Mock。
+- `StressDirector.UseSource()` 与 `TcpStressSource.Configure()`，支持运行时切换桥地址并正确迁移连接事件。
+- 新增 `B_关卡内容/docs/跨平台脑机联调说明.md`，覆盖同机、跨机器、防火墙与排障。
+
 ### Fixed
 
 - **3D 主干 macOS 构建与实机验收**（2026-11-26）：Unity 6000.6.6f1 arm64 构建成功，校准 → Mansion 全流程通过，包内中文字符缺失 0 次。

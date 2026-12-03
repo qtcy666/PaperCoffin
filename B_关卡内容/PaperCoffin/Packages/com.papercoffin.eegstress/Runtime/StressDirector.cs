@@ -64,6 +64,27 @@ namespace PaperCoffin.EEG
 
         public StressSourceBehaviour Source => source;
 
+        /// <summary>
+        /// 运行时切换数据源。用于「有 bci_endpoint.json 时接真实桥、否则保持 Mock」，
+        /// 不改变场景默认配置。旧源的事件订阅会在这里解除。
+        /// </summary>
+        public void UseSource(StressSourceBehaviour newSource)
+        {
+            if (newSource == null || newSource == source)
+            {
+                return;
+            }
+
+            if (source != null)
+            {
+                source.ConnectionChanged -= HandleConnectionChanged;
+            }
+
+            source = newSource;
+            source.ConnectionChanged += HandleConnectionChanged;
+            onConnectionChanged?.Invoke(IsConnected);
+        }
+
         private void Awake()
         {
             if (source == null) source = GetComponentInChildren<StressSourceBehaviour>();

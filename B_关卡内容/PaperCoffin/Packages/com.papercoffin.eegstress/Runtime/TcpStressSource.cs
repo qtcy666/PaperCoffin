@@ -50,6 +50,13 @@ namespace PaperCoffin.EEG
         public string Endpoint => host + ":" + port;
         public int DroppedFrames => _droppedFrames;
 
+        /// <summary>运行时指定桥地址（跨机器联调时由 BciEndpointBootstrap 调用）。</summary>
+        public void Configure(string newHost, int newPort)
+        {
+            if (!string.IsNullOrWhiteSpace(newHost)) host = newHost.Trim();
+            if (newPort > 0) port = newPort;
+        }
+
         [Serializable]
         private class BridgeFrame
         {
