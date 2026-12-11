@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470">
+  <rect x="0" y="0" width="960" height="470" fill="#fbfbfd"/>
+  <rect x="0" y="0" width="960" height="6" fill="#b3261e"/>
+
+  <text x="32" y="40" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="22" font-weight="700" fill="#1b1b1f">EEG 状态 → 既有暗角效果（本轮实测数值）</text>
+  <text x="32" y="66" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="13" fill="#5f6368">输入：FearSystemRelease/service/server.py 公开合成示例（确定性正弦波，mode=replay, simulated=true）　·　会话 14759771-…</text>
+  <rect x="32" y="78" width="896" height="30" rx="4" fill="#fff4e5" stroke="#e8b96a"/>
+  <text x="44" y="98" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="13" fill="#8a5a00">本图是数值证据图，<tspan font-weight="700">不是游戏画面截图</tspan>：本环境 batchmode -nographics 无图形输出，游戏截图待现场补拍。</text>
+
+  <!-- 纵轴刻度：vignetteAlpha -->
+  <g font-family="Microsoft YaHei, SimHei, sans-serif" font-size="11" fill="#80868b">
+    <text x="32" y="148">暗角 alpha</text>
+    <line x1="110" y1="150" x2="920" y2="150" stroke="#e3e5e8"/>
+    <text x="60" y="154">0.50</text>
+    <line x1="110" y1="205" x2="920" y2="205" stroke="#e3e5e8"/>
+    <text x="60" y="209">0.35</text>
+    <line x1="110" y1="260" x2="920" y2="260" stroke="#e3e5e8"/>
+    <text x="60" y="264">0.20</text>
+  </g>
+
+  <!-- 效果值折线：0.200 0.368 0.287 0.377 0.276 0.374 -> y = 150 + (0.50-v)/0.30*110 -->
+  <polyline points="150,260 300,198 450,228 600,195 750,232 900,196"
+            fill="none" stroke="#3c4043" stroke-width="2.5"/>
+  <g fill="#3c4043">
+    <circle cx="150" cy="260" r="5"/><circle cx="300" cy="198" r="6"/>
+    <circle cx="450" cy="228" r="5"/><circle cx="600" cy="195" r="5"/>
+    <circle cx="750" cy="232" r="6"/><circle cx="900" cy="196" r="5"/>
+  </g>
+  <g font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12" font-weight="700" fill="#1b1b1f">
+    <text x="132" y="282">0.200</text><text x="282" y="190">0.368</text>
+    <text x="432" y="248">0.287</text><text x="582" y="187">0.377</text>
+    <text x="732" y="252">0.276</text><text x="874" y="188">0.374</text>
+  </g>
+
+  <!-- 状态轴 -->
+  <line x1="120" y1="320" x2="925" y2="320" stroke="#c9ccd1" stroke-width="2"/>
+  <g font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12" text-anchor="middle">
+    <!-- 1 warmup -->
+    <rect x="102" y="332" width="96" height="26" rx="13" fill="#eceff1"/>
+    <text x="150" y="350" fill="#3c4043">UNKNOWN</text>
+    <text x="150" y="374" fill="#5f6368">seq=5 · warmup</text>
+    <text x="150" y="392" fill="#5f6368">贡献 0.000</text>
+    <!-- 2 FEAR -->
+    <rect x="252" y="332" width="96" height="26" rx="13" fill="#fde8e6"/>
+    <text x="300" y="350" fill="#b3261e" font-weight="700">FEAR</text>
+    <text x="300" y="374" fill="#5f6368">seq=18 · p=0.744</text>
+    <text x="300" y="392" fill="#b3261e" font-weight="700">贡献 0.350</text>
+    <!-- 3 NON_FEAR -->
+    <rect x="402" y="332" width="96" height="26" rx="13" fill="#e6f0fd"/>
+    <text x="450" y="350" fill="#1a56b0">NON_FEAR</text>
+    <text x="450" y="374" fill="#5f6368">seq=76 · p=0.040</text>
+    <text x="450" y="392" fill="#5f6368">贡献 0.000</text>
+    <!-- 4 signal_quality -->
+    <rect x="552" y="332" width="96" height="26" rx="13" fill="#eceff1"/>
+    <text x="600" y="350" fill="#3c4043">UNKNOWN</text>
+    <text x="600" y="374" fill="#5f6368">seq=108</text>
+    <text x="600" y="392" fill="#5f6368">signal_quality</text>
+    <!-- 5 revoked -->
+    <rect x="702" y="332" width="96" height="26" rx="13" fill="#eceff1"/>
+    <text x="750" y="350" fill="#3c4043">UNKNOWN</text>
+    <text x="750" y="374" fill="#5f6368">window_expired</text>
+    <text x="750" y="392" fill="#5f6368">贡献 0.000</text>
+    <!-- 6 restart -->
+    <rect x="852" y="332" width="96" height="26" rx="13" fill="#fde8e6"/>
+    <text x="900" y="350" fill="#b3261e" font-weight="700">FEAR</text>
+    <text x="900" y="374" fill="#5f6368">重启 seq=18</text>
+    <text x="900" y="392" fill="#b3261e" font-weight="700">贡献 0.350</text>
+  </g>
+  <g fill="#9aa0a6">
+    <circle cx="150" cy="320" r="4"/><circle cx="300" cy="320" r="4"/><circle cx="450" cy="320" r="4"/>
+    <circle cx="600" cy="320" r="4"/><circle cx="750" cy="320" r="4"/><circle cx="900" cy="320" r="4"/>
+  </g>
+
+  <rect x="32" y="412" width="896" height="42" rx="4" fill="#eef7ee" stroke="#a8d5b5"/>
+  <text x="44" y="430" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="13" fill="#1e5631">按钮并行：buttonEffect=on 贯穿全部 26 条证据行（含 FEAR → UNKNOWN）；game 原有压力 baseStress01 0.200→0.623 从未被 EEG 清零。</text>
+  <text x="44" y="448" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="13" fill="#1e5631">场景重进：receivers=1，新绑定 callbacks=2（旧 19）；服务重启换新 session，效果恢复。PlayMode 自检 Passed 1/1（29.05s）。</text>
+</svg>

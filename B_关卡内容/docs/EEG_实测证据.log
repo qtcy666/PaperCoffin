@@ -1,0 +1,50 @@
+# PaperCoffin × Athena EEG 实测证据（本机自动导出，未手工编造）
+# 来源: D:/Unity_Hub/athena_playmode.log
+# 命令: Unity 6000.6.6f1 -batchmode -nographics -runTests -testPlatform PlayMode -testFilter AthenaFearIntegrationTests
+# 输入: FearSystemRelease/service/server.py --demo --port 18767（公开合成示例，确定性正弦波，mode=replay, simulated=true）
+# 结果: D:/Unity_Hub/athena_playmode_results.xml -> Passed 1/1, duration 29.0522595s
+# 说明: [Athena sample] 为绑定脚本每条状态消息的证据行；ATHENA_PROBE 为 PlayMode 自检节点。
+#       seq=0 表示接收器本地撤销（时效/断连/停用），不是服务消息。
+
+ATHENA_PROBE service=start pid=37680 dir=D:\Unity_Hub\纸灵\FearSystemRelease
+[Athena sample] session=- seq=0 state=UNKNOWN reason=not_connected p=null eeg=off contribution=0.000 baseStress01=0.000 ambientIntensity=-1.000 vignetteAlpha=-1.000 buttonEffect=off callbacks=1
+[Athena sample] session=- seq=0 state=UNKNOWN reason=not_connected p=null eeg=off contribution=0.000 baseStress01=0.000 ambientIntensity=-1.000 vignetteAlpha=-1.000 buttonEffect=on callbacks=1
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=5 state=UNKNOWN reason=warmup p=null eeg=off contribution=0.000 baseStress01=0.200 ambientIntensity=0.000 vignetteAlpha=0.200 buttonEffect=on callbacks=2
+ATHENA_PROBE first_reading_warmup seq=5 session=14759771-6d4f-4df3-84e5-ea4348e84704 state=UNKNOWN reason=warmup serviceUnknownReason=warmup eegContribution=0.000 baseStress01=0.200 ambientIntensity=0.000 vignetteAlpha=0.200 buttonEffect=on callbacks=2
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=18 state=FEAR reason=- p=0.744 eeg=on contribution=0.350 baseStress01=0.207 ambientIntensity=0.205 vignetteAlpha=0.262 buttonEffect=on callbacks=3
+ATHENA_PROBE FEAR_settled seq=18 session=14759771-6d4f-4df3-84e5-ea4348e84704 state=FEAR reason=- serviceUnknownReason=warmup eegContribution=0.350 baseStress01=0.217 ambientIntensity=0.561 vignetteAlpha=0.368 buttonEffect=on callbacks=3
+ATHENA_PROBE screenshot=requested path=D:/Unity_Hub\athena_fear_capture.png
+[Athena sample] session=- seq=0 state=UNKNOWN reason=window_expired p=null eeg=off contribution=0.000 baseStress01=0.239 ambientIntensity=0.585 vignetteAlpha=0.375 buttonEffect=on callbacks=4
+[Athena sample] session=- seq=0 state=UNKNOWN reason=service_timeout p=null eeg=off contribution=0.000 baseStress01=0.239 ambientIntensity=0.584 vignetteAlpha=0.375 buttonEffect=on callbacks=5
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=43 state=UNKNOWN reason=stream_timeout p=null eeg=off contribution=0.000 baseStress01=0.239 ambientIntensity=0.584 vignetteAlpha=0.375 buttonEffect=on callbacks=6
+ATHENA_PROBE contribution_revoked seq=43 session=14759771-6d4f-4df3-84e5-ea4348e84704 state=UNKNOWN reason=stream_timeout serviceUnknownReason=stream_timeout eegContribution=0.000 baseStress01=0.254 ambientIntensity=0.252 vignetteAlpha=0.276 buttonEffect=on callbacks=6
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=61 state=UNKNOWN reason=warmup p=null eeg=off contribution=0.000 baseStress01=0.267 ambientIntensity=0.263 vignetteAlpha=0.279 buttonEffect=on callbacks=7
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=76 state=NON_FEAR reason=- p=0.040 eeg=off contribution=0.000 baseStress01=0.294 ambientIntensity=0.289 vignetteAlpha=0.287 buttonEffect=on callbacks=8
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=100 state=FEAR reason=- p=0.601 eeg=on contribution=0.350 baseStress01=0.342 ambientIntensity=0.336 vignetteAlpha=0.301 buttonEffect=on callbacks=9
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=101 state=NON_FEAR reason=- p=0.432 eeg=off contribution=0.000 baseStress01=0.344 ambientIntensity=0.395 vignetteAlpha=0.319 buttonEffect=on callbacks=10
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=103 state=FEAR reason=- p=0.479 eeg=on contribution=0.350 baseStress01=0.348 ambientIntensity=0.418 vignetteAlpha=0.325 buttonEffect=on callbacks=11
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=105 state=NON_FEAR reason=- p=0.437 eeg=off contribution=0.000 baseStress01=0.353 ambientIntensity=0.525 vignetteAlpha=0.358 buttonEffect=on callbacks=12
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=106 state=FEAR reason=- p=0.516 eeg=on contribution=0.350 baseStress01=0.355 ambientIntensity=0.533 vignetteAlpha=0.360 buttonEffect=on callbacks=13
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=108 state=UNKNOWN reason=signal_quality p=null eeg=off contribution=0.000 baseStress01=0.359 ambientIntensity=0.589 vignetteAlpha=0.377 buttonEffect=on callbacks=14
+ATHENA_PROBE service_unknown_signal_quality seq=108 session=14759771-6d4f-4df3-84e5-ea4348e84704 state=UNKNOWN reason=signal_quality serviceUnknownReason=signal_quality eegContribution=0.000 baseStress01=0.359 ambientIntensity=0.589 vignetteAlpha=0.377 buttonEffect=on callbacks=14
+[Athena sample] session=14759771-6d4f-4df3-84e5-ea4348e84704 seq=117 state=FEAR reason=- p=0.743 eeg=on contribution=0.350 baseStress01=0.379 ambientIntensity=0.377 vignetteAlpha=0.313 buttonEffect=on callbacks=15
+[Athena sample] session=- seq=0 state=UNKNOWN reason=window_expired p=null eeg=off contribution=0.000 baseStress01=0.481 ambientIntensity=0.824 vignetteAlpha=0.447 buttonEffect=on callbacks=16
+ATHENA_PROBE button_survives_FEAR_to_UNKNOWN seq=0 session= state=UNKNOWN reason=window_expired serviceUnknownReason=signal_quality eegContribution=0.000 baseStress01=0.481 ambientIntensity=0.824 vignetteAlpha=0.447 buttonEffect=on callbacks=16
+ATHENA_PROBE service=stop
+[Athena sample] session=- seq=0 state=UNKNOWN reason=service_timeout p=null eeg=off contribution=0.000 baseStress01=0.481 ambientIntensity=0.823 vignetteAlpha=0.447 buttonEffect=on callbacks=17
+ATHENA_PROBE service_exit seq=0 session= state=UNKNOWN reason=service_timeout serviceUnknownReason=signal_quality eegContribution=0.000 baseStress01=0.498 ambientIntensity=0.510 vignetteAlpha=0.353 buttonEffect=on callbacks=17
+ATHENA_PROBE service=start pid=32580 dir=D:\Unity_Hub\纸灵\FearSystemRelease
+[Athena sample] session=1256b448-7941-4f18-99f6-5d85e9e75fa4 seq=5 state=UNKNOWN reason=warmup p=null eeg=off contribution=0.000 baseStress01=0.552 ambientIntensity=0.545 vignetteAlpha=0.363 buttonEffect=on callbacks=18
+[Athena sample] session=1256b448-7941-4f18-99f6-5d85e9e75fa4 seq=18 state=FEAR reason=- p=0.744 eeg=on contribution=0.350 baseStress01=0.586 ambientIntensity=0.579 vignetteAlpha=0.374 buttonEffect=on callbacks=19
+ATHENA_PROBE service_restart_recovered seq=18 session=1256b448-7941-4f18-99f6-5d85e9e75fa4 state=FEAR reason=- serviceUnknownReason=warmup eegContribution=0.350 baseStress01=0.614 ambientIntensity=0.953 vignetteAlpha=0.486 buttonEffect=on callbacks=19
+ATHENA_PROBE start_menu_new_game seq=18 session=1256b448-7941-4f18-99f6-5d85e9e75fa4 state=FEAR reason=- serviceUnknownReason=warmup eegContribution=0.350 baseStress01=0.623 ambientIntensity=0.965 vignetteAlpha=0.489 buttonEffect=on callbacks=19
+[Athena sample] session=- seq=0 state=UNKNOWN reason=receiver_disabled p=null eeg=off contribution=0.000 baseStress01=0.624 ambientIntensity=0.965 vignetteAlpha=0.490 buttonEffect=on callbacks=20
+[Athena sample] session=- seq=0 state=UNKNOWN reason=not_connected p=null eeg=off contribution=0.000 baseStress01=0.000 ambientIntensity=-1.000 vignetteAlpha=-1.000 buttonEffect=off callbacks=1
+[Athena sample] session=1256b448-7941-4f18-99f6-5d85e9e75fa4 seq=31 state=FEAR reason=- p=0.743 eeg=on contribution=0.350 baseStress01=0.000 ambientIntensity=-1.000 vignetteAlpha=-1.000 buttonEffect=off callbacks=2
+ATHENA_PROBE scene_reload oldCallbacks=19 newCallbacks=2 receivers=1 seq=31 state=FEAR reason=-
+[Athena sample] session=1256b448-7941-4f18-99f6-5d85e9e75fa4 seq=31 state=FEAR reason=- p=0.743 eeg=on contribution=0.350 baseStress01=0.200 ambientIntensity=0.000 vignetteAlpha=0.200 buttonEffect=on callbacks=2
+ATHENA_PROBE scene_reload_button_on seq=31 session=1256b448-7941-4f18-99f6-5d85e9e75fa4 state=FEAR reason=- serviceUnknownReason= eegContribution=0.350 baseStress01=0.200 ambientIntensity=0.000 vignetteAlpha=0.200 buttonEffect=on callbacks=2
+ATHENA_PROBE summary fearSeq=18 fearVignetteAlpha=0.368 fearAmbientIntensity=0.561 fearBaseStress01=0.217 revokedVignetteAlpha=0.276 fearContribution=0.350
+ATHENA_PROBE service=stop
+[Athena sample] session=- seq=0 state=UNKNOWN reason=service_disconnected p=null eeg=off contribution=0.000 baseStress01=0.200 ambientIntensity=0.065 vignetteAlpha=0.219 buttonEffect=on callbacks=3
+[Athena sample] session=- seq=0 state=UNKNOWN reason=receiver_disabled p=null eeg=off contribution=0.000 baseStress01=0.200 ambientIntensity=0.121 vignetteAlpha=0.236 buttonEffect=on callbacks=4

@@ -3,6 +3,7 @@
     "rootNamespace": "PaperCoffin.Game",
     "references": [
         "PaperCoffin.EEG",
+        "PaperCoffin.FearSystem",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "Unity.RenderPipelines.Core.Runtime",

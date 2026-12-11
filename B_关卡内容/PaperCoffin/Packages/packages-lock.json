@@ -1,10 +1,19 @@
 {
   "dependencies": {
     "com.papercoffin.eegstress": {
-      "version": "file:../../../03_EEG/unity_package/EEGStress",
+      "version": "file:com.papercoffin.eegstress",
       "depth": 0,
-      "source": "local",
+      "source": "embedded",
       "dependencies": {}
+    },
+    "com.papercoffin.fear-system": {
+      "version": "file:com.papercoffin.fear-system",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0"
+      }
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",

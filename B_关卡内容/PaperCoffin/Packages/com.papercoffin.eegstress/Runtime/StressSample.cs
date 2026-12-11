@@ -33,6 +33,19 @@ namespace PaperCoffin.EEG
         /// <summary>服务端当前连接的客户端数，调试用。</summary>
         public int clients;
 
+        // ── 可选：头环陀螺仪姿态（对峙视角用，单位「度」） ──────────────────
+        // 这四个字段是「向后兼容的可选扩展」：旧版桥服务 / Mock 不下发时，
+        // JsonUtility 会把数值填 0、bool 填 false，gyroValid=false 即视为无陀螺仪，
+        // GyroLookInput 自动退回纯鼠标，压力玩法完全不受影响。
+        /// <summary>头部偏航角，右转为正（度）。仅 gyroValid 为真时有效。</summary>
+        public float gyroYaw;
+        /// <summary>头部俯仰角，抬头为正（度）。</summary>
+        public float gyroPitch;
+        /// <summary>头部横滚角（度），对峙视角暂不使用，预留给后续玩法。</summary>
+        public float gyroRoll;
+        /// <summary>本帧是否带有效姿态数据。false = 该来源没有陀螺仪 / 数据不可信。</summary>
+        public bool gyroValid;
+
         /// <summary>该帧是否可用于驱动玩法。</summary>
         public bool IsUsable => quality >= 0.3f;
 
@@ -42,7 +55,8 @@ namespace PaperCoffin.EEG
         public static StressSample Empty => new StressSample
         {
             seq = -1, t = 0f, stress = 0f, calm = 100f, quality = 0f,
-            mode = "none", source = "none", clients = 0
+            mode = "none", source = "none", clients = 0,
+            gyroYaw = 0f, gyroPitch = 0f, gyroRoll = 0f, gyroValid = false
         };
 
         public override string ToString()

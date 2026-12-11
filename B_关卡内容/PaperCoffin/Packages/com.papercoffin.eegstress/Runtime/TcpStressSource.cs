@@ -15,6 +15,9 @@ namespace PaperCoffin.EEG
     /// 主线桥是<strong>服务端</strong>，监听 127.0.0.1:9000，按行下发 JSON：
     /// {"fear":0.83,"target":"none","blink":false,"jaw":false}
     /// 本组件作为客户端连入，把 fear 换算成 0-100 的压力值 Publish 给 StressDirector。
+    /// 若头环带陀螺仪，桥可额外下发同层的
+    /// {"gyroYaw":12.5,"gyroPitch":-4.0,"gyroRoll":0,"gyroValid":true}（单位：度）。
+    /// 这些是可选字段：不下发时 gyroValid=false，对峙视角自动退回纯鼠标。
     ///
     /// 与 WebSocketStressSource 并存：两者都继承 StressSourceBehaviour，
     /// StressDirector.source 同一时刻只指向其中一个。场景默认是 Mock / WebSocket，
@@ -57,6 +60,11 @@ namespace PaperCoffin.EEG
             public string target;
             public bool blink;
             public bool jaw;
+            // 可选：头环陀螺仪姿态（度）。旧桥不带这几个字段时自动为 0/false。
+            public float gyroYaw;
+            public float gyroPitch;
+            public float gyroRoll;
+            public bool gyroValid;
         }
 
         private void Start()
@@ -159,7 +167,11 @@ namespace PaperCoffin.EEG
                     quality = 0.9f,
                     mode = "tcp:9000",
                     source = "bci-bridge",
-                    clients = 1
+                    clients = 1,
+                    gyroYaw = frame.gyroYaw,
+                    gyroPitch = frame.gyroPitch,
+                    gyroRoll = frame.gyroRoll,
+                    gyroValid = frame.gyroValid
                 });
             }
             base.Update();
