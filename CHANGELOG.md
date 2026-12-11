@@ -10,6 +10,11 @@
 - `StressDirector.UseSource()` 与 `TcpStressSource.Configure()`，支持运行时切换桥地址并正确迁移连接事件。
 - 新增 `B_关卡内容/docs/跨平台脑机联调说明.md`，覆盖同机、跨机器、防火墙与排障。
 
+### Changed
+
+- **合并队友关卡/EEG 分支**（2026-12-11，`b303b8d`）：对峙姿态、正面四阶段突脸、陀螺仪视角、Athena EEG 恐惧状态绑定；保留 main 的跨平台 TCP 接入。
+- 合并后重建 Mac 包：`PaperCoffin-macOS-arm64_2026-12-11_merge.zip`（112 MB，SHA256 `61937a48c005575014e98101667f4620e73e55beb5ce397f70d48170f44867a9`）。
+
 ### Fixed
 
 - **3D 主干 macOS 构建与实机验收**（2026-11-26）：Unity 6000.6.6f1 arm64 构建成功，校准 → Mansion 全流程通过，包内中文字符缺失 0 次。
