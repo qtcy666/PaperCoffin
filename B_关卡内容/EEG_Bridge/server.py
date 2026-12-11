@@ -11,6 +11,15 @@
     {"seq":123,"t":12.345,"stress":42.5,"calm":57.5,"quality":0.98,
      "mode":"mock:rising","source":"mock","clients":1}
 
+可选陀螺仪扩展(头环带 IMU 时才有这几个键, 没有时帧与上面完全一致):
+    {...,"gyroYaw":12.5,"gyroPitch":-4.0,"gyroRoll":0.0,"gyroValid":true}
+    单位「度」; yaw 右转为正, pitch 抬头为正. 超过 1.5s 收不到姿态即视为掉线,
+    Unity 侧 GyroLookInput 会自动退回纯鼠标, 视角不跳、玩法不中断.
+
+    真机接入: 启动加 --gyro-udp-port 9001, 头环 SDK 往 127.0.0.1:9001 发
+    {"yaw":12.5,"pitch":-4.0,"roll":0.0} 即可, 不需要改 Unity 代码.
+    无硬件验收: 启动加 --simulate-gyro, 桥会自己演一段缓慢摆头.
+
 客户端可上行命令(可选, 让游戏事件反过来驱动信号源):
     {"cmd":"pulse","intensity":0.9}     触发一次惊吓峰值
     {"cmd":"mode","mode":"calm"}         切换 Mock 模式
@@ -19,6 +28,8 @@
     python -m bridge.server                       # Mock, 默认 rising
     python -m bridge.server --mode spike --hz 30
     python -m bridge.server --source brainflow --board 39 --serial COM3
+    python -m bridge.server --simulate-gyro       # 无硬件验收「有陀螺仪」分支
+    python -m bridge.server --gyro-udp-port 9001  # 接真头环姿态(SDK 发 UDP JSON)
 运行中热键: 1=平静 2=逼近 3=惊吓 4=呼吸 5=噪声 | 空格=惊吓峰值 | q=退出
 """
 
@@ -27,6 +38,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import socket
 import sys
 import threading
 import time
@@ -49,18 +61,86 @@ HOTKEYS = {"1": "calm", "2": "rising", "3": "spike", "4": "breath", "5": "noise"
 
 
 # --------------------------------------------------------------------------- #
+# 可选: 头环陀螺仪姿态入口 (UDP)
+# --------------------------------------------------------------------------- #
+
+
+class GyroUdpReceiver:
+    """接收头环 SDK 发来的姿态 JSON; 超时没数据即视为「没有陀螺仪」.
+
+    不写死某一家 SDK: 不同头环输出欧拉角 / 四元数 / 角速度的格式都不同,
+    统一接入点定为「谁都能发的一行 UDP JSON」, 厂商适配留在 SDK 侧的小脚本里.
+    """
+
+    def __init__(self, port: int | None, stale_after: float = 1.5):
+        self._stale = float(stale_after)
+        self._latest = (0.0, 0.0, 0.0)
+        self._last = -1e9
+        self._lock = threading.Lock()
+        self._sock = None
+        self._thread = None
+        if not port:
+            return
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", int(port)))
+        sock.settimeout(0.5)
+        self._sock = sock
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+        self._thread.start()
+        print(f"[bridge] 陀螺仪 UDP 入口: 127.0.0.1:{port}")
+
+    def _loop(self) -> None:
+        while self._sock is not None:
+            try:
+                data, _addr = self._sock.recvfrom(2048)
+            except socket.timeout:
+                continue
+            except OSError:
+                return
+            try:
+                obj = json.loads(data.decode("utf-8"))
+                yaw = float(obj.get("yaw", 0.0))
+                pitch = float(obj.get("pitch", 0.0))
+                roll = float(obj.get("roll", 0.0))
+            except (ValueError, TypeError, AttributeError):
+                continue
+            with self._lock:
+                self._latest = (yaw, pitch, roll)
+                self._last = time.perf_counter()
+
+    def read(self):
+        """返回 (yaw, pitch, roll, valid)。超过 stale_after 无新包则 valid=False。"""
+        with self._lock:
+            if self._thread is None or time.perf_counter() - self._last > self._stale:
+                return 0.0, 0.0, 0.0, False
+            yaw, pitch, roll = self._latest
+            return yaw, pitch, roll, True
+
+    def stop(self) -> None:
+        sock, self._sock = self._sock, None
+        if sock is not None:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+
+# --------------------------------------------------------------------------- #
 # 桥接核心
 # --------------------------------------------------------------------------- #
 
 
 class Bridge:
-    def __init__(self, source: StressSource, hz: float = 20.0):
+    def __init__(self, source: StressSource, hz: float = 20.0,
+                 gyro: GyroUdpReceiver | None = None):
         self.source = source
         self.period = 1.0 / max(0.5, float(hz))
         self.clients: set = set()
         self.seq = 0
         self.t0 = time.perf_counter()
         self._stop = asyncio.Event()
+        self.gyro = gyro
 
     # -- 连接 --------------------------------------------------------------- #
 
@@ -100,6 +180,13 @@ class Bridge:
         nxt = time.perf_counter()
         while not self._stop.is_set():
             sample = self.source.read()
+            if self.gyro is not None:
+                gy, gp, gr, ok = self.gyro.read()
+                if ok:
+                    sample.gyro_yaw = gy
+                    sample.gyro_pitch = gp
+                    sample.gyro_roll = gr
+                    sample.gyro_valid = True
             payload = json.dumps(
                 sample.to_json_dict(self.seq, time.perf_counter() - self.t0,
                                     self.source.name, len(self.clients)),
@@ -173,14 +260,16 @@ def build_source(args) -> StressSource:
         src = sources_mod.BrainFlowSource(board_id=args.board, serial_port=args.serial,
                                           baseline_sec=args.baseline)
     else:
-        src = sources_mod.MockSource(mode=args.mode, seed=args.seed, tau=args.tau)
+        src = sources_mod.MockSource(mode=args.mode, seed=args.seed, tau=args.tau,
+                                     simulate_gyro=args.simulate_gyro)
     return src
 
 
 async def main_async(args) -> int:
     source = build_source(args)
     source.start()
-    bridge = Bridge(source, hz=args.hz)
+    gyro = GyroUdpReceiver(args.gyro_udp_port)
+    bridge = Bridge(source, hz=args.hz, gyro=gyro)
 
     print(f"[bridge] source={source.name} hz={args.hz:g} "
           f"监听 ws://{args.host}:{args.port}")
@@ -197,6 +286,7 @@ async def main_async(args) -> int:
             ticker.cancel()
 
     source.stop()
+    gyro.stop()
     print(f"[bridge] 已停止, 共推送 {bridge.seq} 帧")
     return 0
 
@@ -215,6 +305,11 @@ def main(argv=None) -> int:
     hw.add_argument("--board", type=int, default=None, help="BrainFlow board_id, 默认 Muse 2")
     hw.add_argument("--serial", default="", help="串口, 如 COM3")
     hw.add_argument("--baseline", type=float, default=20.0, help="静息校准秒数")
+    imu = parser.add_argument_group("陀螺仪视角（可选，不开启则游戏走纯鼠标）")
+    imu.add_argument("--simulate-gyro", action="store_true",
+                     help="无硬件时模拟缓慢摆头，用于验收「有陀螺仪」分支")
+    imu.add_argument("--gyro-udp-port", type=int, default=None,
+                     help="头环 SDK 往 127.0.0.1:该端口发 {yaw,pitch,roll}（度）")
     args = parser.parse_args(argv)
 
     try:

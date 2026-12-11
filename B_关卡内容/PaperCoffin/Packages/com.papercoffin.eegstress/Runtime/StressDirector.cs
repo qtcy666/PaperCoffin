@@ -47,8 +47,22 @@ namespace PaperCoffin.EEG
         /// <summary>当前压力值 0-100（已过本组件的平滑）。</summary>
         public float Stress { get; private set; }
 
+        /// <summary>
+        /// EEG 恐惧状态的独立叠加贡献（0-1），由 <c>AthenaFearBinding</c> 独占写入：
+        /// FEAR 时置为配置值，NON_FEAR / UNKNOWN / 绑定停用时归零。
+        ///
+        /// 关键：它只叠加在 <see cref="Stress01"/> 这个「画面出口」上，<b>不改变 <see cref="Stress"/></b>。
+        /// 所以游戏原有的压力来源（Mock 模拟、玩法事件、玩家按钮）贡献永远不会被 EEG 撤销或覆盖；
+        /// EEG 失效时画面只是退回原有压力对应的强度，而不是被关掉。
+        /// 不序列化：场景重进自动归零，避免残留上一轮的 EEG 贡献。
+        /// </summary>
+        [System.NonSerialized] public float EegFearContribution;
+
         /// <summary>归一化压力值 0-1，可直接喂给后处理插值/动画曲线。</summary>
-        public float Stress01 => Mathf.Clamp01(Stress * 0.01f);
+        public float Stress01 => Mathf.Clamp01(Stress * 0.01f + EegFearContribution);
+
+        /// <summary>不含 EEG 贡献的原有压力（0-1），调试与证据链用。</summary>
+        public float BaseStress01 => Mathf.Clamp01(Stress * 0.01f);
 
         /// <summary>是否处于惊吓状态（带滞回）。</summary>
         public bool IsPanic { get; private set; }

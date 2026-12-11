@@ -124,6 +124,134 @@ namespace PaperCoffin.Editor
             Debug.Log("[SpiritPreviewRenderer] 完成 → " + OutDir);
         }
 
+        /// <summary>
+        /// 姿态层对比图：同一机位分别渲「绑定 T-pose / 垂手僵立 / 贴脸前伸」，
+        /// 用于人眼确认程序化姿态求解后的手臂方向确实朝下、前伸确实朝正脸。
+        /// 用法：-batchmode -executeMethod PaperCoffin.Editor.SpiritPreviewRenderer.RenderPoseComparison -quit
+        /// </summary>
+        [MenuItem("PaperCoffin/Diagnostics/Render Spirit Pose Comparison")]
+        public static void RenderPoseComparison()
+        {
+            Directory.CreateDirectory(OutDir);
+            var sb = new StringBuilder();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var cam = new GameObject("PoseCam").AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.007f, 0.006f, 0.008f);
+            cam.fieldOfView = Fov;
+            cam.nearClipPlane = 0.04f;
+            cam.farClipPlane = 150f;
+            cam.transform.position = new Vector3(0f, CameraEyeY, 0f);
+            cam.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+
+            BuildVoid();
+            BuildLights();
+
+            var prefab = Resources.Load<GameObject>("Art/Spirit3D/paper-spirit-maw-closed");
+            if (prefab == null) { Debug.LogError("[姿态预览] 找不到纸灵 FBX"); return; }
+
+            var names = new[] { "pose_00_bind", "pose_01_drop", "pose_02_reach" };
+            for (var mode = 0; mode < 3; mode++)
+            {
+                var root = new GameObject("Pose_Root").transform;
+                var pivot = new GameObject("Pose_Pivot").transform;
+                pivot.SetParent(root, false);
+                pivot.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+                var inst = (GameObject)Object.Instantiate(prefab);
+                inst.transform.SetParent(pivot, false);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one;
+
+                ApplyMaterials(inst.transform, sb);
+                var rends = inst.GetComponentsInChildren<Renderer>(true);
+                var b = VisibleBounds(rends);
+                var scale = SpiritHeight / Mathf.Max(b.size.y, 0.001f);
+                pivot.localPosition = -b.center;
+                root.localScale = Vector3.one * scale;
+
+                // 与 08_full_body 完全相同的固定机位，三张图可直接对比。
+                var dir = Quaternion.Euler(0f, 180f, 0f) * Vector3.forward;
+                var pos = cam.transform.position + dir * 4.2f;
+                pos.y = 1.025f;
+                root.position = pos;
+                root.rotation = Quaternion.LookRotation(
+                    new Vector3(cam.transform.position.x - pos.x, 0f,
+                                cam.transform.position.z - pos.z).normalized, Vector3.up);
+
+                // root 的世界变换定好之后再求解（求解用的是世界方向）。
+                if (mode > 0) ApplyPoseArms(inst.transform, mode);
+
+                Physics.SyncTransforms();
+                Canvas.ForceUpdateCanvases();
+                var headPos = HeadCenter(inst.transform, root.position);
+                AimLights(cam, headPos, false);
+                SetupThroat(cam, headPos, false);
+                Shot(cam, OutDir + "/_pose_warmup.png");
+                Shot(cam, OutDir + "/" + names[mode] + ".png");
+                Debug.Log("[姿态预览] 已出图 " + names[mode] + "  mode=" + mode);
+                Object.DestroyImmediate(root.gameObject);
+            }
+            File.WriteAllText(OutDir + "/pose_dump.txt", sb.ToString());
+        }
+
+        /// <summary>
+        /// 与 Ghost3DConfrontationDirector.RebuildPoseBases 同一套求解：
+        /// 骨架几何定方向 + FromToRotation 反算上臂局部 delta。
+        /// mode：1=垂手（10° 僵硬微张），2=贴脸前伸。
+        /// </summary>
+        private static void ApplyPoseArms(Transform modelRoot, int mode)
+        {
+            var all = modelRoot.GetComponentsInChildren<Transform>(true);
+            var hip = FindBone(all, "hips");
+            var head = FindBone(all, "head");
+            var sl = FindBone(all, "shoulder.L");
+            var sr = FindBone(all, "shoulder.R");
+            if (hip == null || head == null || sl == null || sr == null)
+            {
+                Debug.LogError("[姿态预览] 缺少 hips/head/shoulder 基准骨骼");
+                return;
+            }
+
+            var up = (head.position - hip.position).normalized;
+            var right = (sr.position - sl.position).normalized;
+            var down = -up;
+            var fwd = Vector3.Cross(right, up).normalized;   // +Z = 正脸（FacingCamera 约定）
+            var s = Mathf.Sin(10f * Mathf.Deg2Rad);
+            var c = Mathf.Cos(10f * Mathf.Deg2Rad);
+
+            for (var i = 0; i < 2; i++)
+            {
+                var side = i == 0 ? "L" : "R";
+                var sign = i == 0 ? -1f : 1f;
+                var upper = FindBone(all, "upper_arm." + side);
+                var lower = FindBone(all, "lower_arm." + side);
+                if (upper == null || lower == null || upper.parent == null) continue;
+
+                var target = mode == 1
+                    ? (down * c + right * (s * sign)).normalized
+                    : (fwd * 0.88f + down * 0.28f + right * (0.22f * sign)).normalized;
+
+                var rest = upper.localRotation;
+                var P = upper.parent.rotation;
+                upper.localRotation = rest;
+                var d = (Quaternion.Inverse(P * rest) * (lower.position - upper.position)).normalized;
+                upper.localRotation = rest;
+
+                var want = Quaternion.Inverse(rest) * (Quaternion.Inverse(P) * target);
+                upper.localRotation = rest * Quaternion.FromToRotation(d, want);
+            }
+        }
+
+        private static Transform FindBone(Transform[] all, string name)
+        {
+            for (var i = 0; i < all.Length; i++)
+                if (all[i] != null && all[i].name == name) return all[i];
+            return null;
+        }
+
         private struct CamShot
         {
             public readonly string Name;

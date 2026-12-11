@@ -43,6 +43,12 @@ namespace PaperCoffin.EEG
         [SerializeField] private KeyCode pulseKey = KeyCode.Space;
         [SerializeField] private KeyCode cycleModeKey = KeyCode.M;
 
+        [Header("模拟陀螺仪（无硬件验收 / 答辩演示用，默认关）")]
+        [Tooltip("开启后 Mock 会同时下发缓慢摆头的姿态帧，用于验证「有陀螺仪」分支；关闭即等同无设备，视角走纯鼠标")]
+        [SerializeField] private bool simulateGyro = false;
+        [SerializeField] private float simulateGyroYawAmp = 22f;
+        [SerializeField] private float simulateGyroPitchAmp = 12f;
+
         private System.Random _rng;
         private float _value = 20f;
         private float _accum;
@@ -134,6 +140,14 @@ namespace PaperCoffin.EEG
             _value += (target - _value) * Mathf.Min(1f, dt / Mathf.Max(0.01f, tau));
             _value = Mathf.Clamp(_value, 0f, 100f);
 
+            // 模拟头环陀螺仪：只在显式开启时下发，默认关闭 → 无设备行为与改动前完全一致。
+            float gy = 0f, gp = 0f;
+            if (simulateGyro)
+            {
+                gy = Mathf.Sin(_clock * 0.55f) * simulateGyroYawAmp;
+                gp = Mathf.Sin(_clock * 0.37f + 0.8f) * simulateGyroPitchAmp;
+            }
+
             Publish(new StressSample
             {
                 seq = ++_seq,
@@ -144,6 +158,10 @@ namespace PaperCoffin.EEG
                 mode = "mock:" + mode.ToString().ToLowerInvariant(),
                 source = "mock",
                 clients = 1,
+                gyroYaw = gy,
+                gyroPitch = gp,
+                gyroRoll = 0f,
+                gyroValid = simulateGyro,
             });
         }
 

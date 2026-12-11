@@ -4,6 +4,7 @@
     "references": [
         "PaperCoffin.Game",
         "PaperCoffin.EEG",
+        "PaperCoffin.FearSystem",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

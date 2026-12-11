@@ -28,15 +28,23 @@ import numpy as np
 
 @dataclass
 class StressSample:
-    """一帧压力数据. 这是 Python 侧与 Unity 侧之间唯一的共享概念."""
+    """一帧压力数据. 这是 Python 侧与 Unity 侧之间唯一的共享概念.
+
+    gyro_* 是可选扩展: 头环带陀螺仪时填, gyro_valid=False 时 to_json_dict
+    完全不输出这几个键 —— 旧客户端 / 旧桥收到的帧与扩展前逐字节一致.
+    """
 
     stress: float = 0.0   # 0-100, 游戏侧真正需要的量
     calm: float = 0.0     # 0-100, 放松度(反向指标, 呼吸引导玩法用)
     quality: float = 1.0  # 0-1, 信号可信度; 低质量时游戏侧应降级而不是乱跳
     mode: str = ""        # 当前模式/来源描述, 调试与日志用
+    gyro_yaw: float = 0.0    # 头部偏航角(度), 右转为正
+    gyro_pitch: float = 0.0  # 头部俯仰角(度), 抬头为正
+    gyro_roll: float = 0.0   # 横滚角(度), 预留
+    gyro_valid: bool = False # 本帧是否带有效姿态; False = 无陀螺仪 / 已掉线
 
     def to_json_dict(self, seq: int, t: float, source: str, clients: int = 0) -> dict:
-        return {
+        payload = {
             "seq": seq,
             "t": round(t, 3),
             "stress": round(self.stress, 2),
@@ -46,6 +54,14 @@ class StressSample:
             "source": source,
             "clients": clients,
         }
+        if self.gyro_valid:
+            payload.update({
+                "gyroYaw": round(self.gyro_yaw, 2),
+                "gyroPitch": round(self.gyro_pitch, 2),
+                "gyroRoll": round(self.gyro_roll, 2),
+                "gyroValid": True,
+            })
+        return payload
 
 
 class StressSource:
@@ -93,7 +109,8 @@ class MockSource(StressSource):
 
     name = "mock"
 
-    def __init__(self, mode: str = "rising", seed: int | None = None, tau: float = 0.8):
+    def __init__(self, mode: str = "rising", seed: int | None = None, tau: float = 0.8,
+                 simulate_gyro: bool = False):
         if mode not in MOCK_MODES:
             raise ValueError(f"未知 mock 模式: {mode!r}, 可选: {MOCK_MODES}")
         self._mode = mode
@@ -106,6 +123,7 @@ class MockSource(StressSource):
         self._spike_peak_t = -999.0     # 最近一次峰值时间
         self._spike_peak_v = 0.0
         self._manual = 0.0              # 手动 pulse 的剩余强度
+        self._simulate_gyro = simulate_gyro  # 无硬件时验证「有陀螺仪」分支
         self._lock = threading.Lock()
 
     # -- 内部 ------------------------------------------------------------- #
@@ -158,12 +176,17 @@ class MockSource(StressSource):
             mode = self._mode
 
         # Mock 信号永远"可信", 但刻意留一点抖动, 让客户端必须真实处理 quality 字段
-        return StressSample(
+        sample = StressSample(
             stress=value,
             calm=100.0 - value,
             quality=0.97 + 0.03 * self._rng.random(),
             mode=f"mock:{mode}",
         )
+        if self._simulate_gyro:
+            sample.gyro_yaw = 22.0 * math.sin(t * 0.55)
+            sample.gyro_pitch = 12.0 * math.sin(t * 0.37 + 0.8)
+            sample.gyro_valid = True
+        return sample
 
     def set_mode(self, mode: str) -> bool:
         if mode not in MOCK_MODES:

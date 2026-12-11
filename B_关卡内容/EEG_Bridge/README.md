@@ -53,7 +53,18 @@ cd D:\GameDev\03_EEG
 
 # 接真硬件（头环到货后）
 .venv\Scripts\python.exe -m bridge.server --source brainflow --board 39 --serial COM3 --baseline 20
+
+# 陀螺仪视角：无硬件验收「有陀螺仪」分支
+.venv\Scripts\python.exe -m bridge.server --simulate-gyro
+
+# 陀螺仪视角：真头环 SDK 往 UDP 9001 发 {"yaw":12.5,"pitch":-4.0,"roll":0.0}（度）
+.venv\Scripts\python.exe -m bridge.server --gyro-udp-port 9001
 ```
+
+> 陀螺仪是**可选扩展**：不开上述两个开关时，下发帧只有
+> `{seq,t,stress,calm,quality,mode,source,clients}`，与旧客户端完全兼容。
+> 开启后帧里多 `gyroYaw/gyroPitch/gyroRoll/gyroValid`；超过 1.5s 收不到姿态即视为掉线，
+> Unity 侧自动退回纯鼠标。详见 `docs/脑机数据源接入说明.md`。
 
 ## Mock 模式
 
