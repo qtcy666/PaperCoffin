@@ -53,7 +53,7 @@ namespace PaperCoffin.Tests
             Assert.AreEqual(1f, AdaptiveAudioMath.ComputeVolumeScale(0f), Eps);
             Assert.AreEqual(1.16f, AdaptiveAudioMath.ComputeVolumeScale(1f), Eps);
             Assert.AreEqual(1f, AdaptiveAudioMath.ComputePitch(0f), Eps);
-            Assert.AreEqual(0.965f, AdaptiveAudioMath.ComputePitch(1f), Eps);
+            Assert.AreEqual(0.87f, AdaptiveAudioMath.ComputePitch(1f), Eps);
         }
 
         [Test]
@@ -70,8 +70,8 @@ namespace PaperCoffin.Tests
         {
             var beat = AdaptiveAudioMath.ComputeHeartbeat(1f);
             Assert.IsTrue(beat.active);
-            Assert.AreEqual(0.42f, beat.volume, Eps);
-            Assert.AreEqual(1.01f, beat.pitch, Eps);
+            Assert.AreEqual(0.94f, beat.volume, Eps);
+            Assert.AreEqual(0.72f, beat.pitch, Eps);
             Assert.AreEqual(AdaptiveAudioMath.HeartIntervalFast, beat.interval, Eps);
         }
 

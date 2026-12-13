@@ -42,6 +42,9 @@ namespace PaperCoffin.Game.World
         [Tooltip("走廊切到「高压」插画所需的压力强度。")]
         [SerializeField] private float tensionThreshold = 0.6f;
 
+        [Tooltip("天井切到血红插画所需的压力强度。低于此值保持正常月夜，避免一进天井就满屏红。")]
+        [SerializeField] private float bloodThreshold = 0.7f;
+
         private string currentRoomId;
         private string currentAltTag;
         private bool currentFacingNorth = true;
@@ -111,7 +114,7 @@ namespace PaperCoffin.Game.World
                 return null;
             }
 
-            if (ambient.CurrentAlert == AlertMode.SkyBlood)
+            if (ambient.CurrentAlert == AlertMode.SkyBlood && ambient.Intensity >= bloodThreshold)
             {
                 return "blood";
             }

@@ -892,7 +892,8 @@ namespace PaperCoffin.Game.Audio
                     var ph = 2f * Mathf.PI * hz * t;
                     var body = Mathf.Sin(ph) * 0.6f + Mathf.Sin(ph * 0.5f) * 0.3f
                              + Mathf.Sin(ph * 2.02f) * 0.18f;
-                    d[i] = (body + Rand(ref s) * 0.35f) * env * 0.9f;
+                    // 2026-12-13：高恐惧咆哮要明显更响；合成源整体抬 1.5 倍（峰值略削波换压迫感）。
+                    d[i] = (body + Rand(ref s) * 0.35f) * env * 1.35f;
                 }
                 OnePoleLp(d, 0.1f);
                 Build(ref d, "GhostRoar", SR_ONE);

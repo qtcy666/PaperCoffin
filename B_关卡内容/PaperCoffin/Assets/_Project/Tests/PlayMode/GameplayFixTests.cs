@@ -557,9 +557,9 @@ namespace PaperCoffin.Tests
         }
 
         [UnityTest]
-        public IEnumerator 仲裁E4_纯脑机对峙说明含扫描描述()
+        public IEnumerator 两模式下对峙说明不含已删除的纯脑机描述()
         {
-            GameModeSettings.Select(GameModeSettings.Mode.Bci);
+            GameModeSettings.Select(GameModeSettings.Mode.Assist);
 
             Canvas.ForceUpdateCanvases();
             var panel = Object.FindAnyObjectByType<StandoffPanel>(FindObjectsInactive.Include);
@@ -575,7 +575,8 @@ namespace PaperCoffin.Tests
 
             var messageText = (TMP_Text)typeof(StandoffPanel).GetField("messageText", Flags).GetValue(panel);
             Assert.IsNotNull(messageText, "StandoffPanel 应有 messageText");
-            StringAssert.Contains("纯脑机", messageText.text, "纯脑机模式下对峙说明应含扫描 / 空格锁定描述");
+            StringAssert.DoesNotContain("纯脑机", messageText.text, "已删除模式的说明不应再出现");
+            StringAssert.DoesNotContain("空格锁定", messageText.text, "已删除扫描玩法的说明不应再出现");
 
             GameModeSettings.Select(GameModeSettings.Mode.Mouse);
             yield break;

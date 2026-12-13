@@ -26,6 +26,9 @@ namespace PaperCoffin.Game.Core
         /// <summary>玩家获得物品时触发，载荷为 itemId。</summary>
         public static event Action<string> ItemAcquired;
 
+        /// <summary>阅读面板被打开时触发，载荷为 readableId。所有阅读入口共用。</summary>
+        public static event Action<string> ReadableOpened;
+
         /// <summary>门打开时触发，载荷为 doorId。</summary>
         public static event Action<string> DoorOpened;
 
@@ -93,6 +96,7 @@ namespace PaperCoffin.Game.Core
         public static void RaiseDoorStateChanged(string doorId, bool isOpen) { DoorStateChanged?.Invoke(doorId, isOpen); }
         public static void RaiseInteractionPerformed(string interactionId) { InteractionPerformed?.Invoke(interactionId); }
         public static void RaiseItemAcquired(string itemId) { ItemAcquired?.Invoke(itemId); }
+        public static void RaiseReadableOpened(string readableId) { ReadableOpened?.Invoke(readableId); }
         public static void RaiseDoorOpened(string doorId) { DoorOpened?.Invoke(doorId); }
         public static void RaisePuzzleSolved(string puzzleId) { PuzzleSolved?.Invoke(puzzleId); }
         public static void RaiseDebugFastForward() { DebugFastForward?.Invoke(); }

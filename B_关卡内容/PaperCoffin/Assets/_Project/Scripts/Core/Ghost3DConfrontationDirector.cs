@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using PaperCoffin.EEG;
 using PaperCoffin.Game.Audio;
 using PaperCoffin.Game.UI;
 
@@ -18,13 +19,14 @@ namespace PaperCoffin.Game.Core
     ///      但不再有「远景静止凝视」—— 一看到它就是一张怼到鼻尖的脸。
     ///   ② 画面变黑：整屏黑幕快速压下来，把纸灵和房间一起吞掉（不再是只压暗背景板）。
     ///   ③ 全黑一瞬无缝传送到对峙黑空间（纸灵退回远处，背景板换成地面/后墙），随后淡入。
-    ///   ④ 后续对峙环节的突脸序列（触发后按固定顺序执行，不再随机、不再有背面形式）：
-    ///      移动   → 分段瞬移逼近，直到「设定最近距离」step3Dist；
+    ///   ④ 后续对峙环节的突脸序列（四段顺序固定，不再有背面形式；次数改为随机）：
+    ///      移动   → 1~3 次等概率随机的瞬移逼近，最后一次落在「设定最近距离」step3Dist；
     ///      隐藏   → 到达最近距离后先隐藏/消失，短暂停顿；
     ///      再出现 → 在目标正面附近（reappearDist，偏角 ≤ reappearYaw）突然出现；
     ///      冲刺   → 从再出现点高速冲到脸上（nearDist），切血盆大口 + 咆哮完成突脸。
     ///   ⑤ 贴脸对峙（Gaze）：注视纸灵累计击退进度（原有交互逻辑完全不变）。
-    ///   ⑥ 击退成功：尖叫挣扎 → 传送到视野外 → 1s 后重新从「移动」开始；第三次击退结束对峙。
+    ///   ⑥ 击退成功：尖叫挣扎 → 瞬移到最远处并同时隐藏（随机脚步声）→ 基准间隔 ×2~3
+    ///      后重新从「移动」开始，第一次瞬移才显形；第三次击退结束对峙。
     ///   openingScareEnabled=0 可一键回退到旧的「远景凝视 + 背景渐暗」开场。
     ///
     /// 视角输入：鼠标 / 方向键 / WASD 始终可用；检测到头环陀螺仪时，额外把
@@ -37,7 +39,7 @@ namespace PaperCoffin.Game.Core
     ///   - 结束 → 调 <see cref="StandoffController.ForceFinish"/>，走原结算路径。
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class Ghost3DConfrontationDirector : MonoBehaviour
+    public sealed class Ghost3DConfrontationDirector : MonoBehaviour, ISceneUiRebindable
     {
         // ── 自举单例 ─────────────────────────────────────────────────────────
         private static Ghost3DConfrontationDirector s_instance;
@@ -60,6 +62,17 @@ namespace PaperCoffin.Game.Core
             }
             s_instance = this;
             ApplyTuning();
+            SceneUiRebinder.Register(this);
+            RebindToScene();
+        }
+
+        /// <summary>
+        /// 换场景后重取 StressDirector：发布版首发 Calibration 时缓存的压力源随场景卸载，
+        /// 旧引用会变成伪 null，对峙导演读不到真实恐惧值。
+        /// </summary>
+        public void RebindToScene()
+        {
+            if (stressDirector == null) stressDirector = FindFirstObjectByType<StressDirector>();
         }
 
         private void OnDisable()
@@ -71,6 +84,7 @@ namespace PaperCoffin.Game.Core
 
         private void OnDestroy()
         {
+            SceneUiRebinder.Unregister(this);
             ReleaseWorld();
             if (s_instance == this) s_instance = null;
         }
@@ -100,6 +114,9 @@ namespace PaperCoffin.Game.Core
         // 原为 const，现改为 static 字段：默认值保持与最初设计完全一致，
         // 运行时由 confrontation_tuning.json 覆盖（组长改文本即可调参，无需 Unity / 编译）。
         private const int ConfrontLayer = 30;         // 专用层：只有对峙相机渲染（结构性，不开放）
+        /// <summary>纸灵模型专用受光层：四点布光只照这一层，环境/地面/背景一律不受光。</summary>
+        private const int SpiritLitLayer = 29;
+        private const int ConfrontCameraMask = (1 << ConfrontLayer) | (1 << SpiritLitLayer);
 
         private static int ChargeCountToWin = 3;       // 三次击退后结束
 
@@ -136,6 +153,8 @@ namespace PaperCoffin.Game.Core
         private static float ReappearYaw = 8f;         // 再出现：正面左右随机偏角上限（度，硬夹 ≤45°）
         private static float ReappearHold = 0.16f;     // 再出现后停顿，让玩家看清它突然出现（秒）
         private static float RushSeconds = 0.22f;      // 冲刺：从再出现点冲到脸上的时长（秒，越短越猛）
+        private static int BlinkCountMin = 1;          // 逼近瞬移次数：1~3 等概率随机
+        private static int BlinkCountMax = 3;
 
         // 可见范围 = 纸灵初始站立的最远距离再收紧一点：它站在起点时只剩一层隐约的轮廓。
         private static float FogStart = 6.8f;
@@ -147,7 +166,11 @@ namespace PaperCoffin.Game.Core
         private static float DistractionLimit = 12f;   // 一直不看纸灵多久判负
 
         private static float RepelStruggle = 0.75f;    // ⑥ 尖叫挣扎时长
-        private static float RepelAwayHold = 1.0f;     // ⑥ 传送到视野外后的静止
+        private static float RepelAwayHold = 1.0f;     // ⑥ 传送到最远处的基准静止（实际间隔 ×随机倍率）
+        private static float HiddenFootstepMin = 0.6f; // ⑥ 隐身期间脚步声随机间隔（秒）
+        private static float HiddenFootstepMax = 1.8f;
+        private static float NextAttackMinMultiplier = 2f; // ⑥ 下一次攻势最短 = 基准 ×2
+        private static float NextAttackMaxMultiplier = 3f; // ⑥ 最长 = 基准 ×3
         private static float FinalRepelSeconds = 1.9f;
         private static float RestoreDarkSeconds = 0.55f;
         private static float RestoreLightSeconds = 0.80f;
@@ -213,6 +236,8 @@ namespace PaperCoffin.Game.Core
             ReappearYaw = t.reappearYaw;
             ReappearHold = t.reappearHold;
             RushSeconds = t.rushSeconds;
+            BlinkCountMin = t.blinkCountMin;
+            BlinkCountMax = t.blinkCountMax;
             FogStart = t.fogStart;
             FogEnd = t.fogEnd;
             FogTint = new Color(t.fogR, t.fogG, t.fogB, 1f);
@@ -221,6 +246,10 @@ namespace PaperCoffin.Game.Core
             DistractionLimit = t.distractionLimit;
             RepelStruggle = t.repelStruggle;
             RepelAwayHold = t.repelAwayHold;
+            HiddenFootstepMin = t.hiddenFootstepMin;
+            HiddenFootstepMax = t.hiddenFootstepMax;
+            NextAttackMinMultiplier = t.nextAttackMinMultiplier;
+            NextAttackMaxMultiplier = t.nextAttackMaxMultiplier;
             FinalRepelSeconds = t.finalRepelSeconds;
             RestoreDarkSeconds = t.restoreDarkSeconds;
             RestoreLightSeconds = t.restoreLightSeconds;
@@ -323,6 +352,24 @@ namespace PaperCoffin.Game.Core
         private Image flashVeil;
         private TextMeshProUGUI lookHint;
 
+        // 恐惧驱动的对峙画面变式：血色隧道 + 老式黑白电视雪花。
+        // 2D 的 AmbientController 在进对峙时会被 HideWorldCanvases 关掉，
+        // 所以这一套必须挂在对峙自己的 Canvas / Volume 上，才会「对峙也受恐惧值影响」。
+        private StressDirector stressDirector;
+        private ColorAdjustments fearColorAdjust;
+        private FilmGrain fearGrain;
+        private Vignette fearVignette;
+        private Image fearTunnelLayer;
+        private RawImage staticLayer;
+        private Sprite generatedFearTunnel;
+        private float fearSmooth;
+        private float staticClock;
+
+        // 全屏黑白电视抖动 shader 的全局参数 id（RendererFeature 按这些值门控/驱动）。
+        private static readonly int FearTvAmountId = Shader.PropertyToID("_FearTVAmount");
+        private static readonly int FearTvResId = Shader.PropertyToID("_FearTVResolution");
+        private static readonly int FearTvTimeId = Shader.PropertyToID("_FearTVTime");
+
         private readonly List<Canvas> hiddenCanvases = new List<Canvas>();
         private bool worldCanvasesHidden;
 
@@ -378,7 +425,12 @@ namespace PaperCoffin.Game.Core
         private float mawOpenTarget;
 
         private GameObject candleRoot;
+        private Transform candleBody;
+        private Transform candleGlowHalo;
+        private Sprite generatedCandleGlow;
         private Transform candleFlame;
+        private Transform candleFlameCore;
+        private Transform candleHalo;
         private Light candleLight;
         private bool candleAvailable;
         private float candleGazeTime;
@@ -437,6 +489,7 @@ namespace PaperCoffin.Game.Core
         private bool prevGyroKey;
         private bool prevRecenterKey;
         private int lastGyroHintState = -1;   // 0=无设备 1=可用 2=手动关闭，用于按需刷新提示
+        private bool distractionHintShown;    // 顶部提示是否已被「走神警告」接管
 
         private int repelDone;
         private float gazeTime;
@@ -444,8 +497,12 @@ namespace PaperCoffin.Game.Core
         private bool worldReady;
 
         // ④ 突脸四阶段状态
-        private int huntStep;           // 移动段数：0=远处待机，1/2=已瞬移段数
+        private int huntStep;           // 本轮已瞬移次数（0=远处待机）
+        private int huntStepsTotal;     // 本轮瞬移总次数：1~3 等概率随机
         private float huntHold;         // 距离下一次移动的秒数
+        private bool hiddenUntilBlink;  // 击退后已在最远处隐藏：直到本轮第一次瞬移才显形
+        private float hiddenFootstepTimer; // 隐身脚步声倒计时
+        private float nextAttackDelay;  // 击退后到下一次攻势的随机间隔（秒）
         private float reappearYawUsed;  // 本次再出现的正面偏角（缓存，保证停顿期间锚在正面）
         private Vector3 rushFrom;       // 冲刺起点（再出现点，世界坐标）
         private float rushTime;         // 冲刺已用秒数
@@ -515,12 +572,82 @@ namespace PaperCoffin.Game.Core
                 case Stage.Restore: TickRestore(); break;
             }
 
+            TickHiddenFootsteps(dt);
             AnimateSpirit(dt);
             AnimateSpiritFace();
             AnimateMaw(dt);
             AnimateCandle(dt);
             TickBlinkFlash(dt);
             UpdateLightsAndFocus();
+            UpdateFearVisuals(dt);
+        }
+
+        /// <summary>
+        /// 对峙阶段也读同一份恐惧值：压力越高，画面越红、越黑白、颗粒越粗。
+        /// 0.70 以下完全不出，1.00 时饱和度压到黑白 + 雪花层可见。
+        /// 2D 层的 AmbientController 在对峙时会被隐藏，所以这里必须自带一套。
+        /// </summary>
+        private void UpdateFearVisuals(float dt)
+        {
+            if (stressDirector == null) stressDirector = FindFirstObjectByType<StressDirector>();
+            var stress = stressDirector != null ? Mathf.Clamp01(stressDirector.Stress01) : 0f;
+            var fear = Mathf.InverseLerp(0.70f, 1f, stress);
+            fearSmooth = Mathf.Lerp(fearSmooth, fear, 1f - Mathf.Exp(-dt * 7f));
+
+            var beat = 1f - 0.14f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * Time.unscaledTime / 1.05f));
+            if (fearTunnelLayer != null)
+            {
+                var alpha = 0.82f * fearSmooth * beat;
+                var c = fearTunnelLayer.color;
+                if (!Mathf.Approximately(c.a, alpha))
+                {
+                    c.a = alpha;
+                    fearTunnelLayer.color = c;
+                }
+            }
+
+            if (staticLayer != null && staticLayer.texture != null)
+            {
+                staticClock += dt;
+                if (staticClock >= FearNoiseTuning.ScrollInterval(0.05f))
+                {
+                    staticClock = 0f;
+                    staticLayer.uvRect = new Rect(Random.value, Random.value, 1f, 1f);
+                }
+
+                // 原 0.55 → 只留 10% 不透明度，雪花仅作极淡的一层底噪。
+                var alpha = FearNoiseTuning.Alpha * fearSmooth;
+                var c = staticLayer.color;
+                if (!Mathf.Approximately(c.a, alpha))
+                {
+                    c.a = alpha;
+                    staticLayer.color = c;
+                }
+            }
+
+            // 后处理：从对峙原有的低饱和基调平滑推向全黑白 + 高对比 + 血色滤镜。
+            if (fearColorAdjust != null)
+            {
+                fearColorAdjust.saturation.value = Mathf.Lerp(-34f, -100f, fearSmooth);
+                fearColorAdjust.contrast.value = Mathf.Lerp(20f, 58f, fearSmooth);
+                fearColorAdjust.colorFilter.value = Color.Lerp(
+                    new Color(0.96f, 0.93f, 0.94f), new Color(1f, 0.42f, 0.38f), fearSmooth * 0.75f);
+            }
+            if (fearGrain != null)
+            {
+                // 颗粒的「恐惧增量」只保留 40%，基准 0.34 不动。
+                fearGrain.intensity.value = 0.34f + (1f - 0.34f) * fearSmooth * FearNoiseTuning.EffectScale;
+            }
+            if (fearVignette != null)
+            {
+                fearVignette.intensity.value = Mathf.Lerp(0.46f, 0.82f, fearSmooth);
+            }
+
+            // 全屏老电视黑白抖动：renderer feature 用这些全局参数门控与驱动。
+            // 反馈要求只留 40% 效果，故满恐惧时 amount 上限为 0.4（原来是 1）。
+            Shader.SetGlobalFloat(FearTvAmountId, fearSmooth * FearNoiseTuning.EffectScale);
+            Shader.SetGlobalVector(FearTvResId, new Vector4(Screen.width, Screen.height, 0f, 0f));
+            Shader.SetGlobalFloat(FearTvTimeId, Time.unscaledTime);
         }
 
         /// <summary>灯光跟随纸灵 + 景深对焦到纸灵（景深把背景板/黑空间虚化，纸灵保持锐利）。</summary>
@@ -686,10 +813,14 @@ namespace PaperCoffin.Game.Core
             mawOpenCur = 0f;
             mawOpenTarget = 0f;
             huntStep = 0;
+            huntStepsTotal = 0;
             huntHold = 0f;
             rushTime = 0f;
             reappearYawUsed = 0f;
             repelTeleported = false;
+            hiddenUntilBlink = false;
+            hiddenFootstepTimer = 0f;
+            nextAttackDelay = 0f;
             blinkFlash = false;
             transferSwitched = false;
             // 新一轮对峙必须重新可见：上一轮可能在「隐藏」阶段被中途结束。
@@ -765,6 +896,8 @@ namespace PaperCoffin.Game.Core
             GyroLookInput.Suspend();
             restoreVeilStart = blackVeil != null ? blackVeil.color.a : 0f;
             stageTime = 0f;
+            hiddenUntilBlink = false;   // 中途退出也要停止隐身脚步声
+            hiddenFootstepTimer = 0f;
             SetStage(Stage.Restore);
         }
 
@@ -943,18 +1076,23 @@ namespace PaperCoffin.Game.Core
         // Reappear 只能进 Rush，Rush 完成后才交还 Gaze（原击退/蜡烛/走神判定）。
         // 全程只在相机正面取点（偏角 |yaw| ≤ ReappearYaw ≤ 45°），背面形式已删除。
 
-        /// <summary>④-1 移动：把纸灵放回远处，开始分段瞬移逼近。</summary>
+        /// <summary>④-1 移动：回到最远点，开始 1~3 次等概率随机的瞬移逼近。</summary>
         private void BeginApproach()
         {
             huntStep = 0;
+            // Random.Range(int,int) 上界独占，1~3 三种次数完全等概率。
+            huntStepsTotal = Random.Range(Mathf.Min(BlinkCountMin, BlinkCountMax),
+                                          Mathf.Max(BlinkCountMin, BlinkCountMax) + 1);
             huntHold = Random.Range(HoldMin, HoldMax);
             rushTime = 0f;
             gazeTime = 0f;
             distractionTime = 0f;
+            hiddenFootstepTimer = 0f;
             // 新一轮突脸把上一轮残留的注视进度条清零，避免四阶段期间看起来「已经快击退了」。
             if (progressFill != null) progressFill.fillAmount = 0f;
 
-            SetSpiritVisible(true);
+            // 被击退后已藏在最远处：此时保持隐藏，直到本轮第一次瞬移才显形。
+            if (!hiddenUntilBlink) SetSpiritVisible(true);
             SetMouthForm(false);
             if (spiritRoot != null)
             {
@@ -972,12 +1110,12 @@ namespace PaperCoffin.Game.Core
             huntHold -= dt;
             if (huntHold > 0f) return;
 
-            if (huntStep < 2)
+            if (huntStep < huntStepsTotal)
             {
                 huntStep++;
                 DoBlink(huntStep);
-                // 第 2 段已到「设定最近距离」：留一拍再隐藏，让消失有可读的停顿。
-                huntHold = huntStep < 2 ? Random.Range(HoldMin, HoldMax) : ApproachHold;
+                // 最后一次瞬移落在「设定最近距离」：留一拍再隐藏，让消失有可读的停顿。
+                huntHold = huntStep < huntStepsTotal ? Random.Range(HoldMin, HoldMax) : ApproachHold;
                 return;
             }
 
@@ -985,18 +1123,50 @@ namespace PaperCoffin.Game.Core
             BeginVanish();
         }
 
-        /// <summary>一次逼近瞬移；第 2 段落点就是 step3Dist（设定最近距离）。</summary>
+        /// <summary>
+        /// 一次逼近瞬移：最后一次必落 step3Dist；3 次时中间多一个远段，1 次时直接从最远扑到最近。
+        /// 本轮第一次瞬移同时解除「击退后隐藏」。
+        /// </summary>
         private void DoBlink(int step)
         {
             if (spiritRoot == null) return;
-            var dist = step == 1 ? Step2Dist : Step3Dist;
+            float dist;
+            if (step >= huntStepsTotal)
+            {
+                dist = Step3Dist;
+            }
+            else if (huntStepsTotal >= 3 && step == 1)
+            {
+                dist = Mathf.Lerp(Mathf.Abs(FarZ), Step2Dist, 0.55f);
+            }
+            else
+            {
+                dist = Step2Dist;
+            }
+
+            if (step == 1 && hiddenUntilBlink)
+            {
+                hiddenUntilBlink = false;
+                SetSpiritVisible(true);
+            }
             var yawOff = Random.Range(-11f, 11f);
-            var y = Mathf.Lerp(spiritStandY, spiritStandY - 0.06f, step - 1);
+            var y = Mathf.Lerp(spiritStandY, spiritStandY - 0.06f, huntStepsTotal <= 1 ? 1f : (step - 1f) / (huntStepsTotal - 1f));
             spiritRoot.position = CameraSpacePoint(yawOff, dist, y);
             spiritRoot.rotation = FacingCamera(Quaternion.identity);
             TriggerBlinkFlash();
             landRecoil = 1f;   // 瞬移落地：2~3 帧的僵直回弹
-            HorrorSfxDirector.PlayChargeLunge(step - 1);
+            HorrorSfxDirector.PlayChargeLunge(Mathf.Clamp(step - 1, 0, 2));
+        }
+
+        /// <summary>击退后藏在最远处时，随机间隔播放湿软脚步声，直到第一次瞬移显形。</summary>
+        private void TickHiddenFootsteps(float dt)
+        {
+            if (!hiddenUntilBlink || stage == Stage.Vanish || stage == Stage.Reappear || stage == Stage.Restore)
+                return;
+            hiddenFootstepTimer -= dt;
+            if (hiddenFootstepTimer > 0f) return;
+            HorrorSfxDirector.PlayGhostFootstep();
+            hiddenFootstepTimer = Random.Range(HiddenFootstepMin, HiddenFootstepMax);
         }
 
         /// <summary>④-2 隐藏：原地消失，不移动、不切形态、不发声。</summary>
@@ -1153,7 +1323,7 @@ namespace PaperCoffin.Game.Core
             }
         }
 
-        /// <summary>尖叫挣扎 → 传送到视野外 → 1s 后重新开始三段瞬移。</summary>
+        /// <summary>尖叫挣扎 → 瞬移到最远处并隐藏（随机脚步声）→ 2~3 倍间隔后重新随机 1~3 次瞬移。</summary>
         private void TickRepelled(float dt)
         {
             if (!repelTeleported)
@@ -1171,9 +1341,9 @@ namespace PaperCoffin.Game.Core
                 }
                 if (k >= 1f)
                 {
-                    // 击退后传送到视野外（偏离当前视线 110~165°、3.2m 外），只是重新开循环。
-                    var away = (Random.value < 0.5f ? 1f : -1f) * Random.Range(110f, 165f);
-                    repelAwayPos = CameraSpacePoint(away, 3.2f, spiritStandY);
+                    // 击退后瞬移到最远点，并在同一帧隐藏：此后只听得见随机脚步声。
+                    var awayYaw = Random.Range(-14f, 14f);
+                    repelAwayPos = CameraSpacePoint(awayYaw, Mathf.Abs(FarZ), spiritStandY);
                     if (spiritRoot != null)
                     {
                         spiritRoot.position = repelAwayPos;
@@ -1182,14 +1352,19 @@ namespace PaperCoffin.Game.Core
                     }
                     spiritLean = 0f;
                     SetMouthForm(false);
+                    hiddenUntilBlink = true;
+                    hiddenFootstepTimer = Random.Range(HiddenFootstepMin, HiddenFootstepMax);
+                    // 下一次攻势间隔 = 原基准 ×2~3 随机（原来固定 1 倍，太短）。
+                    nextAttackDelay = RepelAwayHold * Random.Range(NextAttackMinMultiplier, NextAttackMaxMultiplier);
+                    SetSpiritVisible(false);
                     repelTeleported = true;
                     stageTime = 0f;
                 }
                 return;
             }
 
-            // 在视野外静止 1s（只有若有若无的呼吸声），然后重新开始瞬移循环。
-            if (stageTime >= RepelAwayHold)
+            // 在最远处的黑暗中等待随机 2~3 倍间隔，只闻脚步声；随后重新开始瞬移循环。
+            if (stageTime >= nextAttackDelay)
             {
                 BeginApproach();
             }
@@ -1268,14 +1443,48 @@ namespace PaperCoffin.Game.Core
             if (stage == Stage.CandleFlash) return;
 
             var t = Time.unscaledTime;
-            var flicker = 1f + Mathf.Sin(t * 13f) * 0.09f + Mathf.Sin(t * 21f + 1.7f) * 0.05f;
+            // 三频叠加的不规则跳动：避免原来单一正弦的「呼吸灯」感。
+            var flicker = 1f + Mathf.Sin(t * 13f) * 0.07f
+                               + Mathf.Sin(t * 21f + 1.7f) * 0.04f
+                               + Mathf.Sin(t * 37f + 0.6f) * 0.02f;
             var gazeK = candleAvailable ? Mathf.Clamp01(candleGazeTime / CandleGazeRequired) : 0f;
             candleLight.intensity = Mathf.Lerp(1.6f, 22f, gazeK * gazeK) * flicker;
             candleLight.color = Color.Lerp(new Color(1f, 0.72f, 0.32f), new Color(1f, 0.95f, 0.78f), gazeK);
+
+            // 素材图是平面 Quad，跟随相机做 billboard（与背景板同一朝向公式），
+            // 玩家转头时不会看到蜡身变薄或镜像；渐变光晕也一起转。
+            if (confrontCamera != null && (candleBody != null || candleGlowHalo != null))
+            {
+                var face = confrontCamera.transform.rotation * Quaternion.Euler(0f, 180f, 0f);
+                if (candleBody != null) candleBody.rotation = face;
+                if (candleGlowHalo != null) candleGlowHalo.rotation = face;
+            }
+            if (candleGlowHalo != null)
+            {
+                var haloScale = (2.6f + gazeK * 1.8f) * flicker;
+                candleGlowHalo.localScale = new Vector3(haloScale, haloScale, 1f);
+            }
             if (candleFlame != null)
             {
                 var s = 1f + gazeK * 1.5f;
-                candleFlame.localScale = new Vector3(s * flicker, s * (1f + Mathf.Sin(t * 9f) * 0.12f), s * flicker);
+                // 火苗左右轻摆 + 上下抖动；注视蓄力越久火苗越大。
+                candleFlame.localPosition = new Vector3(
+                    Mathf.Sin(t * 7.3f) * 0.016f,
+                    0.78f + Mathf.Sin(t * 11f) * 0.012f,
+                    Mathf.Cos(t * 6.1f) * 0.012f);
+                candleFlame.localScale = new Vector3(s * flicker,
+                    s * (1f + Mathf.Sin(t * 9f) * 0.14f), s * flicker);
+            }
+            if (candleFlameCore != null)
+            {
+                candleFlameCore.localScale = new Vector3(
+                    0.45f + gazeK * 0.10f, 0.55f + gazeK * 0.18f, 0.45f + gazeK * 0.10f);
+            }
+            if (candleHalo != null)
+            {
+                // 现在是贴地的渐变 Quad（不再是薄圆盘），缩放走 XY 平面。
+                var r = (2.2f + gazeK * 2.4f) * flicker;
+                candleHalo.localScale = new Vector3(r, r, 1f);
             }
         }
 
@@ -2042,6 +2251,11 @@ namespace PaperCoffin.Game.Core
         // ── HUD ──────────────────────────────────────────────────────────────
         private void UpdateGazeHud(bool lookingSpirit, bool lookingCandle)
         {
+            // 走神可视警告：以前「不看纸灵会被袭击」只在代码里默默累计 12 秒，
+            // 玩家完全看不出机制还在，直到突然被踢出对峙。这里在走神 2 秒后
+            // 把顶部提示换成红色倒数，让机制与失败原因都看得见。
+            UpdateDistractionHint(lookingSpirit || lookingCandle);
+
             if (progressFill != null)
             {
                 var fill = lookingCandle
@@ -2060,6 +2274,38 @@ namespace PaperCoffin.Game.Core
                 chargePips.rectTransform.anchorMax =
                     new Vector2(0.5f + w * 0.5f, chargePips.rectTransform.anchorMax.y);
             }
+        }
+
+        private void UpdateDistractionHint(bool focused)
+        {
+            if (lookHint == null || stage != Stage.Gaze)
+            {
+                if (distractionHintShown)
+                {
+                    distractionHintShown = false;
+                    lastGyroHintState = -1;
+                    RefreshLookHint();
+                }
+                return;
+            }
+
+            if (focused || distractionTime < 2f)
+            {
+                if (distractionHintShown)
+                {
+                    distractionHintShown = false;
+                    lastGyroHintState = -1;
+                    RefreshLookHint();
+                    lookHint.color = new Color(0.88f, 0.84f, 0.76f, 0.92f);
+                }
+                return;
+            }
+
+            distractionHintShown = true;
+            var remain = Mathf.Max(0f, DistractionLimit - distractionTime);
+            var text = "视线离开纸灵 · 盯回去！还有 " + remain.ToString("F1") + " s 就会被袭击";
+            if (lookHint.text != text) lookHint.text = text;
+            lookHint.color = new Color(1f, 0.32f, 0.28f, 1f);
         }
 
         private void UpdateReticle(bool lookingSpirit)
@@ -2143,7 +2389,7 @@ namespace PaperCoffin.Game.Core
 
             spirit = Instantiate(prefabClosed, modelPivot);
             spirit.name = "PaperSpirit3D_Closed";
-            SetLayerRecursive(spirit.transform, ConfrontLayer);
+            SetLayerRecursive(spirit.transform, SpiritLitLayer);
             spirit.transform.localPosition = Vector3.zero;
             spirit.transform.localRotation = Quaternion.identity;
             spirit.transform.localScale = Vector3.one;
@@ -2154,7 +2400,7 @@ namespace PaperCoffin.Game.Core
             {
                 spiritOpen = Instantiate(prefabOpen, modelPivot);
                 spiritOpen.name = "PaperSpirit3D_Open";
-                SetLayerRecursive(spiritOpen.transform, ConfrontLayer);
+                SetLayerRecursive(spiritOpen.transform, SpiritLitLayer);
                 spiritOpen.transform.localPosition = Vector3.zero;
                 spiritOpen.transform.localRotation = Quaternion.identity;
                 spiritOpen.transform.localScale = Vector3.one;
@@ -2221,7 +2467,7 @@ namespace PaperCoffin.Game.Core
             go.GetComponent<MeshRenderer>().sharedMaterial = MakeLitMat(
                 lit, null, new Color(0.030f, 0.005f, 0.005f), 0.55f, true, 0.5f,
                 new Color(0.16f, 0.02f, 0.015f));
-            SetLayerRecursive(go.transform, ConfrontLayer);
+            SetLayerRecursive(go.transform, SpiritLitLayer);
             go.transform.localScale = new Vector3(0.155f, 0.120f, 0.082f);
             throat = go.transform;
             throat.gameObject.SetActive(false);
@@ -2366,6 +2612,24 @@ namespace PaperCoffin.Game.Core
             return Shader.Find("Standard");
         }
 
+        private static Shader FindUnlitShader()
+        {
+            var s = Shader.Find("Universal Render Pipeline/Unlit");
+            if (s != null) return s;
+            s = Shader.Find("Unlit/Color");
+            if (s != null) return s;
+            return Shader.Find("Sprites/Default");
+        }
+
+        /// <summary>不受光材质：环境只保留固定暗色，任何灯都打不出光斑。</summary>
+        private static Material MakeUnlitMat(Shader shader, Color tint)
+        {
+            var mat = new Material(shader != null ? shader : Shader.Find("Sprites/Default"));
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
+            return mat;
+        }
+
         /// <summary>
         /// 受光材质：黑空间里必须靠 Lit + 三点布光才有立体感（全 Unlit 会像一张平贴图）。
         /// 同时给一点自发光兜底，保证任何角度都不会整块沉进纯黑。
@@ -2508,7 +2772,7 @@ namespace PaperCoffin.Game.Core
             keyLight.type = LightType.Directional;
             keyLight.color = new Color(0.78f, 0.84f, 1f);
             keyLight.intensity = KeyLightIntensity;
-            keyLight.cullingMask = 1 << ConfrontLayer;
+            keyLight.cullingMask = 1 << SpiritLitLayer;
             keyLight.shadows = LightShadows.Soft;
             keyLight.shadowStrength = 0.85f;
 
@@ -2520,7 +2784,7 @@ namespace PaperCoffin.Game.Core
             rimLight.intensity = RimLightIntensity;
             rimLight.range = 9f;
             rimLight.shadows = LightShadows.None;
-            rimLight.cullingMask = 1 << ConfrontLayer;
+            rimLight.cullingMask = 1 << SpiritLitLayer;
 
             var faceGo = new GameObject("ConfrontFaceLight");
             faceGo.transform.SetParent(worldRoot.transform, false);
@@ -2530,7 +2794,7 @@ namespace PaperCoffin.Game.Core
             faceLight.intensity = FaceLightIntensity;
             faceLight.range = 5.5f;
             faceLight.shadows = LightShadows.None;
-            faceLight.cullingMask = 1 << ConfrontLayer;
+            faceLight.cullingMask = 1 << SpiritLitLayer;
 
             // 口腔内部的「灯」：贴在唇齿之间的一支极短射程点光。
             // 只有 0.6m 射程，于是牙关亮、喉咙暗，嘴腔里才有真实的光衰减；
@@ -2543,7 +2807,7 @@ namespace PaperCoffin.Game.Core
             mawLight.intensity = 0f;               // 只在血盆大口显示时点亮
             mawLight.range = MawLightRange;
             mawLight.shadows = LightShadows.None;
-            mawLight.cullingMask = 1 << ConfrontLayer;
+            mawLight.cullingMask = 1 << SpiritLitLayer;
         }
 
         /// <summary>
@@ -2567,11 +2831,16 @@ namespace PaperCoffin.Game.Core
             RenderSettings.fogEndDistance = FogEnd;
         }
 
-        /// <summary>极暗地面 + 后墙：给黑空间纵深感，也让阴影有落点。</summary>
+        /// <summary>
+        /// 极暗地面 + 后墙：给黑空间纵深感。
+        /// 这里必须用**不受光**材质：以前用 URP Lit，脸光/轮廓光/烛光（cullingMask 含本层）
+        /// 会在地面和后墙上打出一团跟着视角移动的圆形光斑，雪花一起来就特别明显。
+        /// 现在四点布光只照 SpiritLitLayer 的纸灵模型，环境完全不吃光。
+        /// </summary>
         private void BuildVoidRoom()
         {
-            var lit = FindLitShader();
-            if (lit == null) return;
+            var unlit = FindUnlitShader();
+            if (unlit == null) return;
 
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
             floor.name = "ConfrontFloor";
@@ -2581,7 +2850,7 @@ namespace PaperCoffin.Game.Core
             floor.transform.localScale = new Vector3(6f, 1f, 6f); // 60m × 60m
             var floorCol = floor.GetComponent<Collider>();
             if (floorCol != null) Destroy(floorCol);
-            var floorMat = MakeLitMat(lit, null, new Color(0.042f, 0.040f, 0.042f), 0.03f, false);
+            var floorMat = MakeUnlitMat(unlit, new Color(0.042f, 0.040f, 0.042f));
             floor.GetComponent<MeshRenderer>().sharedMaterial = floorMat;
             SetLayerRecursive(floor.transform, ConfrontLayer);
 
@@ -2595,7 +2864,7 @@ namespace PaperCoffin.Game.Core
             wall.transform.localScale = new Vector3(70f, 26f, 1f);
             var wallCol = wall.GetComponent<Collider>();
             if (wallCol != null) Destroy(wallCol);
-            var wallMat = MakeLitMat(lit, null, new Color(0.055f, 0.052f, 0.058f), 0.02f, false);
+            var wallMat = MakeUnlitMat(unlit, new Color(0.055f, 0.052f, 0.058f));
             wall.GetComponent<MeshRenderer>().sharedMaterial = wallMat;
             SetLayerRecursive(wall.transform, ConfrontLayer);
         }
@@ -2629,12 +2898,12 @@ namespace PaperCoffin.Game.Core
             bloom.scatter.value = 0.74f;
             bloom.tint.value = new Color(1f, 0.94f, 0.92f);
 
-            var vig = postProfile.Add<Vignette>(true);
+            var vig = fearVignette = postProfile.Add<Vignette>(true);
             vig.intensity.value = 0.46f;
             vig.smoothness.value = 0.42f;
             vig.color.value = new Color(0.02f, 0f, 0.01f);
 
-            var ca = postProfile.Add<ColorAdjustments>(true);
+            var ca = fearColorAdjust = postProfile.Add<ColorAdjustments>(true);
             ca.postExposure.value = -0.28f;
             ca.contrast.value = 20f;
             ca.saturation.value = -34f;
@@ -2644,7 +2913,7 @@ namespace PaperCoffin.Game.Core
             wb.temperature.value = -14f;
             wb.tint.value = 4f;
 
-            var grain = postProfile.Add<FilmGrain>(true);
+            var grain = fearGrain = postProfile.Add<FilmGrain>(true);
             grain.type.value = FilmGrainLookup.Medium3;
             grain.intensity.value = 0.34f;
             grain.response.value = 0.8f;
@@ -2659,6 +2928,33 @@ namespace PaperCoffin.Game.Core
         /// <summary>进入对峙时把后处理拉满；退出时整体关闭，避免污染 2D 画面。</summary>
         private void ResetPostProcessing(bool enable)
         {
+            if (!enable)
+            {
+                fearSmooth = 0f;
+                // 关闭抖动 feature：强度归零使其不入队，不污染 2D 房间画面。
+                Shader.SetGlobalFloat(FearTvAmountId, 0f);
+                if (fearColorAdjust != null)
+                {
+                    fearColorAdjust.saturation.value = -34f;
+                    fearColorAdjust.contrast.value = 20f;
+                    fearColorAdjust.colorFilter.value = new Color(0.96f, 0.93f, 0.94f);
+                }
+                if (fearGrain != null) fearGrain.intensity.value = 0.34f;
+                if (fearVignette != null) fearVignette.intensity.value = 0.46f;
+                if (fearTunnelLayer != null)
+                {
+                    var c = fearTunnelLayer.color;
+                    c.a = 0f;
+                    fearTunnelLayer.color = c;
+                }
+                if (staticLayer != null)
+                {
+                    var c = staticLayer.color;
+                    c.a = 0f;
+                    staticLayer.color = c;
+                }
+            }
+
             if (postVolume != null) postVolume.enabled = enable;
             if (confrontCamera != null)
             {
@@ -2690,7 +2986,7 @@ namespace PaperCoffin.Game.Core
             spiritFace = new GameObject("SpiritFaceReadability");
             spiritFace.transform.SetParent(parent, false);
             spiritFace.SetActive(false);
-            SetLayerRecursive(spiritFace.transform, ConfrontLayer);
+            SetLayerRecursive(spiritFace.transform, SpiritLitLayer);
 
             var paper = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color"));
             MakeFacePart(spiritFace.transform, PrimitiveType.Quad, "PaperFace", paper,
@@ -2708,7 +3004,7 @@ namespace PaperCoffin.Game.Core
             part.GetComponent<Renderer>().sharedMaterial = material;
             var collider = part.GetComponent<Collider>();
             if (collider != null) Object.Destroy(collider);
-            SetLayerRecursive(part.transform, ConfrontLayer);
+            SetLayerRecursive(part.transform, SpiritLitLayer);
             return part;
         }
 
@@ -2726,51 +3022,163 @@ namespace PaperCoffin.Game.Core
         }
 
         // ── 蜡烛 ─────────────────────────────────────────────────────────────
+        private static Transform CreateCandlePart(PrimitiveType type, string name, Transform parent,
+            Vector3 localPos, Vector3 localScale, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            var rend = go.GetComponent<Renderer>();
+            if (rend != null) rend.sharedMaterial = mat;
+            var col = go.GetComponent<Collider>();
+            if (col != null) UnityEngine.Object.Destroy(col);
+            SetLayerRecursive(go.transform, ConfrontLayer);
+            return go.transform;
+        }
+
+        /// <summary>烛光峰值不透明度 50%（渐变纹理自身还带一圈向外衰减）。</summary>
+        private const float CandleGlowOpacity = 0.5f;
+
+        /// <summary>
+        /// 对峙用驱灵蜡烛（再次优化）：
+        ///   - 蜡身改用正式素材 <c>item_candle_lit</c>（从 ItemArtLibrary 取，不复制资源）；
+        ///   - 烛光由「纯色平铺圆盘」改成径向颜色渐变光晕，峰值不透明度 50%；
+        ///   - 渐变纹理 wrapMode=Clamp、只铺一次，不做 textureScale 平铺。
+        /// 玩法仍只看 candleAvailable / 注视累计。素材缺失时回退到旧的程序化蜡烛。
+        /// </summary>
         private void BuildCandle()
         {
             candleRoot = new GameObject("RepelCandle");
             candleRoot.transform.SetParent(worldRoot.transform, false);
             candleRoot.SetActive(false);
 
-            var lit = FindLitShader();
-            var waxMat = MakeLitMat(lit, null, new Color(0.94f, 0.88f, 0.72f), 0.25f, false);
-            var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            body.name = "Wax";
-            body.transform.SetParent(candleRoot.transform, false);
-            body.transform.localPosition = new Vector3(0f, 0.25f, 0f);
-            body.transform.localScale = new Vector3(0.16f, 0.25f, 0.16f);
-            body.GetComponent<Renderer>().sharedMaterial = waxMat;
-            var col = body.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            SetLayerRecursive(body.transform, ConfrontLayer);
+            var spriteShader = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Texture");
+            generatedCandleGlow = ProceduralTextures.RadialCandleGlow(128);
+            var glowTex = generatedCandleGlow != null ? generatedCandleGlow.texture : null;
+            // _Color.a = 0.5：纹理自身的 alpha 衰减叠上来，中心 50%、边缘 0%。
+            var glowMat = MakeMat(spriteShader, glowTex, new Color(1f, 1f, 1f, CandleGlowOpacity));
 
-            var flameMat = MakeMat(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color"),
-                null, new Color(1f, 0.82f, 0.42f));
-            if (flameMat.HasProperty("_EmissionColor"))
+            var root = candleRoot.transform;
+            var bodySprite = ResolveCandleBodySprite();
+            if (bodySprite != null && bodySprite.texture != null)
             {
-                flameMat.EnableKeyword("_EMISSION");
-                flameMat.SetColor("_EmissionColor", new Color(1f, 0.75f, 0.35f) * 4f);
+                var body = MakeGradientQuad(root, "CandleBody_item_candle_lit",
+                    MakeMat(spriteShader, bodySprite.texture, Color.white),
+                    new Vector3(0f, 0.48f, 0f), new Vector3(0.78f, 0.94f, 1f), false);
+                // 图集裁 UV：与背景板同一套换算，保证素材换版本也不会被拉伸平铺。
+                var mat = body.GetComponent<Renderer>() != null
+                    ? body.GetComponent<Renderer>().sharedMaterial : null;
+                var tex = bodySprite.texture;
+                var r = bodySprite.rect;
+                if (mat != null && r.width > 0f && r.height > 0f)
+                {
+                    var scale = new Vector2(r.width / tex.width, r.height / tex.height);
+                    var offset = new Vector2(r.x / tex.width, r.y / tex.height);
+                    if (mat.HasProperty("_MainTex"))
+                    {
+                        mat.SetTextureScale("_MainTex", scale);
+                        mat.SetTextureOffset("_MainTex", offset);
+                    }
+                    if (mat.HasProperty("_BaseMap"))
+                    {
+                        mat.SetTextureScale("_BaseMap", scale);
+                        mat.SetTextureOffset("_BaseMap", offset);
+                    }
+                }
+                candleBody = body;
+                Debug.Log("[Ghost3D] 蜡烛蜡身已使用 item_candle_lit 素材图。");
             }
-            var flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            flame.name = "Flame";
-            flame.transform.SetParent(candleRoot.transform, false);
-            flame.transform.localPosition = new Vector3(0f, 0.62f, 0f);
-            flame.transform.localScale = new Vector3(0.11f, 0.18f, 0.11f);
-            flame.GetComponent<Renderer>().sharedMaterial = flameMat;
-            var fcol = flame.GetComponent<Collider>();
-            if (fcol != null) Destroy(fcol);
-            candleFlame = flame.transform;
-            SetLayerRecursive(flame.transform, ConfrontLayer);
+            else
+            {
+                BuildProceduralCandleBody(root);
+            }
+
+            // 竖向光晕（在蜡身后一点）+ 地面径向光斑：都是同一张渐变纹理，非平铺。
+            candleGlowHalo = MakeGradientQuad(root, "CandleLightGlow", glowMat,
+                new Vector3(0f, 0.72f, -0.06f), new Vector3(2.6f, 2.6f, 1f), false);
+            candleHalo = MakeGradientQuad(root, "GroundGlow", glowMat,
+                new Vector3(0f, 0.012f, 0f), new Vector3(2.2f, 2.2f, 1f), true);
 
             var lightGo = new GameObject("CandleLight");
-            lightGo.transform.SetParent(candleRoot.transform, false);
-            lightGo.transform.localPosition = new Vector3(0f, 0.7f, 0f);
+            lightGo.transform.SetParent(root, false);
+            lightGo.transform.localPosition = new Vector3(0f, 0.88f, 0f);
             candleLight = lightGo.AddComponent<Light>();
             candleLight.type = LightType.Point;
             candleLight.color = new Color(1f, 0.72f, 0.32f);
             candleLight.intensity = 1.6f;
             candleLight.range = 16f;
-            candleLight.cullingMask = 1 << ConfrontLayer;
+            candleLight.cullingMask = ConfrontCameraMask;
+        }
+
+        /// <summary>正式素材从运行时的 ItemArtLibrary 取；Resources 里放同名副本时也可兜底。</summary>
+        private static Sprite ResolveCandleBodySprite()
+        {
+            var ui = FindAnyObjectByType<UIManager>();
+            if (ui != null && ui.ArtLibrary != null)
+            {
+                var sprite = ui.ArtLibrary.Find("item_candle_lit");
+                if (sprite != null) return sprite;
+            }
+            return Resources.Load<Sprite>("item_candle_lit");
+        }
+
+        /// <summary>单张 Quad：Clamp 渐变纹理只铺一次，绝不使用 textureScale > 1 的平铺。</summary>
+        private static Transform MakeGradientQuad(Transform parent, string name, Material mat,
+            Vector3 localPos, Vector3 localScale, bool onGround)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            if (onGround) go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var rend = go.GetComponent<Renderer>();
+            if (rend != null) rend.sharedMaterial = mat;
+            var col = go.GetComponent<Collider>();
+            if (col != null) UnityEngine.Object.Destroy(col);
+            SetLayerRecursive(go.transform, ConfrontLayer);
+            return go.transform;
+        }
+
+        /// <summary>素材缺失时的旧程序化蜡身（底座 / 铜托 / 蜡身 / 灯芯 / 双层火焰）。</summary>
+        private void BuildProceduralCandleBody(Transform root)
+        {
+            var lit = FindLitShader();
+            var baseMat = MakeLitMat(lit, null, new Color(0.16f, 0.12f, 0.10f), 0.55f, false, 0.02f);
+            var brassMat = MakeLitMat(lit, null, new Color(0.42f, 0.29f, 0.13f), 0.70f, false, 0.03f);
+            var waxMat = MakeLitMat(lit, null, new Color(0.96f, 0.90f, 0.76f), 0.28f, false, 0.06f);
+            var wickMat = MakeLitMat(lit, null, new Color(0.08f, 0.05f, 0.04f), 0.10f, false, 0f);
+
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+            var flameMat = MakeMat(unlit, null, new Color(1f, 0.62f, 0.20f));
+            if (flameMat.HasProperty("_EmissionColor"))
+            {
+                flameMat.EnableKeyword("_EMISSION");
+                flameMat.SetColor("_EmissionColor", new Color(1f, 0.58f, 0.18f) * 5f);
+            }
+            var coreMat = MakeMat(unlit, null, new Color(1f, 0.97f, 0.78f));
+            if (coreMat.HasProperty("_EmissionColor"))
+            {
+                coreMat.EnableKeyword("_EMISSION");
+                coreMat.SetColor("_EmissionColor", new Color(1f, 0.94f, 0.70f) * 7f);
+            }
+
+            CreateCandlePart(PrimitiveType.Cylinder, "BasePlate", root,
+                new Vector3(0f, 0.025f, 0f), new Vector3(0.38f, 0.025f, 0.38f), baseMat);
+            CreateCandlePart(PrimitiveType.Cylinder, "BrassStem", root,
+                new Vector3(0f, 0.10f, 0f), new Vector3(0.22f, 0.05f, 0.22f), brassMat);
+            CreateCandlePart(PrimitiveType.Cylinder, "Wax", root,
+                new Vector3(0f, 0.35f, 0f), new Vector3(0.16f, 0.24f, 0.16f), waxMat);
+            CreateCandlePart(PrimitiveType.Cylinder, "WaxTop", root,
+                new Vector3(0f, 0.60f, 0f), new Vector3(0.13f, 0.02f, 0.13f), waxMat);
+            CreateCandlePart(PrimitiveType.Cylinder, "Wick", root,
+                new Vector3(0f, 0.655f, 0f), new Vector3(0.02f, 0.035f, 0.02f), wickMat);
+            candleFlame = CreateCandlePart(PrimitiveType.Sphere, "Flame", root,
+                new Vector3(0f, 0.78f, 0f), new Vector3(0.12f, 0.20f, 0.12f), flameMat);
+            candleFlameCore = CreateCandlePart(PrimitiveType.Sphere, "FlameCore", candleFlame,
+                new Vector3(0f, -0.12f, 0f), new Vector3(0.45f, 0.55f, 0.45f), coreMat);
         }
 
         // ── 相机接管 ─────────────────────────────────────────────────────────
@@ -2814,7 +3222,7 @@ namespace PaperCoffin.Game.Core
             hostCamera.clearFlags = CameraClearFlags.SolidColor;
             // 与雾色一致：远处地面淡出成雾色后正好融进背景，不会留一条硬地平线。
             hostCamera.backgroundColor = new Color(0.007f, 0.006f, 0.008f);
-            hostCamera.cullingMask = 1 << ConfrontLayer;
+            hostCamera.cullingMask = ConfrontCameraMask;
             hostCamera.fieldOfView = 72f;
             hostCamera.nearClipPlane = 0.04f;
             hostCamera.farClipPlane = 150f;
@@ -2917,6 +3325,27 @@ namespace PaperCoffin.Game.Core
             Stretch(blackVeil.rectTransform);
             blackVeil.color = new Color(0f, 0f, 0f, 0f);
             blackVeil.raycastTarget = false;
+
+            // 高压时和 2D 房间同一套「血色隧道」，只是挂在对峙自己的 Canvas 上。
+            generatedFearTunnel = ProceduralTextures.RadialFearVignette(128, 0.32f, 1.7f);
+            fearTunnelLayer = MakeUI<Image>(go.transform, "FearTunnel");
+            Stretch(fearTunnelLayer.rectTransform);
+            fearTunnelLayer.sprite = generatedFearTunnel;
+            fearTunnelLayer.color = new Color(1f, 1f, 1f, 0f);
+            fearTunnelLayer.raycastTarget = false;
+            fearTunnelLayer.transform.SetSiblingIndex(1);
+
+            // 黑白电视雪花：RawImage 滚动 UV 就有「活」的噪点，不像静态贴图那样死板。
+            staticLayer = MakeUI<RawImage>(go.transform, "TVStatic");
+            Stretch(staticLayer.rectTransform);
+            staticLayer.texture = Resources.Load<Texture2D>("TVNoise_Overlay");
+            staticLayer.color = new Color(1f, 1f, 1f, 0f);
+            staticLayer.raycastTarget = false;
+            staticLayer.transform.SetSiblingIndex(2);
+            if (staticLayer.texture == null)
+            {
+                Debug.LogWarning("[PaperCoffin] 找不到 Resources/TVNoise_Overlay，对峙雪花层降级为不显示。");
+            }
 
             reticle = MakeUI<Image>(go.transform, "Reticle");
             var rr = reticle.rectTransform;
@@ -3059,6 +3488,10 @@ namespace PaperCoffin.Game.Core
                 Destroy(postProfile);
                 postProfile = null;
             }
+            ProceduralTextures.DestroySprite(generatedFearTunnel);
+            generatedFearTunnel = null;
+            ProceduralTextures.DestroySprite(generatedCandleGlow);
+            generatedCandleGlow = null;
             if (worldRoot != null)
             {
                 Destroy(worldRoot);
@@ -3072,13 +3505,22 @@ namespace PaperCoffin.Game.Core
             spiritOpen = null;
             uiCanvas = null;
             blackVeil = null;
+            fearTunnelLayer = null;
+            staticLayer = null;
+            fearColorAdjust = null;
+            fearGrain = null;
+            fearVignette = null;
             reticle = null;
             lookHint = null;
             chargePips = null;
             progressFill = null;
             flashVeil = null;
             candleRoot = null;
+            candleBody = null;
+            candleGlowHalo = null;
             candleFlame = null;
+            candleFlameCore = null;
+            candleHalo = null;
             candleLight = null;
             keyLight = null;
             rimLight = null;

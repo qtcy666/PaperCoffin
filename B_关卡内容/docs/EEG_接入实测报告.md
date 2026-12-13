@@ -52,7 +52,7 @@
 | 场景重进 | **通过** | 重进 `Mansion` 后 `receivers=1`，新绑定 `callbacks=2`（旧实例 19），旧对象收到 `receiver_disabled`，无重复回调 |
 | 从开始菜单进入 | **通过** | 见「实际场景」行（自动验证）；人工路径见《EEG_启动说明》第 1 节 |
 | 游戏画面截图 | **待测** | 本环境为 `-batchmode -nographics`，`ScreenCapture.CaptureScreenshot` 请求已发出但**未产出文件**；无法冒充截图。已改以数值证据 + 日志留存，现场补图步骤见第六节 |
-| 真实头环（四通道 EEG / LSL） | **待测** | 本机无 Xmuse Direct、无 pylsl、无 Muse S Athena 头环；设备链路未实测，见第六节 |
+| 真实头环（四通道 EEG / LSL） | **已实测通过（2026-12-13）** | 本机 Xmuse Direct 推流 `郑瑞航.MuseS-1AD8`，服务按结构自动发现并连上，`fear_probability` 正常输出；发布版静息基线 `CALIB_BASELINE=OK` 落档，`FEAR_BASELINE_BOOT=APPLIED`，进入 Mansion 后氛围随真实 p 值实时变化。证据：`eeg_live_fixed.log`、`eeg_live_game2.log`。电极映射仍未验证（`athena_electrode_mapping_verified: false`） |
 
 ## 四、证据链：seq → Unity 状态 → 实际游戏效果
 
@@ -95,7 +95,7 @@
 ## 六、待现场验证与队友下一步
 
 **真实头环（本机无设备，标记待测）**
-1. 安装 Xmuse Direct 并接上 Muse S Athena，开启四通道 EEG 的 LSL outlet，确认 `EEG1–EEG4` 原序、`microvolts`、256 Hz；记录实际发现的流名（默认匹配末段 `MuseS-E85A`，不符则用 `-LslName`）。
+1. 安装 Xmuse Direct 并接上 Muse S Athena，开启四通道 EEG 的 LSL outlet，确认 `EEG1–EEG4` 原序、`microvolts`、256 Hz；服务自动发现唯一的 4 通道/256Hz 流，记录日志里的 `LSL connected: <流名>` 即可（多流并存时才用 `-LslName` 指定）。**2026-12-13 已在本机真实头环上实测打通**：实际流名 `郑瑞航.MuseS-1AD8`（旧文档写死的 `MuseS-E85A` 已失效），服务按结构发现并连上，`fear_probability` 正常输出、静息基线成功落档（见 `eeg_live_fixed.log` / `eeg_live_game2.log`）。
 2. 在 `D:\Unity_Hub\纸灵\FearSystemRelease` 运行 `& .\Start-Athena.ps1 -Install -Device`（首次装 pylsl），确认 `LSL connected` 与采集时间基准、`mode=device`。
 3. 从游戏开始菜单进入 Mansion，记录首个有效状态、游戏内对应的 `vignetteAlpha` / `AmbientController.Intensity`、以及 `seq`；**有一个真实有效窗口即可**，无需刻意诱发恐惧，不要为了凑齐两个状态调整 0.450 阈值。
 4. 停止送数，确认 Unity 进入 UNKNOWN 并撤销 EEG 贡献；重新送数等约 2 秒预热。

@@ -7,8 +7,8 @@ namespace PaperCoffin.Game.Audio
     ///
     /// 映射口径迁移自组员版本 <c>MVPAdaptiveAudio</c>（已获授权）：
     /// ① 压力越高，BGM 低通越明显（22000 → 2800Hz，低通量随压力平方增长，体感前缓后急）；
-    /// ② 音量轻微抬升（最多 +16%）、音高轻微下坠（最多 -3.5%）；
-    /// ③ 压力越过 68% 后加入程序生成的心跳，越怕越密（1.05s → 0.56s）；
+    /// ② BGM 音量倍率不变（+16%），音高下坠加深到 -13%，听感更沉更急；
+    /// ③ 压力越过 55% 后加入程序生成的心跳，越怕越响越密（0.95s → 0.34s）；
     /// ④ 全部由调用方做指数平滑，禁止单帧突变。
     /// </summary>
     public static class AdaptiveAudioMath
@@ -22,17 +22,17 @@ namespace PaperCoffin.Game.Audio
         /// <summary>低通开始介入的压力阈值。</summary>
         public const float LowpassStart = 0.20f;
 
-        /// <summary>心跳启搏阈值。</summary>
-        public const float HeartbeatThreshold = 0.68f;
+        /// <summary>心跳启搏阈值。从 0.68 下调，让高恐惧段更早听到心跳。</summary>
+        public const float HeartbeatThreshold = 0.55f;
 
         /// <summary>强度平滑速率（指数趋近的时间常数倒数）。</summary>
         public const float SmoothingRate = 2.2f;
 
-        /// <summary>刚过阈值时的心跳间隔（秒）。</summary>
-        public const float HeartIntervalSlow = 1.05f;
+        /// <summary>刚过阈值时的心跳间隔（秒）。旧值 1.05 太慢，听不出变化。</summary>
+        public const float HeartIntervalSlow = 0.95f;
 
-        /// <summary>压力满格时的心跳间隔（秒）。</summary>
-        public const float HeartIntervalFast = 0.56f;
+        /// <summary>压力满格时的心跳间隔（秒）。从 0.56 压到 0.34，明显急促。</summary>
+        public const float HeartIntervalFast = 0.34f;
 
         /// <summary>
         /// 指数平滑：与帧率无关的趋近，绝不超出目标值。
@@ -62,10 +62,13 @@ namespace PaperCoffin.Game.Audio
             return 1f + 0.16f * Mathf.Clamp01(intensity);
         }
 
-        /// <summary>BGM 音高：1 → 0.965（轻微下坠感）。</summary>
+        /// <summary>
+        /// BGM 音高：1 → 0.87。音量倍率保持不变（用户明确不改 BGM 响度），
+        /// 但满压时压低大三度左右，配合更快的心跳把「急促又低沉」听出来。
+        /// </summary>
         public static float ComputePitch(float intensity)
         {
-            return 1f - 0.035f * Mathf.Clamp01(intensity);
+            return 1f - 0.13f * Mathf.Clamp01(intensity);
         }
 
         /// <summary>当前强度是否应播心跳（阈值判断，与 <see cref="ComputeHeartbeat"/> 保持一致）。</summary>
@@ -81,8 +84,9 @@ namespace PaperCoffin.Game.Audio
             return new HeartbeatParams
             {
                 active = intensity > HeartbeatThreshold,
-                volume = 0.20f + 0.22f * over,
-                pitch = 0.95f + 0.06f * over,
+                // 响度从 0.20~0.42 抬到 0.42~0.94；音调反向压低（0.82 → 0.72），更钝更沉。
+                volume = 0.42f + 0.52f * over,
+                pitch = 0.82f - 0.10f * over,
                 interval = Mathf.Lerp(HeartIntervalSlow, HeartIntervalFast, over),
             };
         }

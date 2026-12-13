@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
+using PaperCoffin.EEG;
 using PaperCoffin.Game.Interaction;
 using PaperCoffin.Game.Audio;
 using PaperCoffin.Game.UI;
@@ -18,8 +20,9 @@ namespace PaperCoffin.Game.Core
     /// - B-3（按剧本·2026-11-12 实现）：从 ≥2 支燃香的房间离开后获得二香祝福（IncenseManager），
     ///   祝福期（60s）内：① 纸灵不进玩家房间、不触发遭遇（遇灵之机大减）；
     ///   ② 每隔约 8s 把纸灵推到离玩家房间图距离最远的房间（纸灵周期性远离玩家一次，落实「灵不常近于身」）。
-    /// - 2026-11-03 走查修订：任何一次遭遇结束后（无论胜负）都有 30s 遭遇冷却，
+    /// - 2026-11-03 走查修订：任何一次遭遇结束后（无论胜负）都有遭遇冷却，
     ///   冷却期间玩家不会再遇到纸灵；冷却结束时纸灵重新出现在未开放区。
+    ///   2026-12-13 用户要求：被袭击后的冷却缩到 15s，演示时不至于等太久。
     ///   解锁后纸灵在**全区域**（开放区 + 未开放区）游荡，并优先待在未开放区，
     ///   避免它长时间滞留玩家所在的开放区造成连续遭遇。
     /// - 2026-11-04 走查补回：中堂大门确认开启（D06 → HallConfirmed）后，纸灵立刻
@@ -70,12 +73,29 @@ namespace PaperCoffin.Game.Core
         [Header("遭遇冷却")]
         [SerializeField]
         [Tooltip("一次遭遇结束后，玩家不会再遇到纸灵的秒数。冷却结束时纸灵重新出现在未开放区")]
-        private float encounterCooldown = 30f;
+        private float encounterCooldown = 15f;
 
         [Header("定时逼近（用户反馈：提高遇灵概率）")]
         [SerializeField]
         [Tooltip("自上次遭遇后，每隔多少秒纸灵朝玩家方向走一格并咆哮一次")]
         private float approachInterval = 60f;
+
+        [Header("高恐惧逼近（响亮咆哮 + 渐进脚步 + 两次逼近）")]
+        [SerializeField]
+        [Tooltip("压力源。留空则运行时自动查找；只为高恐惧时缩短逼近间隔")]
+        private StressDirector stressDirector;
+
+        [SerializeField, Range(0f, 1f)]
+        [Tooltip("压力超过此值才启用高恐惧逼近（与压力条 70% 口径留一档余量）")]
+        private float fearApproachOnset = 0.75f;
+
+        [SerializeField]
+        [Tooltip("高恐惧时的逼近/吼叫间隔（秒）。2026-12-13 用户反馈太频繁，8s→16s 翻倍")]
+        private float fearApproachInterval = 16f;
+
+        [SerializeField]
+        [Tooltip("咆哮后连续两次靠近玩家的间隔（秒），共两次")]
+        private float fearApproachStepSeconds = 1f;
 
         [Header("二香祝福（B-3 · 剧本）")]
         [SerializeField]
@@ -112,6 +132,8 @@ namespace PaperCoffin.Game.Core
         private float hallDwellRemain;
         private float blessPushTimer;
         private float approachTimer;
+        private bool suppressEncounterForApproach;
+        private Coroutine fearApproachRoutine;
 
         /// <summary>纸灵当前所在房间。</summary>
         public string GhostRoomId { get; private set; }
@@ -151,6 +173,7 @@ namespace PaperCoffin.Game.Core
 
         private void Awake()
         {
+            if (stressDirector == null) stressDirector = FindFirstObjectByType<StressDirector>();
             GhostRoomId = initialRoomId;
             nextWanderInterval = NextWanderInterval();
             if (standoffController != null)
@@ -220,13 +243,26 @@ namespace PaperCoffin.Game.Core
             }
 
             // 定时逼近：自上次遭遇后每 approachInterval 秒，纸灵朝玩家方向走一格并咆哮。
+            // 高恐惧时：间隔缩到 fearApproachInterval，并改走「响亮咆哮 + 渐进脚步 + 两次逼近」。
             // 走 LureByLoudNoise 复用「沿拓扑逼近 + 遭遇判定」，不会凭空贴脸；
-            // 与开门声吸引共用同一入口，只是这里额外配一声怪物咆哮。
+            // 与开门声吸引共用同一入口。
+            var stress01 = stressDirector != null ? Mathf.Clamp01(stressDirector.Stress01) : 0f;
+            var highFear = stress01 >= fearApproachOnset;
+            var interval = highFear
+                ? Mathf.Max(1f, Mathf.Min(approachInterval, fearApproachInterval))
+                : Mathf.Max(1f, approachInterval);
             approachTimer += Time.deltaTime;
-            if (approachTimer >= Mathf.Max(1f, approachInterval))
+            if (approachTimer >= interval)
             {
                 approachTimer = 0f;
-                if (LureByLoudNoise())
+                if (highFear)
+                {
+                    if (fearApproachRoutine == null)
+                    {
+                        fearApproachRoutine = StartCoroutine(FearRoarAndTwoSteps());
+                    }
+                }
+                else if (LureByLoudNoise())
                 {
                     HorrorSfxDirector.PlayGhostRoar();
                     Debug.Log("[PaperCoffin] 定时逼近（60s）：纸灵朝玩家移动一格并咆哮。");
@@ -766,15 +802,46 @@ namespace PaperCoffin.Game.Core
             }
         }
 
+        /// <summary>
+        /// 高恐惧版本的逼近演出：先一声放大的咆哮 + 急促渐进脚步，
+        /// 然后每隔 1s 朝玩家移动一格，共两次。两次移动期间压住遭遇判定，
+        /// 结束后统一交回 TryTriggerEncounter，保证「两次靠近」一定完整播完。
+        /// </summary>
+        private IEnumerator FearRoarAndTwoSteps()
+        {
+            HorrorSfxDirector.PlayGhostRoarWithSteps();
+            Debug.Log("[PaperCoffin] 高恐惧逼近：咆哮 + 两次靠近（间隔 " +
+                      fearApproachStepSeconds.ToString("F1") + "s）。");
+
+            var wait = new WaitForSeconds(Mathf.Max(0.2f, fearApproachStepSeconds));
+            suppressEncounterForApproach = true;
+            for (var i = 0; i < 2; i++)
+            {
+                yield return wait;
+                if (standoffController == null || !standoffController.Active)
+                {
+                    LureByLoudNoise();
+                }
+            }
+            suppressEncounterForApproach = false;
+            fearApproachRoutine = null;
+            TryTriggerEncounter();
+        }
+
         private void TryTriggerEncounter()
         {
+            if (suppressEncounterForApproach)
+            {
+                return;
+            }
+
             var state = stateManager != null ? stateManager.State : null;
             if (state == null || standoffController == null || standoffController.Active)
             {
                 return;
             }
 
-            // 遭遇冷却：刚打完一场（无论胜负）30 秒内不会再遭遇纸灵。
+            // 遭遇冷却：刚打完一场（无论胜负）15 秒内不会再遭遇纸灵。
             if (cooldownRemain > 0f)
             {
                 return;
@@ -829,15 +896,32 @@ namespace PaperCoffin.Game.Core
 
         private void HandleStandoffFinished(StandoffOutcome outcome)
         {
-            // 无论胜利还是被攻击，都进入 30s 遭遇冷却：这是「刚摆脱又立刻撞上」的根治。
+            // 无论胜利还是被攻击，都进入 15s 遭遇冷却：这是「刚摆脱又立刻撞上」的根治。
             StartEncounterCooldown();
 
             if (outcome == StandoffOutcome.Win)
             {
-                Repel(standoffController.CandleUsed);
+                // 对峙中被彻底击退、回到宅子时不再播放那声「生成/退去」音效。
+                // 香火驱散、蜡烛首次护身等其它 Repel 场景仍保留原音效。
+                Repel(standoffController.CandleUsed, false);
                 // E-2④（按剧本改词）：对峙成功后的旁白——它记住了你。
                 StoryNarrator.Enqueue("它认得你了，下一次，它不会轻易放过。");
+                if (uiManager != null)
+                {
+                    uiManager.ShowNotice("对峙成功 · 纸灵退去了，你回到了原来的房间。");
+                }
                 return;
+            }
+
+            // 失败被袭击：不管蜡烛有没有挡下，都要有看得见的攻击特效 + 回到原场景的文字提示。
+            // 以前只靠 ComposureManager 内部的一次血闪，且发布版叠加层失效时完全无反馈，
+            // 玩家看到的就是「突然退出对峙界面」，不知道自己被打了。
+            GameEvents.RaiseDamageFlash();
+            HorrorSfxDirector.PlayGhostShriek();
+            if (uiManager != null)
+            {
+                uiManager.ShowNotice("对峙失败 · 你把视线移开了，纸灵扑了上来！"
+                                     + " 它退去后你回到了原来的房间，留意心气。");
             }
 
             // 失败：蜡烛首次护身免伤并掉红纸（教学对峙不豁免）。
@@ -862,12 +946,12 @@ namespace PaperCoffin.Game.Core
         }
 
         /// <summary>纸灵退去（至少退避一个区域）。dropRedPaper 时红纸入包。</summary>
-        public void Repel(bool dropRedPaper)
+        public void Repel(bool dropRedPaper, bool playRepelSfx = true)
         {
             // 被香火 / 对峙结算驱走时退出剧情逼近，避免下一帧又被强行拉回中堂。
             hallRushActive = false;
             hallDwellRemain = 0f;
-            HorrorSfxDirector.PlayCandleRepel(dropRedPaper);
+            if (playRepelSfx) HorrorSfxDirector.PlayCandleRepel(dropRedPaper);
 
             var state = stateManager != null ? stateManager.State : null;
             // ≥2 支香：对峙中纸灵退得更快（这里表现为多退一格）。

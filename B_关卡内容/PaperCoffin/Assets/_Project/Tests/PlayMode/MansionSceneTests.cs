@@ -902,10 +902,10 @@ namespace PaperCoffin.Tests
             Assert.AreEqual(before + 1, _state.ItemCount("candle"), "主厅盒子应给蜡烛 ×1（C-5 仲裁）");
         }
 
-        // ── 断言 39：常驻 HUD 显示心气 / 积温 / 香火 ─────────────────────────
+        // ── 断言 39：常驻 HUD 显示心气 / 积温心火 / 香火 ─────────────────────
 
         [UnityTest]
-        public IEnumerator 断言39_常驻HUD显示心气积温香火()
+        public IEnumerator 断言39_常驻HUD显示心气积温心火香火()
         {
             yield return null;
             var vitals = Object.FindAnyObjectByType<VitalsHud>();
@@ -914,8 +914,19 @@ namespace PaperCoffin.Tests
             var text = vitals.GetComponent<TMP_Text>();
             Assert.IsNotNull(text, "Vitals 上没有 TMP 文本");
             Assert.IsTrue(text.text.Contains("心气"), "HUD 未显示心气：" + text.text);
-            Assert.IsTrue(text.text.Contains("积温"), "HUD 未显示积温：" + text.text);
             Assert.IsTrue(text.text.Contains("香火"), "HUD 未显示香火：" + text.text);
+
+            // 积温改为 ui_heart_flame 心火图：Filled/Vertical/Bottom，
+            // fillAmount = warmth/100，满格全显、每降 1% 裁掉上端 1%、归零全隐。
+            var flame = vitals.transform.Find("WarmFlame");
+            Assert.IsNotNull(flame, "Vitals 下没有运行时创建的心火 WarmFlame");
+            var image = flame.GetComponent<UnityEngine.UI.Image>();
+            Assert.IsNotNull(image, "WarmFlame 上没有 Image");
+            Assert.AreEqual(UnityEngine.UI.Image.Type.Filled, image.type, "心火应为 Filled 裁切");
+            Assert.AreEqual(UnityEngine.UI.Image.FillMethod.Vertical, image.fillMethod, "心火应竖向裁切上端");
+            Assert.AreEqual((int)UnityEngine.UI.Image.OriginVertical.Bottom, image.fillOrigin,
+                "心火应从底部填充、上端被裁");
+            Assert.Greater(image.fillAmount, 0f, "心火素材缺失时应有填充值");
         }
 
         [UnityTest]

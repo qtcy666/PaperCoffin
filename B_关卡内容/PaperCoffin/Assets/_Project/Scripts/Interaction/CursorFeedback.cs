@@ -59,6 +59,7 @@ namespace PaperCoffin.Game.Interaction
         private CursorState state = CursorState.Default;
         private Color currentColor;
         private Texture2D handCursor;
+        private Texture2D handCursorCopy;
         private bool handCursorResolved;
 
         /// <summary>由屏幕热点调用：进入 / 离开热点时切换手形光标。</summary>
@@ -116,6 +117,13 @@ namespace PaperCoffin.Game.Interaction
             HotspotHovered = false;
             Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
             Cursor.visible = true;
+            if (handCursorCopy != null)
+            {
+                Destroy(handCursorCopy);
+                handCursorCopy = null;
+            }
+            handCursor = null;
+            handCursorResolved = false;
         }
 
         /// <summary>设置光标状态。</summary>
@@ -148,16 +156,70 @@ namespace PaperCoffin.Game.Interaction
                 var ui = UIManager.Active != null ? UIManager.Active : FindAnyObjectByType<UIManager>();
                 var library = ui != null ? ui.ArtLibrary : null;
                 var sprite = library != null ? library.FindUi("cursor_hand") : null;
-                handCursor = sprite != null ? sprite.texture : null;
+                handCursor = MakeReadableHandCursor(sprite);
             }
 
-            if (state == CursorState.Default || handCursor == null)
+            if (state == CursorState.Default || handCursor == null || !handCursor.isReadable)
             {
                 Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
                 return;
             }
 
             Cursor.SetCursor(handCursor, Vector2.zero, CursorMode.Auto);
+        }
+
+        /// <summary>
+        /// 编辑器里源贴图是 CPU 可读的，正式构建里导入贴图默认 isReadable=0：
+        /// Cursor.SetCursor(..., CursorMode.Auto) 会报 "was not CPU accessible"
+        /// 并静默退回系统箭头，造成「编辑器有手形光标、exe 没有」的差异。
+        /// 先从源头把导入设置改为可读，这里再按 sprite 区域做一次可读拷贝兜底，
+        /// 保证两端行为一致，且不会把整张 UI 图集当成光标。
+        /// </summary>
+        private Texture2D MakeReadableHandCursor(Sprite sprite)
+        {
+            if (sprite == null) return null;
+            var source = sprite.texture;
+            if (source == null) return null;
+            var rect = sprite.textureRect;
+            var w = Mathf.Max(1, Mathf.RoundToInt(rect.width));
+            var h = Mathf.Max(1, Mathf.RoundToInt(rect.height));
+            var x = Mathf.Max(0, Mathf.RoundToInt(rect.x));
+            var y = Mathf.Max(0, Mathf.RoundToInt(rect.y));
+
+            if (source.isReadable)
+            {
+                if (x == 0 && y == 0 && w == source.width && h == source.height) return source;
+                var direct = new Texture2D(w, h, TextureFormat.ARGB32, false);
+                direct.SetPixels(source.GetPixels(x, y, w, h));
+                direct.Apply(false, false);
+                handCursorCopy = direct;
+                return direct;
+            }
+
+            // 兜底：未开 isReadable 的构建用 GPU→CPU 拷贝裁出单张光标。
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return null;
+            var rt = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+            var previous = RenderTexture.active;
+            try
+            {
+                Graphics.Blit(source, rt);
+                RenderTexture.active = rt;
+                var copy = new Texture2D(w, h, TextureFormat.ARGB32, false);
+                copy.ReadPixels(new Rect(x, y, w, h), 0, 0);
+                copy.Apply(false, false);
+                handCursorCopy = copy;
+                return copy;
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("[PaperCoffin] CURSOR_READABLE=FAIL 手形光标回退系统箭头：" + ex.Message);
+                return null;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(rt);
+            }
         }
 
         private void Update()

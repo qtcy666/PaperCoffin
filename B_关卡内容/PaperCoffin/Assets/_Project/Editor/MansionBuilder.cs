@@ -1563,15 +1563,15 @@ namespace PaperCoffin.Editor
             refs.StatusText = AddUiText(statusRt, ctx.Font, "[ Status: Calm ]", 28f,
                 new Color(0.78f, 0.78f, 0.78f, 1f), TextAlignmentOptions.Right);
             refs.Status = statusRt.gameObject.AddComponent<StatusLabel>();
-            // 屏幕插画架构下，EEG / 心电图 / 音频状态这些骨架期读数会压住画面，
-            // 默认收起（F1 调试层仍可查看）。
+            // 屏幕插画架构下，EEG 状态标签 / 音频状态标签属于骨架期调试读数，默认收起；
+            // 右下角心电图是产品承诺的常驻 HUD，保持显示。
             statusRt.gameObject.SetActive(false);
 
             var ecgRt = NewFixedUi(canvasRt, "EcgGraph", new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-24f, 20f), new Vector2(300f, 70f));
             refs.Ecg = ecgRt.gameObject.AddComponent<EcgGraph>();
-            refs.Ecg.color = new Color(0.62f, 0.86f, 0.66f, 0.9f);
-            ecgRt.gameObject.SetActive(false);
+            refs.Ecg.color = new Color(0.72f, 1f, 0.76f, 0.98f);
+            ecgRt.gameObject.SetActive(true); // 产品承诺的右下角心电图，必须真正可见
 
             var audioRt = NewFixedUi(canvasRt, "AudioStatusLabel", new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(24f, 20f), new Vector2(460f, 40f));
@@ -1843,21 +1843,18 @@ namespace PaperCoffin.Editor
 
             var descRt = NewFixedUi(panel, "Desc", Center, Center, new Vector2(0f, 88f), new Vector2(760f, 76f));
             AddUiText(descRt, ctx.Font,
-                "纯鼠标：鼠标凝视 + 键盘转头，无需任何设备\n两者辅助：脑机压力联动氛围，鼠标点击交互\n纯脑机：自动轮流高亮可交互项，按空格确认（眨眼确认需脑环信号）",
+                "纯鼠标：鼠标凝视 + 键盘转头，无需任何设备\n两者辅助（二者混合）：脑机压力联动氛围，鼠标点击交互",
                 18f, new Color(0.66f, 0.62f, 0.55f, 1f), TextAlignmentOptions.Center);
 
             var mouseButton = MakeButton(panel, "Mouse", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 10f), new Vector2(560f, 74f), "纯鼠标", ctx);
             var assistButton = MakeButton(panel, "Assist", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, -74f), new Vector2(560f, 74f), "两者辅助", ctx);
-            var bciButton = MakeButton(panel, "Bci", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, -158f), new Vector2(560f, 74f), "纯脑机（空格确认）", ctx);
-
+            // 已删除第三模式「纯脑机 / 纯脑电（空格扫描确认）」，面板只保留两档。
             var modePanel = root.gameObject.AddComponent<ModeSelectPanel>();
             SetRef(modePanel, "group", group, ctx);
             SetRef(modePanel, "mouseButton", mouseButton, ctx);
             SetRef(modePanel, "assistButton", assistButton, ctx);
-            SetRef(modePanel, "bciButton", bciButton, ctx);
             return modePanel;
         }
 
@@ -2440,6 +2437,16 @@ namespace PaperCoffin.Editor
                 SetRef(hud.Vitals, "stateManager", stateManager, ctx);
                 SetRef(hud.Vitals, "incenseManager", ctx.Incense, ctx);
                 SetRef(hud.Vitals, "label", hud.VitalsText, ctx);
+                // 积温心火素材：运行时由 VitalsHud 建 Filled Image，编辑器/发布版同一份代码。
+                var warmFlame = LoadUiSprite("ui_heart_flame");
+                if (warmFlame != null)
+                {
+                    SetRef(hud.Vitals, "warmFlameSprite", warmFlame, ctx);
+                }
+                else
+                {
+                    ctx.MissingPrefabs.Add("sprite:ui_heart_flame");
+                }
             }
             if (ctx.Save != null)
             {
@@ -2481,6 +2488,8 @@ namespace PaperCoffin.Editor
             if (ctx.Composure != null)
             {
                 SetRef(ctx.Composure, "stateManager", stateManager, ctx);
+                // 高恐惧扣温：读压力源，与 GhostDirector 的吼叫阈值对齐。
+                SetRef(ctx.Composure, "stressDirector", stressDirector, ctx);
             }
 
             if (ctx.Incense != null)
@@ -2579,7 +2588,7 @@ namespace PaperCoffin.Editor
             SetRef(screen, "pageLabel", hud.PageLabel, ctx);
             SetRef(screen, "hoverLabel", hud.HoverLabel, ctx);
 
-            // 纯脑机扫描控制器（G-1 / E-4）：挂在同一对象上，接线房间热点 / UI / 状态。
+            // 扫描控制器（原纯脑机模式）：模式删除后 ScanEnabled 恒 false，此组件保持关闭态。
             var scanController = screen.gameObject.AddComponent<ScanInteractionController>();
             SetRef(scanController, "presenter", screen, ctx);
             SetRef(scanController, "uiManager", uiManager, ctx);

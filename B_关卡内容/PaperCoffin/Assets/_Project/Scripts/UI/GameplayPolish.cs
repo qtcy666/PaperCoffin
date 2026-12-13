@@ -20,7 +20,7 @@ namespace PaperCoffin.Game.UI
     /// 引导 1 起始卧室常驻操作提示、其他 B 剧情弱提示、其他 D 无障碍（减少闪烁）。
     /// </summary>
     [AddComponentMenu("PaperCoffin/GameplayPolish")]
-    public sealed class GameplayPolish : MonoBehaviour
+    public sealed class GameplayPolish : MonoBehaviour, ISceneUiRebindable, ISceneEventReattachable
     {
         private static bool spawned;
 
@@ -38,6 +38,7 @@ namespace PaperCoffin.Game.UI
         private CanvasGroup mapGroup;
         private Transform mapListRoot;
         private CanvasGroup helpGroup;
+        private CanvasGroup pauseGroup;
 
         private float telegraphTarget;
         private float damageRemain;
@@ -64,23 +65,76 @@ namespace PaperCoffin.Game.UI
 
         private void Awake()
         {
-            stateManager = FindObjectOfType<GameStateManager>();
-            uiManager = FindObjectOfType<UIManager>();
-            rootCanvas = FindObjectOfType<Canvas>();
-            if (rootCanvas == null)
-            {
-                enabled = false;
-                return;
-            }
-
-            BuildOverlays();
-            Subscribe();
+            RebindToScene();
+            SceneUiRebinder.Register(this);
+            SceneUiRebinder.RegisterEvents(this);
+            ReattachSceneEvents();
         }
 
         private void OnDestroy()
         {
+            SceneUiRebinder.Unregister(this);
+            SceneUiRebinder.UnregisterEvents(this);
             Unsubscribe();
             spawned = false;
+        }
+
+        /// <summary>GameEvents.Clear() 之后重挂订阅，保证换场景后演出仍生效。</summary>
+        public void ReattachSceneEvents()
+        {
+            Unsubscribe();
+            Subscribe();
+        }
+
+        /// <summary>
+        /// 随场景重新取管理器与 HudCanvas 并重建叠加层。
+        /// 旧实现只在首发场景（发布版 = Calibration）取一次，那里根本没有
+        /// GameStateManager / UIManager，于是 Update 第一行就 return，
+        /// 帮助面板、受伤血闪、死亡卡、暗角预警在 exe 里全都不生效。
+        /// </summary>
+        public void RebindToScene()
+        {
+            var sm = FindFirstObjectByType<GameStateManager>();
+            var ui = FindFirstObjectByType<UIManager>();
+            var canvas = RuntimeUiCanvas.Resolve();
+
+            if (canvas == null)
+            {
+                rootCanvas = null;
+                stateManager = sm;
+                uiManager = ui;
+                enabled = false;
+                return;
+            }
+
+            bool same = sm == stateManager && ui == uiManager && canvas == rootCanvas
+                        && telegraphImage != null && helpGroup != null && pauseGroup != null;
+            if (same) return;
+
+            stateManager = sm;
+            uiManager = ui;
+            rootCanvas = canvas;
+            enabled = true;
+            DestroyOverlays();
+            BuildOverlays();
+        }
+
+        private void DestroyOverlays()
+        {
+            if (telegraphImage != null) Destroy(telegraphImage.gameObject);
+            if (damageImage != null) Destroy(damageImage.gameObject);
+            if (incenseImage != null) Destroy(incenseImage.gameObject);
+            if (deathGroup != null) Destroy(deathGroup.gameObject);
+            if (mapGroup != null) Destroy(mapGroup.gameObject);
+            if (helpGroup != null) Destroy(helpGroup.gameObject);
+            if (pauseGroup != null) Destroy(pauseGroup.gameObject);
+            if (orientationText != null) Destroy(orientationText.gameObject);
+            if (hintText != null) Destroy(hintText.gameObject);
+            telegraphImage = damageImage = incenseImage = null;
+            deathGroup = mapGroup = helpGroup = pauseGroup = null;
+            deathText = orientationText = hintText = null;
+            mapListRoot = null;
+            builtMapRooms.Clear();
         }
 
         private void Subscribe()
@@ -147,23 +201,41 @@ namespace PaperCoffin.Game.UI
             helpBodyRt.anchoredPosition = new Vector2(0f, -52f);
             helpBodyRt.sizeDelta = new Vector2(900f, 560f);
 
+            // Esc 暂停菜单：以前工程里根本没有「Esc 呼出菜单」，Esc 只被各面板用来关闭自己。
+            // 发布版叠加层又整体失效，于是玩家按 Esc 什么都不出现。这里与帮助页同层自建，
+            // 编辑器与正式构建走同一套 Canvas + TMP，换场景由 RebindToScene 重建。
+            pauseGroup = MakePanel("PauseMenu", 47, out var pauseGO);
+            ((RectTransform)pauseGO.transform).sizeDelta = new Vector2(520f, 420f);
+            var pauseTitle = MakeText(pauseGO.transform, "暂  停", 32, TextAlignmentOptions.Center);
+            var pauseTitleRt = (RectTransform)pauseTitle.transform;
+            pauseTitleRt.anchoredPosition = new Vector2(0f, 150f);
+            pauseTitleRt.sizeDelta = new Vector2(480f, 60f);
+            MakeMenuButton(pauseGO.transform, "继续游戏", 70f, TogglePause);
+            MakeMenuButton(pauseGO.transform, "操作帮助", 4f, delegate { TogglePause(); ToggleHelp(); });
+            MakeMenuButton(pauseGO.transform, "快速返回", -62f, delegate { TogglePause(); ToggleMap(); });
+            MakeMenuButton(pauseGO.transform, "退出游戏", -128f, Application.Quit);
+            var pauseHint = MakeText(pauseGO.transform, "Esc 打开 / 关闭此菜单", 17, TextAlignmentOptions.Center);
+            var pauseHintRt = (RectTransform)pauseHint.transform;
+            pauseHintRt.anchoredPosition = new Vector2(0f, -180f);
+            pauseHintRt.sizeDelta = new Vector2(480f, 34f);
+
             HideAllTransient();
         }
 
         /// <summary>
         /// G-4 说明书（剧本 HelpUI 全文 → 本土化：术语=心气/积温/插香，按键=本作实际，
-        /// 蜡烛=单支一次驱灵，纯脑机=空格确认过渡）。
+        /// 蜡烛=单支一次驱灵；两模式口径，已删除纯脑机）。
         /// </summary>
         private static string BuildHelpText()
         {
             return "【玩法目标】收集 红纸、蜡烛、骨粉、毛笔 四件祭物，在中堂完成仪式，把「它」送回锁灵阵。集齐前会有「它」出没，注意保持心气。\n" +
-                   "【心气与积温】心气＝命。心气掉光即死，回到最近一次插香的房间重来，心气上限还会永久下降一格。积温＝红色条。香炉燃香时积温缓缓上升，涨满心气 +1。电话响铃必须去接，久不接听会流失积温。\n" +
-                   "【操作方式】A/D 或 ← → 转头 · 屏幕左右箭头切换视向 · 点击门扉移动 · 左键点击可疑物品交互 · B 背包 · Esc 关面板。可交互物中心有缓慢呼吸的暖色亮点；Tab 打开/关闭快速返回。\n" +
+                   "【心气与积温】心气＝命。心气掉光即死，回到最近一次插香的房间重来，心气上限还会永久下降一格。积温＝心气条右侧的火苗：火苗越满积温越高，每降一点就从火苗顶端削去一分。香炉燃香时积温缓缓上升，涨满心气 +1。电话响铃必须去接，久不接听会流失积温。\n" +
+                   "【操作方式】A/D 或 ← → 转头 · 屏幕左右箭头切换视向 · 点击门扉移动 · 左键点击可疑物品交互 · B 背包 · Esc 暂停菜单（面板内 Esc 关闭）。可交互物中心有缓慢呼吸的暖色亮点；Tab 打开/关闭快速返回。\n" +
                    "【香炉 = 存档点】插香会保存当前进度并持续聚气。但香是消耗品，省着用。一香：灵不敢进于此室；二香：出室一时辰内，遇灵之机大减；三香：香火护及四邻，灵不敢贸然靠近。心气越低，香炉聚气越快——它怕你死在这里，帮你续命。\n" +
-                   "【仪式与压力】顶部「压力」条实时反映你的紧张程度（脑环连接时为真实脑波，未连接时为游戏内模拟）。压力超过 70%，宅子会回应你的恐惧——暗角加深、血色晕染、心跳声起。遭遇纸灵、被袭击都会让压力骤升。\n" +
-                   "【关于「它」】对峙时：把光标停在缝合口上别移开，直到缝线崩开。蜡烛只此一次：按住 C 或点蜡烛按钮可驱散它（或被袭击时自动护你一次），驱散后蜡烛留包但失效，并掉落红纸——剩下的，靠你的心气撑到仪式完成。纯脑机模式：可交互项自动轮流高亮，按空格确认（眨眼确认需脑环信号支持）。\n" +
+                   "【仪式与压力】顶部「压力」条实时反映你的紧张程度（脑环连接时为真实脑波，未连接时为游戏内模拟；开场校准先测静息、再引导深呼吸，呼吸起伏不会被当成害怕）。压力超过 70%，宅子会回应你的恐惧——暗角加深、血色晕染、心跳声起。遭遇纸灵、被袭击都会让压力骤升。\n" +
+                   "【关于「它」】对峙时：把光标停在缝合口上别移开，直到缝线崩开。蜡烛只此一次：按住 C 或点蜡烛按钮可驱散它（或被袭击时自动护你一次），驱散后蜡烛留包但失效，并掉落红纸——剩下的，靠你的心气撑到仪式完成。\n" +
                    "【重要物品】残缺的钥匙 / 残缺的书：去起始卧室天平『以物易物』（各需一颗灵眼）。灵眼：骷髅与书房书架深处各一颗。主厅箱子钥匙：祠堂供桌。中堂钥匙：祠堂机关盒（解法在完整日记末页）。骷髅头：中央走廊电话事件后出现。毛笔：中堂。\n" +
-                   "【按键速查】Tab 快速返回 · H 本帮助 · F9 减少闪烁（无障碍）· F11 全屏 · 空格 纯脑机扫描确认。";
+                   "【按键速查】Tab 快速返回 · H 本帮助 · F9 减少闪烁（无障碍）· F11 全屏。";
         }
 
         private Image MakeFullScreenImage(string name, Color color, int siblingIndex)
@@ -232,6 +304,52 @@ namespace PaperCoffin.Game.UI
             return txt;
         }
 
+        private static void MakeMenuButton(Transform parent, string label, float y, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0f, y);
+            rt.sizeDelta = new Vector2(360f, 56f);
+            var image = go.GetComponent<Image>();
+            image.color = new Color(0.16f, 0.15f, 0.16f, 0.96f);
+            image.raycastTarget = true;
+            var button = go.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(onClick);
+
+            var text = MakeText(go.transform, label, 22, TextAlignmentOptions.Center);
+            var trt = (RectTransform)text.transform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = Vector2.zero;
+            trt.offsetMax = Vector2.zero;
+            trt.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>ESC 暂停菜单开关；打开时收起帮助 / 快速返回，避免面板叠在一起。</summary>
+        private void TogglePause()
+        {
+            if (pauseGroup == null) return;
+            var open = pauseGroup.alpha < 0.5f;
+            pauseGroup.alpha = open ? 1f : 0f;
+            pauseGroup.blocksRaycasts = open;
+            pauseGroup.interactable = open;
+            if (!open) return;
+            if (helpGroup != null)
+            {
+                helpGroup.alpha = 0f;
+                helpGroup.blocksRaycasts = false;
+            }
+            if (mapGroup != null)
+            {
+                mapGroup.alpha = 0f;
+                mapGroup.blocksRaycasts = false;
+            }
+        }
+
         private void HideAllTransient()
         {
             if (deathGroup != null)
@@ -251,6 +369,12 @@ namespace PaperCoffin.Game.UI
                 helpGroup.alpha = 0f;
                 helpGroup.blocksRaycasts = false;
             }
+
+            if (pauseGroup != null)
+            {
+                pauseGroup.alpha = 0f;
+                pauseGroup.blocksRaycasts = false;
+            }
         }
 
         // ───────────────────────────── 每帧驱动 ─────────────────────────────
@@ -267,6 +391,15 @@ namespace PaperCoffin.Game.UI
             var modalOpen = uiManager != null && uiManager.IsModalOpen;
             // #1：剧情文字显示期间不响应 Tab / H，避免在世界静止时叠出面板。
             var paused = GamePauseContext.IsPaused;
+
+            // ESC 呼出暂停菜单：模态面板（背包/看书/主菜单等）优先自己消费 ESC，
+            // 这里只在没有模态面板时接管；再按一次或点「继续游戏」关闭。
+            // 校准场景没有游戏状态/UI 入口，不该在这里弹出游戏菜单。
+            if (!modalOpen && stateManager != null && uiManager != null
+                && Input.GetKeyDown(KeyCode.Escape))
+            {
+                TogglePause();
+            }
 
             if (!modalOpen && !paused && Input.GetKeyDown(KeyCode.Tab))
             {

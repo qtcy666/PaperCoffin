@@ -83,6 +83,12 @@ namespace PaperCoffin.Game.UI
         [SerializeField]
         private float fadeDuration = 0.2f;
 
+        // 黑白像素跳脸：抖动处理过的纸面具 + 滚动的电视雪花，复刻参考例图的老式黑白电视观感。
+        private const string BwScareResource = "Jumpscare_BW_PaperMask";
+        private const string TvNoiseResource = "TVNoise_Overlay";
+        private RawImage scareNoise;
+        private float scareNoiseClock;
+
         /// <summary>面板上移量：新版去掉黑色面板板并返回键移到左上，物品栏也下移到最底部，无需再整体上移。</summary>
         private const float PanelLiftY = 0f;
 
@@ -264,6 +270,44 @@ namespace PaperCoffin.Game.UI
                 image.raycastTarget = false;
                 faceGo.transform.SetAsFirstSibling();
             }
+
+            // ★ 无论场景构建器给了哪张图，都换成黑白抖动版本；只留红眼/血丝做血色点缀。
+            var bwSprite = Resources.Load<Sprite>(BwScareResource);
+            if (bwSprite != null)
+            {
+                var faceImage = face.GetComponent<Image>();
+                if (faceImage != null)
+                {
+                    faceImage.sprite = bwSprite;
+                    faceImage.color = Color.white;
+                    faceImage.preserveAspect = true;
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[PaperCoffin] 找不到 Resources/" + BwScareResource + "，天平跳脸退回原图。");
+            }
+
+            // 电视雪花层压在惊吓图之上，滚动 UV 让噪点每帧都在动。
+            var noise = jumpscareOverlay.transform.Find("StaticNoise") as RectTransform;
+            if (noise == null)
+            {
+                var noiseGo = new GameObject("StaticNoise", typeof(RectTransform), typeof(RawImage));
+                noiseGo.transform.SetParent(jumpscareOverlay.transform, false);
+                noise = (RectTransform)noiseGo.transform;
+                noise.anchorMin = Vector2.zero;
+                noise.anchorMax = Vector2.one;
+                noise.offsetMin = Vector2.zero;
+                noise.offsetMax = Vector2.zero;
+                var raw = noiseGo.GetComponent<RawImage>();
+                raw.texture = Resources.Load<Texture2D>(TvNoiseResource);
+                // 雪花只保留 10% 不透明度（原 0.62），避免糊住黑白纸面具。
+                raw.color = new Color(1f, 1f, 1f, FearNoiseTuning.Alpha);
+                raw.raycastTarget = false;
+            }
+
+            scareNoise = noise.GetComponent<RawImage>();
+            noise.SetAsLastSibling();
         }
 
         private void ShowScaleJumpscare()
@@ -275,6 +319,12 @@ namespace PaperCoffin.Game.UI
 
             jumpscareOverlay.transform.SetAsLastSibling();
             jumpscareOverlay.SetActive(true);
+            if (scareNoise != null && scareNoise.texture != null)
+            {
+                scareNoise.color = new Color(1f, 1f, 1f, FearNoiseTuning.Alpha);
+                scareNoise.uvRect = new Rect(Random.value, Random.value, 1f, 1f);
+                scareNoiseClock = 0f;
+            }
         }
 
         private void HideScaleJumpscare()
@@ -435,6 +485,18 @@ namespace PaperCoffin.Game.UI
             {
                 alpha01 = Mathf.MoveTowards(alpha01, target, Time.unscaledDeltaTime / Mathf.Max(0.01f, fadeDuration));
                 group.alpha = alpha01;
+            }
+
+            // 跳脸期间让白噪持续滚动，才有老电视雪花那种"活"的渗人感。
+            if (scareNoise != null && scareNoise.texture != null &&
+                jumpscareOverlay != null && jumpscareOverlay.activeSelf)
+            {
+                scareNoiseClock += Time.unscaledDeltaTime;
+                if (scareNoiseClock >= FearNoiseTuning.ScrollInterval(0.045f))
+                {
+                    scareNoiseClock = 0f;
+                    scareNoise.uvRect = new Rect(Random.value, Random.value, 1f, 1f);
+                }
             }
         }
 

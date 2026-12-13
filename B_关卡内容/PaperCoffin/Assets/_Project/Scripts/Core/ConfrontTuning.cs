@@ -43,6 +43,8 @@ namespace PaperCoffin.Game.Core
         public float reappearYaw = 8f;               // ③ 再出现：正面左右随机偏角上限（度，硬夹 0~45，永不落到背后）
         public float reappearHold = 0.16f;           // ③ 再出现后停顿（秒）
         public float rushSeconds = 0.22f;            // ④ 冲刺：从再出现点冲到脸上的时长（秒，越小越猛）
+        public int blinkCountMin = 1;                // 逼近瞬移次数下限（1~3 均匀随机，1=远处一次到位）
+        public int blinkCountMax = 3;                // 逼近瞬移次数上限
 
         // ── 黑雾可视范围 ──────────────────────────────────────────────
         public float fogStart = 6.8f;                // 雾起始距离（米）
@@ -61,7 +63,11 @@ namespace PaperCoffin.Game.Core
 
         // ── 恢复 / 输入 ───────────────────────────────────────────────
         public float repelStruggle = 0.75f;          // ⑥挣扎时长（秒）
-        public float repelAwayHold = 1.0f;           // ⑥传送到视野外后的静止（秒）
+        public float repelAwayHold = 1.0f;           // ⑥传送到最远处并隐藏后的基准静止（秒）
+        public float hiddenFootstepMin = 0.6f;       // ⑥隐身时脚步声最短随机间隔（秒）
+        public float hiddenFootstepMax = 1.8f;       // ⑥隐身时脚步声最长随机间隔（秒）
+        public float nextAttackMinMultiplier = 2f;   // ⑥下一次攻势间隔下限 = repelAwayHold × 此值
+        public float nextAttackMaxMultiplier = 3f;   // ⑥下一次攻势间隔上限 = repelAwayHold × 此值
         public float finalRepelSeconds = 1.9f;
         public float restoreDarkSeconds = 0.55f;
         public float restoreLightSeconds = 0.80f;
@@ -296,6 +302,8 @@ namespace PaperCoffin.Game.Core
             d.reappearYaw = Mathf.Clamp(d.reappearYaw, 0f, 45f); // 上限 45°：只可能在正面半球
             d.reappearHold = Mathf.Clamp(d.reappearHold, 0f, 2f);
             d.rushSeconds = Mathf.Clamp(d.rushSeconds, 0.05f, 2f);
+            d.blinkCountMin = Mathf.Clamp(d.blinkCountMin, 1, 3);
+            d.blinkCountMax = Mathf.Clamp(d.blinkCountMax, d.blinkCountMin, 3);
             d.fogStart = Mathf.Clamp(d.fogStart, 0.5f, 120f);
             d.fogEnd = Mathf.Clamp(d.fogEnd, d.fogStart + 0.1f, 200f);
             d.fogR = Mathf.Clamp01(d.fogR);
@@ -308,7 +316,11 @@ namespace PaperCoffin.Game.Core
             d.candleGazeRequired = Mathf.Clamp(d.candleGazeRequired, 0.2f, 30f);
             d.chargeCountToWin = Mathf.Clamp(d.chargeCountToWin, 1, 10);
             d.repelStruggle = Mathf.Clamp(d.repelStruggle, 0.05f, 10f);
-            d.repelAwayHold = Mathf.Clamp(d.repelAwayHold, 0f, 10f);
+            d.repelAwayHold = Mathf.Clamp(d.repelAwayHold, 0.2f, 10f);
+            d.hiddenFootstepMin = Mathf.Clamp(d.hiddenFootstepMin, 0.1f, 10f);
+            d.hiddenFootstepMax = Mathf.Clamp(d.hiddenFootstepMax, d.hiddenFootstepMin, 20f);
+            d.nextAttackMinMultiplier = Mathf.Clamp(d.nextAttackMinMultiplier, 1f, 10f);
+            d.nextAttackMaxMultiplier = Mathf.Clamp(d.nextAttackMaxMultiplier, d.nextAttackMinMultiplier, 12f);
             d.finalRepelSeconds = Mathf.Clamp(d.finalRepelSeconds, 0.2f, 20f);
             d.restoreDarkSeconds = Mathf.Clamp(d.restoreDarkSeconds, 0f, 10f);
             d.restoreLightSeconds = Mathf.Clamp(d.restoreLightSeconds, 0f, 10f);

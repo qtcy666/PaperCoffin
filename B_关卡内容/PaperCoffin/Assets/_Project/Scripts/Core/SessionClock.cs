@@ -38,6 +38,8 @@ namespace PaperCoffin.Game.Core
             StartTime = Time.realtimeSinceStartup;
             BaselineStress = EmptyBaseline;
             HasBaseline = false;
+            // 新会话不能沿用上一局的个体恐惧档案（阈值是个人 + 当次佩戴状态相关的）。
+            FearBaselineProfile.Clear();
         }
 
         /// <summary>落下静息基线。校准通过时调用。</summary>

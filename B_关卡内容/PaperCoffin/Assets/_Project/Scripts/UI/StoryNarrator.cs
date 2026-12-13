@@ -17,7 +17,7 @@ namespace PaperCoffin.Game.UI
     /// - batchmode / 无 Canvas 时静默退场，测试与流水线不受影响。
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class StoryNarrator : MonoBehaviour
+    public sealed class StoryNarrator : MonoBehaviour, ISceneUiRebindable
     {
         private static bool spawned;
 
@@ -169,8 +169,48 @@ namespace PaperCoffin.Game.UI
         private void Awake()
         {
             instance = this;
+            SceneUiRebinder.Register(this);
+            BuildSubtitleLayer(RuntimeUiCanvas.Resolve());
+        }
 
-            var canvas = FindObjectOfType<Canvas>();
+        private void OnDestroy()
+        {
+            SceneUiRebinder.Unregister(this);
+            if (instance == this)
+            {
+                instance = null;
+            }
+        }
+
+        /// <summary>
+        /// 随场景重建字幕层。发布版首发是 Calibration，字幕层原本挂在
+        /// CalibrationCanvas 下、换场景时被销毁，导致开场八句分镜与后续说明全都不显示。
+        /// </summary>
+        public void RebindToScene()
+        {
+            var canvas = RuntimeUiCanvas.Resolve();
+            if (canvas == null) return;
+            if (group != null && label != null && group.transform.IsChildOf(canvas.transform)) return;
+
+            if (group != null) Destroy(group.gameObject);
+            group = null;
+            label = null;
+            enabled = true;
+            BuildSubtitleLayer(canvas);
+
+            // 重建后把正在播的那一行补回画面，避免换场景瞬间字幕空一拍。
+            if (showing && label != null)
+            {
+                label.text = string.IsNullOrEmpty(current.Speaker)
+                    ? current.Text
+                    : current.Speaker + "：" + current.Text;
+                label.color = SpeakerColor(current.Speaker);
+                group.alpha = 1f;
+            }
+        }
+
+        private void BuildSubtitleLayer(Canvas canvas)
+        {
             if (canvas == null)
             {
                 enabled = false;
@@ -214,14 +254,6 @@ namespace PaperCoffin.Game.UI
             label.alignment = TextAlignmentOptions.Center;
             label.color = new Color(0.95f, 0.92f, 0.86f, 1f);
             label.raycastTarget = false;
-        }
-
-        private void OnDestroy()
-        {
-            if (instance == this)
-            {
-                instance = null;
-            }
         }
 
         private void Advance()

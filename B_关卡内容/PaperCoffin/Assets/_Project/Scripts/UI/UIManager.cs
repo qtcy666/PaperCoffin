@@ -257,6 +257,7 @@ namespace PaperCoffin.Game.UI
             }
 
             readablePanel.Open(readable);
+            GameEvents.RaiseReadableOpened(readableId);
         }
 
         /// <summary>打开机关盒面板。</summary>

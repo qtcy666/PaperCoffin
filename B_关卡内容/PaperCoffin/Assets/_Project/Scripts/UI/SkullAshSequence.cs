@@ -15,7 +15,7 @@ namespace PaperCoffin.Game.UI
     /// 本组件只负责显示与把点击转发过去。缺 Canvas / 缺素材库时静默退场，不拖累核心玩法。
     /// </summary>
     [AddComponentMenu("PaperCoffin/SkullAshSequence")]
-    public sealed class SkullAshSequence : MonoBehaviour
+    public sealed class SkullAshSequence : MonoBehaviour, ISceneUiRebindable
     {
         private const string PhoneRoomId = "central_corridor";
 
@@ -36,6 +36,7 @@ namespace PaperCoffin.Game.UI
         private GameObject jumpscareOverlay;
         private RectTransform scareFace;
         private bool built;
+        private float nextRebind;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoSpawn()
@@ -52,27 +53,48 @@ namespace PaperCoffin.Game.UI
 
         private void Awake()
         {
-            rootCanvas = FindObjectOfType<Canvas>();
-            if (rootCanvas == null)
-            {
-                // 纯逻辑测试 / 无 UI 场景：不要残留自举对象。
-                spawned = false;
-                Destroy(gameObject);
-                return;
-            }
+            SceneUiRebinder.Register(this);
+            RebindToScene();
+        }
 
-            stateManager = FindObjectOfType<GameStateManager>();
-            uiManager = FindObjectOfType<UIManager>();
-            phone = FindObjectOfType<PhoneEventController>();
+        private void OnDestroy()
+        {
+            SceneUiRebinder.Unregister(this);
+            spawned = false;
+        }
 
+        /// <summary>
+        /// 随场景重建骷髅头 / 骨粉点击层。
+        /// 发布版在 Calibration 首发时缓存的 phone / uiManager 全是 null，
+        /// 换到 Mansion 后 Update 直接 return —— 电话事件结算出 SkullRevealed 却
+        /// 屏幕上没有骷髅头，正是「提示出现一个骷髅头，但根本没有出现」的根因。
+        /// </summary>
+        public void RebindToScene()
+        {
+            var canvas = RuntimeUiCanvas.Resolve();
+            if (canvas == null) return;
+            if (rootCanvas == canvas && phone != null && uiManager != null
+                && itemImage != null && jumpscareOverlay != null) return;
+
+            DestroyUi();
+            rootCanvas = canvas;
+            stateManager = FindFirstObjectByType<GameStateManager>();
+            uiManager = FindFirstObjectByType<UIManager>();
+            phone = FindFirstObjectByType<PhoneEventController>();
             LoadSprites();
             BuildUi();
             built = true;
         }
 
-        private void OnDestroy()
+        private void DestroyUi()
         {
-            spawned = false;
+            if (itemImage != null) Destroy(itemImage.gameObject);
+            if (jumpscareOverlay != null) Destroy(jumpscareOverlay.gameObject);
+            itemImage = null;
+            itemButton = null;
+            itemLabel = null;
+            jumpscareOverlay = null;
+            scareFace = null;
         }
 
         private void LoadSprites()
@@ -175,6 +197,14 @@ namespace PaperCoffin.Game.UI
 
         private void Update()
         {
+            // 兜底：即使重绑定广播没赶上（场景内组件晚一帧才建好），也主动补一次引用。
+            if ((phone == null || uiManager == null || itemImage == null || jumpscareOverlay == null)
+                && Time.unscaledTime >= nextRebind)
+            {
+                nextRebind = Time.unscaledTime + 0.5f;
+                RebindToScene();
+            }
+
             if (!built || phone == null)
             {
                 return;

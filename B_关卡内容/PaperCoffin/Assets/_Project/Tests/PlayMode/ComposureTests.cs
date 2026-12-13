@@ -154,6 +154,24 @@ namespace PaperCoffin.Tests
         }
 
         [Test]
+        public void HighFear_DrainsWarmthFast_AndBeatsRegen()
+        {
+            // 高恐惧（压力≥0.75，能触发吼叫的档）应快速扣温，且优先于聚气房回血。
+            gsm.State.currentRoomId = "main_hall"; // 常燃房：本应聚气
+            composure.DebugStress01Override = 0.8f;
+
+            composure.Tick(1f); // −2.0/s，而非 +0.9167/s
+            Assert.AreEqual(48f, gsm.State.warmth, 0.001f, "高恐惧应压过聚气，按 2.0/s 快速扣温");
+
+            // 压力回落到阈值以下：聚气恢复原逻辑。
+            composure.DebugStress01Override = 0.5f;
+            composure.Tick(1f);
+            Assert.AreEqual(48.91667f, gsm.State.warmth, 0.001f, "压力低于 0.75 应回到聚气逻辑");
+
+            composure.DebugStress01Override = -1f; // 还原，避免影响其它测试
+        }
+
+        [Test]
         public void Regress_AboveBaseline_NoIncense_SlowlyReturnsToBaseline()
         {
             // 无香火、无威胁：离开聚气房后，多余的暖意以极慢速度回归基态（中堂后「恢复更慢」可感知）。

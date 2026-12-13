@@ -13,7 +13,7 @@ namespace PaperCoffin.Editor
     /// Art/SceneArt/
     ///   starting_bedroom/bedroom_n.png
     ///   main_hall/hall_n.png, hall_s.png
-    ///   skywell/skywell_n.png, skywell_s.png, skywell_n_blood.png
+    ///   skywell/skywell_n.png, skywell_s.png, skywell_n_blood.png, skywell_s_blood.png
     ///   central_hall/hall_n.png, hall_s.png
     ///   study/study_n.png, study_s.png
     ///   ancestral_hall/ancestral_n.png, ancestral_s.png
@@ -124,7 +124,8 @@ namespace PaperCoffin.Editor
             return true;
         }
 
-        private static void BuildLibrary()
+        [MenuItem("Paper Coffin/Art/重建场景插画库")]
+        public static void BuildLibrary()
         {
             var library = AssetDatabase.LoadAssetAtPath<PaperCoffin.Game.World.SceneArtLibrary>(LibraryPath);
             if (library == null)
@@ -157,6 +158,8 @@ namespace PaperCoffin.Editor
                 var alt = LoadFirst(folder, "*_n_blood.png") ?? LoadFirst(folder, "*_n_tension.png");
                 var altTag = LoadFirst(folder, "*_n_blood.png") != null ? "blood"
                     : LoadFirst(folder, "*_n_tension.png") != null ? "tension" : null;
+                var southAlt = LoadFirst(folder, "*_s_blood.png") ?? LoadFirst(folder, "*_s_tension.png");
+                var southAltTag = southAlt != null ? altTag : null;
 
                 foreach (var roomId in pair.Value)
                 {
@@ -168,7 +171,9 @@ namespace PaperCoffin.Editor
                         east = east,
                         west = west,
                         northAlt = alt,
-                        northAltTag = altTag
+                        northAltTag = altTag,
+                        southAlt = southAlt,
+                        southAltTag = southAltTag
                     });
                 }
             }

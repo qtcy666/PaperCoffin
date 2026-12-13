@@ -45,6 +45,8 @@ namespace PaperCoffin.Game.Core
         [SerializeField] private StressDirector stressDirector;
         [SerializeField] private AmbientController ambientController;
         [SerializeField] private Image vignetteLayer;
+        [Tooltip("可选：数据源仲裁器，仅用于调试叠层显示当前压力值由谁驱动")]
+        [SerializeField] private StressSourceArbiter sourceArbiter;
 
         [Header("EEG 贡献")]
         [Tooltip("FEAR 时叠加到 Stress01 的强度（0-1）。NON_FEAR / UNKNOWN 一律归零")]
@@ -54,6 +56,7 @@ namespace PaperCoffin.Game.Core
         [SerializeField] private bool showDebugOverlay = true;
 
         // ── 运行时状态（只读暴露，供自检与证据链取值）──────────────────────
+        private readonly FearTensionGate tensionGate = new FearTensionGate();
         private bool eegActive;
         private bool buttonEffect;          // 玩家按钮的独立贡献：EEG 永远不写
         private FearState state = FearState.UNKNOWN;
@@ -102,6 +105,7 @@ namespace PaperCoffin.Game.Core
 
             // README：启用时先订阅主线程事件，再立即读取 Current；
             // 新订阅者能看到 not_connected / warmup 或当前状态。
+            tensionGate.Reset();
             receiver.StateChanged += Apply;
             Apply(receiver.Current);
         }
@@ -109,6 +113,7 @@ namespace PaperCoffin.Game.Core
         private void OnDisable()
         {
             if (receiver != null) receiver.StateChanged -= Apply;
+            tensionGate.Reset();
 
             // README：停用绑定要解绑并立即复位自己的贡献。
             // 只清 EEG 那一份；游戏原有的 Stress / Mock 压力 / 玩家按钮一概不动。
@@ -128,10 +133,8 @@ namespace PaperCoffin.Game.Core
                 lastServiceUnknownReason = unknownReason;
 
             // 不把状态再次阈值化：接收器已按冻结模型 + 0.450 阈值 + 质量门判好。
-            eegActive = reading.State == FearState.FEAR;
-            if (stressDirector != null)
-                stressDirector.EegFearContribution = eegActive ? fearContribution : 0f;
-
+            // 但已校准时还要过一道个体基线的持续门控，避免深呼吸被当成恐惧。
+            UpdateContribution(0f);
             LogEvidence();
         }
 
@@ -139,6 +142,19 @@ namespace PaperCoffin.Game.Core
         {
             // README：状态不变时 StateChanged 不触发，持续显示概率要逐帧读 Current。
             if (receiver != null) probability = receiver.Current.Probability;
+            UpdateContribution(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>只有「服务判 FEAR」且「个体基线判定为持续紧张」时才叠加 EEG 贡献。</summary>
+        private void UpdateContribution(float dt)
+        {
+            var stateFear = receiver != null && receiver.Current.State == FearState.FEAR;
+            var sustained = FearBaselineProfile.HasProfile
+                ? tensionGate.Evaluate(probability, dt)
+                : stateFear;   // 未校准：完全沿用旧口径
+            eegActive = stateFear && sustained;
+            if (stressDirector != null)
+                stressDirector.EegFearContribution = eegActive ? fearContribution : 0f;
         }
 
         private void LateUpdate()
@@ -206,14 +222,19 @@ namespace PaperCoffin.Game.Core
             var info = string.Format(CultureInfo.InvariantCulture,
                 "Athena EEG  seq={0}  {1}{2}  p={3}\n" +
                 "EEG contribution={4:F3}  baseStress01={5:F3}  ambientIntensity={6:F3}  vignetteAlpha={7:F3}\n" +
-                "buttonEffect={8}  callbacks={9}  session={10}",
+                "buttonEffect={8}  callbacks={9}  session={10}\n" +
+                "数据源={11}  {12}\n" +
+                "基线: {13}",
                 seq, state, reasonLine, p, EegContribution, lastBaseStress01,
                 lastAmbientIntensity, lastVignetteAlpha,
                 buttonEffect ? "on" : "off", callbackCount,
-                string.IsNullOrEmpty(sessionId) ? "-" : sessionId);
+                string.IsNullOrEmpty(sessionId) ? "-" : sessionId,
+                sourceArbiter != null ? sourceArbiter.ActiveSourceName : "未安装仲裁器",
+                sourceArbiter != null ? sourceArbiter.Reason : "-",
+                FearBaselineProfile.Summary());
 
-            GUI.Box(new Rect(16, 16, 500, 76), info);
-            if (GUI.Button(new Rect(16, 100, 300, 30), "切换独立游戏效果（玩家按钮）"))
+            GUI.Box(new Rect(16, 16, 500, 114), info);
+            if (GUI.Button(new Rect(16, 134, 300, 30), "切换独立游戏效果（玩家按钮）"))
             {
                 SetButtonEffect(!buttonEffect);
             }

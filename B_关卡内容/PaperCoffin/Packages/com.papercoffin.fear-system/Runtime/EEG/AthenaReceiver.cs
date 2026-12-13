@@ -82,15 +82,79 @@ namespace PaperCoffin.EEG
         double lastFrame;
         bool allowReplay;
 
+        // 演示注入（仅 DemoFearInjector 显式调用）：用合成 FearReading 覆盖真实帧，
+        // 下游 AthenaStressSource / AthenaFearBinding / 校准界面照常从 Current 读数。
+        // 不碰冻结模型、阈值判定与 WebSocket 协议；只是把「游戏看到的读数」临时换掉。
+        private bool demoOverride;
+        private FearReading demoReading;
+        private long demoSequence;
+
+        /// <summary>当前是否处于演示注入状态（HUD / 测试用）。</summary>
+        public bool IsDemoInjecting => demoOverride;
+
         static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d;
         static bool Fresh(double stamp, double now) => now - stamp >= -FutureTolerance && now - stamp < MaxAge;
+
+        /// <summary>
+        /// 演示注入：写入一条合成读数并覆盖真实 WebSocket 帧。
+        /// 只有游戏内按 F8（DemoFearInjector）才会调用；用于录像演示，不能作为真实脑机取证。
+        /// </summary>
+        public void SetDemoOverride(FearState state, float? probability, string reason = "")
+        {
+            demoOverride = true;
+            var now = Now;
+            demoReading = new FearReading(state, probability, reason, "demo-inject",
+                ++demoSequence, now, now, now);
+            Apply(demoReading);
+        }
+
+        /// <summary>结束演示注入：Current 回到 demo_ended，下一次真实帧自然接管。</summary>
+        public void ClearDemoOverride()
+        {
+            if (!demoOverride) return;
+            demoOverride = false;
+            demoSequence = 0;
+            Apply(FearReading.Unavailable("demo_ended"));
+        }
+
+        /// <summary>发布版显式允许 replay / demo 的开关（命令行或环境变量），仅供展示排障。</summary>
+        public static bool ExplicitReplayOptIn
+        {
+            get
+            {
+                var env = Environment.GetEnvironmentVariable("PAPERCOFFIN_ALLOW_REPLAY");
+                if (env == "1" || string.Equals(env, "true", StringComparison.OrdinalIgnoreCase)) return true;
+                var args = Environment.GetCommandLineArgs();
+                for (var i = 0; i < args.Length; i++)
+                {
+                    if (string.Equals(args[i], "-athenaAllowReplay", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(args[i], "--athena-allow-replay", StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>最近一次被拒绝的模式原因（校准界面据此给出可操作的提示）。</summary>
+        public string LastRejectReason { get; private set; } = "";
 
         void OnEnable()
         {
             session = null;
             sequence = 0;
             lastFrame = 0;
-            allowReplay = allowDevelopmentReplay && (Application.isEditor || Debug.isDebugBuild);
+            demoOverride = false;
+            demoReading = default;
+            demoSequence = 0;
+            // 发布版默认只信任 mode=device && !simulated（真头环）；
+            // 编辑器 / Development Build 允许 replay（课程组演示包）。
+            // 发布版若要跑 --demo / --replay 做展示，必须显式带 -athenaAllowReplay
+            // 或环境变量 PAPERCOFFIN_ALLOW_REPLAY=1，避免「以为连上了真头环、其实吃的是合成数据」。
+            allowReplay = allowDevelopmentReplay
+                          && (Application.isEditor || Debug.isDebugBuild || ExplicitReplayOptIn);
+            if (allowReplay && !Application.isEditor && !Debug.isDebugBuild)
+                Debug.LogWarning("[Athena] RELEASE_REPLAY=ON 发布版已按启动参数显式允许 replay/demo 数据；" +
+                                 "这不是真头环信号，请勿用于课程验收取证。");
             Apply(FearReading.Unavailable("not_connected"));
             if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) || (uri.Scheme != "ws" && uri.Scheme != "wss"))
             {
@@ -104,6 +168,7 @@ namespace PaperCoffin.EEG
 
         void OnDisable()
         {
+            demoOverride = false;
             var connection = inbox;
             inbox = null;
             if (connection != null)
@@ -171,6 +236,18 @@ namespace PaperCoffin.EEG
 
         void Update()
         {
+            if (demoOverride)
+            {
+                // 逐帧刷新窗口时间，避免下游把注入读数判成 window_expired；
+                // 真实帧仍留在 Inbox 里，ClearDemoOverride 后由既有时效校验丢弃。
+                var demoNow = Now;
+                demoReading = new FearReading(demoReading.State, demoReading.Probability,
+                    demoReading.UnknownReason, demoReading.SessionId, demoReading.Sequence,
+                    demoNow, demoNow, demoNow);
+                Current = demoReading;
+                return;
+            }
+
             var connection = inbox;
             if (connection == null)
                 return;
@@ -252,6 +329,7 @@ namespace PaperCoffin.EEG
         {
             bool changed = Current.State != reading.State || Current.UnknownReason != reading.UnknownReason;
             Current = reading;
+            if (reading.State == FearState.UNKNOWN) LastRejectReason = reading.UnknownReason;
             if (changed)
                 StateChanged?.Invoke(reading);
         }

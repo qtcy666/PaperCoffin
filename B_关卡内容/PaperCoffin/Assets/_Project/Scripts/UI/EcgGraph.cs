@@ -16,6 +16,7 @@ namespace PaperCoffin.Game.UI
     /// 而理智是自己累计的——压力长期高位时被消耗，压力低时缓慢回补，
     /// 理智低会让波形基线漂移（<c>AverageSanity</c> 可被调试层与摘要读取）。
     /// </summary>
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class EcgGraph : MaskableGraphic
     {
         [Header("注入")]
@@ -52,7 +53,11 @@ namespace PaperCoffin.Game.UI
 
         [Tooltip("折线宽度（UI 像素）")]
         [SerializeField]
-        private float lineWidth = 2f;
+        private float lineWidth = 3f;
+
+        [Tooltip("右下角底衬：压住插画，让绿色波形在任何房间都看得清")]
+        [SerializeField]
+        private Color backgroundColor = new Color(0.01f, 0.03f, 0.02f, 0.58f);
 
         [Header("理智（独立于压力，单独记录）")]
         [Tooltip("超过阈值后每秒消耗的理智（按超过程度加权）")]
@@ -106,6 +111,8 @@ namespace PaperCoffin.Game.UI
             }
 
             var rect = GetPixelAdjustedRect();
+            AddBackdrop(vh, rect);
+
             var half = Mathf.Max(0.5f, lineWidth) * 0.5f;
             var stepX = rect.width / (samples.Length - 1);
             var centreY = rect.yMin + rect.height * 0.5f;
@@ -121,6 +128,19 @@ namespace PaperCoffin.Game.UI
                 AddSegment(vh, previous, current, half);
                 previous = current;
             }
+        }
+
+        private void AddBackdrop(VertexHelper vh, Rect rect)
+        {
+            var start = vh.currentVertCount;
+            var v = UIVertex.simpleVert;
+            v.color = backgroundColor;
+            v.position = new Vector2(rect.xMin, rect.yMin); vh.AddVert(v);
+            v.position = new Vector2(rect.xMin, rect.yMax); vh.AddVert(v);
+            v.position = new Vector2(rect.xMax, rect.yMax); vh.AddVert(v);
+            v.position = new Vector2(rect.xMax, rect.yMin); vh.AddVert(v);
+            vh.AddTriangle(start, start + 1, start + 2);
+            vh.AddTriangle(start, start + 2, start + 3);
         }
 
         private void AddSegment(VertexHelper vh, Vector2 a, Vector2 b, float half)
@@ -156,6 +176,12 @@ namespace PaperCoffin.Game.UI
             if (initialised)
             {
                 return;
+            }
+
+            // 骨架期场景序列化时没带 CanvasRenderer，Graph 不会进场；这里兜底补上。
+            if (GetComponent<CanvasRenderer>() == null)
+            {
+                gameObject.AddComponent<CanvasRenderer>();
             }
 
             sampleCount = Mathf.Clamp(sampleCount, 8, 512);

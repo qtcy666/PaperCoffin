@@ -151,11 +151,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1220242912}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0}
-  m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 120}
-  m_SizeDelta: {x: 1400, y: 200}
-  m_Pivot: {x: 0.5, y: 0}
+  m_AnchorMin: {x: 0.08, y: 0.058}
+  m_AnchorMax: {x: 0.92, y: 0.190}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &202036945
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -186,7 +186,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.54, g: 0.54, b: 0.54, a: 1}
+  m_fontColor: {r: 0.94, g: 0.92, b: 0.88, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -203,8 +203,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 30
-  m_fontSizeBase: 30
+  m_fontSize: 24
+  m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -307,6 +307,52 @@ MonoBehaviour:
   reconnectMinDelay: 1
   reconnectMaxDelay: 10
   logConnectionChanges: 1
+--- !u!1 &345831510
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 345831512}
+  - component: {fileID: 345831511}
+  m_Layer: 0
+  m_Name: Athena EEG (Calibration)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &345831511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 345831510}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82b4b0779025d254489c348bfb2b438a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PaperCoffin.FearSystem::PaperCoffin.EEG.AthenaReceiver
+  endpoint: ws://127.0.0.1:18767
+  allowDevelopmentReplay: 1
+--- !u!4 &345831512
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 345831510}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &354369704
 GameObject:
   m_ObjectHideFlags: 0
@@ -385,7 +431,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 667837326}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -470,6 +516,9 @@ MonoBehaviour:
   enableHotkeys: 1
   pulseKey: 32
   cycleModeKey: 109
+  simulateGyro: 0
+  simulateGyroYawAmp: 22
+  simulateGyroPitchAmp: 12
 --- !u!114 &996063836
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -729,6 +778,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PaperCoffin.Game::PaperCoffin.Game.UI.CalibrationOverlay
   stressDirector: {fileID: 996063836}
+  athenaReceiver: {fileID: 345831511}
   breathRing: {fileID: 1774722144}
   statusText: {fileID: 202036945}
   pointerSourceBehaviour: {fileID: 1868065970}
@@ -737,6 +787,9 @@ MonoBehaviour:
   ringMinScale: 0.72
   ringMaxScale: 1
   sampleDuration: 30
+  restDuration: 12
+  minRestSeconds: 5
+  minBreathSamples: 20
   signalLossTolerance: 10
   maxAutoAttempts: 3
   minUsableSeconds: 15
@@ -744,6 +797,7 @@ MonoBehaviour:
   neutralBaseline: 30
   noDeviceMode: 0
   samplingText: "\u6B63\u5728\u91C7\u96C6\u4F60\u7684\u9759\u606F\u57FA\u7EBF\n\u8BF7\u4FDD\u6301\u5B89\u9759\uFF0C\u4FDD\u6301\u4E0D\u52A8\n\u8FD9\u6BB5\u65F6\u95F4\u4E0D\u4F1A\u6709\u4EFB\u4F55\u64CD\u4F5C"
+  breathingText: "\u8DDF\u7740\u5149\u73AF\u505A\u4E09\u6B21\u6DF1\u547C\u5438\n\u968F\u73AF\u7684\u6536\u653E\u7F13\u6162\u5438\u6C14\u3001\u7F13\u6162\u547C\u6C14\n\u5C3D\u91CF\u653E\u677E\u80A9\u9888\u4E0E\u989D\u5934"
   retryText: "\u4FE1\u53F7\u4E0D\u7A33\uFF0C\u8BF7\u91CD\u8BD5\n\u70B9\u51FB\u4EFB\u610F\u4F4D\u7F6E\u91CD\u65B0\u91C7\u96C6"
   doneText: "\u57FA\u7EBF\u5DF2\u8BB0\u5F55"
 --- !u!114 &1868065970
@@ -855,3 +909,4 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 354369705}
+  - {fileID: 345831512}

@@ -3,15 +3,16 @@ using UnityEngine;
 namespace PaperCoffin.Game.Core
 {
     /// <summary>
-    /// 操作模式（剧本 v3.1 三模式，仲裁 G-1）的跨场景静态存储。
+    /// 操作模式（两模式）的跨场景静态存储。
     ///
     /// - <c>Mouse</c>：纯鼠标——鼠标凝视 + 键盘转头，无需任何设备。
-    /// - <c>Assist</c>：两者辅助——脑机压力联动氛围，鼠标点击交互。
-    /// - <c>Bci</c>：纯脑机——自动扫描交互项，确认键确认（本版以空格过渡眨眼，见 G-6/E-4）。
+    /// - <c>Assist</c>：二者混合——脑机压力联动氛围，鼠标点击交互。
     ///
-    /// 校准（Calibration.unity）在启动时统一进行：脑环可用的玩家届时完成 30 秒仪式，
-    /// 无设备玩家可走「凡人之路」。模式选择只决定「是否启用扫描」与 UI 说明口径，
-    /// 不改变心气 / 插香等核心规则。
+    /// 原第三模式「纯脑机 / 纯脑电」（自动扫描 + 空格确认）已废弃删除。
+    /// 旧存档里可能还存着值 2，<see cref="MouseDefault"/> 会把它归一到纯鼠标，
+    /// 避免旧档一进游戏就落到不存在的模式。
+    /// 校准（Calibration.unity）在启动时统一进行，模式选择只决定「是否优先用真实信号」
+    /// 与 UI 说明口径，不改变心气 / 插香等核心规则。
     /// </summary>
     public static class GameModeSettings
     {
@@ -19,7 +20,6 @@ namespace PaperCoffin.Game.Core
         {
             Mouse = 0,
             Assist = 1,
-            Bci = 2,
         }
 
         private const string PrefKey = "game_mode";
@@ -32,17 +32,21 @@ namespace PaperCoffin.Game.Core
             get { return current; }
         }
 
-        /// <summary>纯脑机扫描是否启用（确认键 = 空格 / 回车过渡眨眼）。</summary>
-        public static bool ScanEnabled
-        {
-            get { return current == Mode.Bci; }
-        }
+        /// <summary>
+        /// 已废弃的纯脑机扫描入口：模式移除后恒为 false。
+        /// 保留属性是为了让既有扫描相关代码自然停在关闭态，不用到处删分支。
+        /// </summary>
+        public static bool ScanEnabled => false;
 
-        /// <summary>纯鼠标 / 两者辅助都允许（且只允许）鼠标交互；纯脑机关闭世界点击。</summary>
-        public static bool PointerInteractionEnabled
-        {
-            get { return current != Mode.Bci; }
-        }
+        /// <summary>
+        /// 该模式是否要求「压力值优先由真实脑机信号驱动」。
+        /// 只有二者混合模式为 true；纯鼠标为 false（凡人之路）。
+        /// 只表达意图，实际能否接上由 StressSourceArbiter 依据实时信号质量仲裁。
+        /// </summary>
+        public static bool PrefersLiveSignal => current == Mode.Assist;
+
+        /// <summary>两种模式都允许鼠标交互（原纯脑机关闭世界点击的分支已删除）。</summary>
+        public static bool PointerInteractionEnabled => true;
 
         /// <summary>选择模式并持久化。</summary>
         public static void Select(Mode mode)
@@ -64,7 +68,6 @@ namespace PaperCoffin.Game.Core
             switch (mode)
             {
                 case Mode.Assist: return "两者辅助";
-                case Mode.Bci: return "纯脑机";
                 default: return "纯鼠标";
             }
         }
@@ -72,7 +75,8 @@ namespace PaperCoffin.Game.Core
         private static Mode MouseDefault()
         {
             var stored = PlayerPrefs.GetInt(PrefKey, -1);
-            return stored >= 0 && stored <= 2 ? (Mode)stored : Mode.Mouse;
+            // 只认 0/1；旧版 2 = 已删除的纯脑机，归一为纯鼠标。
+            return stored == (int)Mode.Assist ? Mode.Assist : Mode.Mouse;
         }
     }
 }

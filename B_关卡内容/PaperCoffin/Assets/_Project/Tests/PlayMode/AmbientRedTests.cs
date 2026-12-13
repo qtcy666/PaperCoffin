@@ -115,5 +115,35 @@ namespace PaperCoffin.Tests
             var c = vignette.color;
             Assert.Less(c.r + c.g + c.b, 0.05f, "暗角不是黑色");
         }
+
+        [UnityTest]
+        public IEnumerator 断言45_高恐惧是红色不是中心发黄()
+        {
+            yield return new WaitForSeconds(1f);
+
+            var all = Object.FindObjectsByType<AmbientController>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.Greater(all.Length, 0, "场景里没有 AmbientController");
+            var ambient = all[0];
+
+            // 红烛房间满压：旧实现 tint=(0.72,0.20,0.18) 乘暖黄核心，出来是橙色。
+            Apply(ambient, AlertMode.CandleLow, 1f);
+            var candle = Field(ambient, "candleLayer") as Image;
+            Assert.IsNotNull(candle);
+            Assert.Greater(candle.color.r, candle.color.g * 8f,
+                "高恐惧红烛仍然偏黄：G=" + candle.color.g.ToString("F3"));
+            Assert.Greater(candle.color.r, candle.color.b * 8f,
+                "高恐惧红烛仍然偏黄：B=" + candle.color.b.ToString("F3"));
+
+            var fog = Field(ambient, "fogLayer") as Image;
+            Assert.IsNotNull(fog);
+            Assert.Greater(fog.color.r, fog.color.g * 3f, "高恐惧雾层没有转红");
+
+            var tunnel = Field(ambient, "generatedFearTunnel") as Sprite;
+            Assert.IsNotNull(tunnel, "血色隧道纹理没生成");
+            var centre = tunnel.texture.GetPixel(tunnel.texture.width / 2, tunnel.texture.height / 2);
+            Assert.Greater(centre.a, 0f, "血色隧道中心完全透明，高恐惧只剩中央一团黄光");
+            Assert.Greater(centre.r, centre.g * 3f, "血色隧道中心不是红色");
+        }
     }
 }

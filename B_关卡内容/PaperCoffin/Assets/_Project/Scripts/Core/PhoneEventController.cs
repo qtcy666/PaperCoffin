@@ -340,6 +340,8 @@ namespace PaperCoffin.Game.Core
             // 胜或败流程都继续（失败已付出心气代价，不卡主线）：电话下出现骷髅头，
             // 之后完全交给玩家点击，不再有任何自动倒计时。
             Stage = PhoneStage.SkullRevealed;
+            Debug.Log("[PaperCoffin] SKULL_REVEAL=OK outcome=" + outcome
+                      + " 首次对峙结束后无条件出现骷髅头（胜/败一致）。");
             // 旧的「骷髅头」3D 占位色块不再出场：它就是贴图缺失的那一块，
             // 若与正式贴图同时显示会出现两个骷髅头。正式 item_skull / item_bone_dust
             // 贴图、跳脸遮罩与两次点击统一由 SkullAshSequence 在 HUD 层承担。

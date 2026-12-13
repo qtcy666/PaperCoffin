@@ -20,6 +20,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 0}
     northAltTag: 
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: main_hall
     north: {fileID: 21300000, guid: b2f602f6933246049b203c1dadab4420, type: 3}
     south: {fileID: 21300000, guid: f21b6b4aedeed4d438ff0d02580bdf46, type: 3}
@@ -27,6 +29,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 0}
     northAltTag: 
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: skywell
     north: {fileID: 21300000, guid: 1dff30796ccdd1f43b0d840776c80c58, type: 3}
     south: {fileID: 21300000, guid: 431d6b15f43c2c540aa70056bb743108, type: 3}
@@ -34,6 +38,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 21300000, guid: 663d9e54efaa9fc4fa88da3395d64f6a, type: 3}
     northAltTag: blood
+    southAlt: {fileID: 21300000, guid: 25ca177c4c4fc0a72cc96cd0e5069cd3, type: 3}
+    southAltTag: blood
   - roomId: central_hall
     north: {fileID: 21300000, guid: 774f1fd0425f0264591ee1d747654111, type: 3}
     south: {fileID: 21300000, guid: 8d56b9a2bd3ebdc499a3a9fb5c00a7d8, type: 3}
@@ -41,6 +47,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 0}
     northAltTag: 
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: study
     north: {fileID: 21300000, guid: eb7d4f7b5e6d27241afc5a3bb00b9ac2, type: 3}
     south: {fileID: 21300000, guid: 577b58a9739b42640a4b7f870f275440, type: 3}
@@ -48,6 +56,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 0}
     northAltTag: 
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: ancestral_hall
     north: {fileID: 21300000, guid: 6962277aeebee2b4d83c961ce7d45d67, type: 3}
     south: {fileID: 21300000, guid: 49cbbcd371f67ad4590d362b55e151d1, type: 3}
@@ -55,6 +65,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 0}
     northAltTag: 
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: central_corridor
     north: {fileID: 21300000, guid: 677056873da46a842896b8ef64fbba26, type: 3}
     south: {fileID: 21300000, guid: e18b5cd33991f7e47b1f4f7aced8fa5c, type: 3}
@@ -62,6 +74,8 @@ MonoBehaviour:
     west: {fileID: 21300000, guid: 4cd8fb2081a59cd4ab2b4f883c67017b, type: 3}
     northAlt: {fileID: 0}
     northAltTag: 
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: south_corridor
     north: {fileID: 21300000, guid: c7069bc4eca582b42ad73f3df3a7133f, type: 3}
     south: {fileID: 21300000, guid: 4d0959504d544f84d9e9c891fa172373, type: 3}
@@ -69,6 +83,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 0}
     northAltTag: 
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: north_corridor
     north: {fileID: 21300000, guid: 6ae490a7ab2b1ac4fb48699a973f56e9, type: 3}
     south: {fileID: 0}
@@ -76,6 +92,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 21300000, guid: 63912d053cfa87144bd7f89523ddf0fd, type: 3}
     northAltTag: tension
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: west_corridor_lower
     north: {fileID: 21300000, guid: 6ae490a7ab2b1ac4fb48699a973f56e9, type: 3}
     south: {fileID: 0}
@@ -83,6 +101,8 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 21300000, guid: 63912d053cfa87144bd7f89523ddf0fd, type: 3}
     northAltTag: tension
+    southAlt: {fileID: 0}
+    southAltTag: 
   - roomId: east_corridor_lower
     north: {fileID: 21300000, guid: 6ae490a7ab2b1ac4fb48699a973f56e9, type: 3}
     south: {fileID: 0}
@@ -90,3 +110,5 @@ MonoBehaviour:
     west: {fileID: 0}
     northAlt: {fileID: 21300000, guid: 63912d053cfa87144bd7f89523ddf0fd, type: 3}
     northAltTag: tension
+    southAlt: {fileID: 0}
+    southAltTag: 

@@ -153,6 +153,50 @@ namespace PaperCoffin.Game.UI
                 volumeSlider.onValueChanged.AddListener(ApplyVolume);
                 ApplyVolume(GetStoredVolume());
             }
+
+            ApplyBalancedLayout();
+        }
+
+        /// <summary>
+        /// 主菜单双栏布局（1920×1080 参考分辨率、中心为原点）。
+        ///
+        /// 旧版把标题、副标题、存档摘要、三个按钮、音量条全堆在 x=0 的一条
+        /// 竖线上，1080p 下中间挤成一坨、两侧大片空黑。这里改成左栏放品牌信息、
+        /// 右栏放操作，音量条与页脚各自落到下方，字号层级不动、按钮尺寸不变，
+        /// 只调 RectTransform，运行时生效且编辑器与发布版完全一致。
+        /// </summary>
+        private void ApplyBalancedLayout()
+        {
+            var root = group != null ? group.transform : transform;
+
+            // 左栏：品牌信息
+            Place(root, "Title", new Vector2(-420f, 250f), new Vector2(760f, 140f));
+            Place(root, "Subtitle", new Vector2(-420f, 156f), new Vector2(760f, 44f));
+            Place(root, "SubtitleEn", new Vector2(-420f, 112f), new Vector2(760f, 34f));
+            Place(root, "Divider", new Vector2(-420f, 76f), new Vector2(420f, 2f));
+            Place(root, "SaveSummary", new Vector2(-420f, -20f), new Vector2(720f, 100f));
+
+            // 右栏：操作
+            Place(root, "NewGame", new Vector2(440f, 205f), new Vector2(340f, 64f));
+            Place(root, "Continue", new Vector2(440f, 121f), new Vector2(340f, 64f));
+            Place(root, "Quit", new Vector2(440f, 37f), new Vector2(340f, 64f));
+            Place(root, "VolumeLabel", new Vector2(170f, -86f), new Vector2(140f, 36f));
+            Place(root, "VolumeSlider", new Vector2(480f, -86f), new Vector2(460f, 30f));
+
+            // 页脚：底部居中，与两栏拉开距离
+            Place(root, "Footer", new Vector2(0f, -480f), new Vector2(1200f, 30f));
+        }
+
+        private static void Place(Transform root, string childName, Vector2 position, Vector2 size)
+        {
+            var child = root.Find(childName);
+            var rt = child != null ? child as RectTransform : null;
+            if (rt == null) return;
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
         }
 
         /// <summary>读取持久化的主音量（无记录返回默认值）。</summary>

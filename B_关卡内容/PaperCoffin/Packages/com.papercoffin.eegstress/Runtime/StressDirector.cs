@@ -78,6 +78,25 @@ namespace PaperCoffin.EEG
 
         public StressSourceBehaviour Source => source;
 
+        /// <summary>
+        /// 运行时切换数据源（供 <c>StressSourceArbiter</c> 在实时信号与模拟源之间仲裁）。
+        /// 只改接线与连接事件的订阅，不动 <see cref="Stress"/> / <see cref="EegFearContribution"/>，
+        /// 因此切换瞬间画面不会突变，也不影响既有 Mock / 桥接 / 断线兜底的任何语义。
+        /// 返回是否真的发生了切换。
+        /// </summary>
+        public bool SetSource(StressSourceBehaviour newSource)
+        {
+            if (newSource == null || newSource == source) return false;
+
+            if (source != null) source.ConnectionChanged -= HandleConnectionChanged;
+            var previous = source == null ? "null" : source.GetType().Name;
+            source = newSource;
+            source.ConnectionChanged += HandleConnectionChanged;
+            onConnectionChanged?.Invoke(IsConnected);
+            Debug.Log("[EEG] 数据源切换: " + previous + " -> " + source.GetType().Name);
+            return true;
+        }
+
         private void Awake()
         {
             if (source == null) source = GetComponentInChildren<StressSourceBehaviour>();

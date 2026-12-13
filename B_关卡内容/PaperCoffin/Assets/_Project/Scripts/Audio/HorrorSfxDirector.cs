@@ -1,3 +1,4 @@
+using System.Collections;
 using PaperCoffin.Game.Core;
 using UnityEngine;
 
@@ -15,14 +16,14 @@ namespace PaperCoffin.Game.Audio
     /// ⑥ 全部 2D（spatialBlend=0），方向感靠声像 + 低通 + 房间混响预设假装；batchmode / 静音自动静默。
     /// </summary>
     [AddComponentMenu("PaperCoffin/HorrorSfxDirector")]
-    public sealed class HorrorSfxDirector : MonoBehaviour
+    public sealed class HorrorSfxDirector : MonoBehaviour, ISceneEventReattachable
     {
         private static HorrorSfxDirector s_instance;
         private static bool s_spawned;
 
         // ── 增益基线（用户反馈：整体音量显著提高，缩小与 BGM 的听感差距） ──
         private const float AmbBase = 0.28f;      // A1 房间底噪
-        private const float WhisperBase = 0.12f;  // A6 耳语
+        private const float WhisperBase = 0.28f;  // A6 耳语（高恐惧要听得出来，已从 0.12 抬到 0.28）
         private const float GhostBase = 0.34f;    // E1 邻近嗡
         private const float PhoneBase = 0.48f;    // D1 电话铃（真实铃声音色更亮，需更大声）
         /// <summary>一次性音效统一增益：在 Play() 里乘上，抬到接近满刻度。</summary>
@@ -92,11 +93,20 @@ namespace PaperCoffin.Game.Audio
         private void Awake()
         {
             s_instance = this;
+            SceneUiRebinder.RegisterEvents(this);
+            ReattachSceneEvents();
+        }
+
+        /// <summary>GameEvents.Clear() 之后重挂订阅，避免换场景后音效集体静默。</summary>
+        public void ReattachSceneEvents()
+        {
+            Unsubscribe();
             Subscribe();
         }
 
         private void OnDestroy()
         {
+            SceneUiRebinder.UnregisterEvents(this);
             if (s_instance == this)
             {
                 s_instance = null;
@@ -180,7 +190,8 @@ namespace PaperCoffin.Game.Audio
 
             // 压力耦合（耳语在高压时更明显）
             var stress = adaptive != null ? adaptive.Intensity : 0f;
-            var whisperStress = 0.3f + 0.7f * Mathf.Clamp01(stress);
+            // 冷静时 0.12、满压时 1.00 的动态范围：差距要能一口听出来。
+            var whisperStress = 0.12f + 0.88f * Mathf.Clamp01(stress);
 
             // 环境层音量施加
             if (sourcesReady)
@@ -576,6 +587,46 @@ namespace PaperCoffin.Game.Audio
             src.PlayOneShot(SfxClipFactory.Jumpscare(), 1f);
         }
 
+        /// <summary>
+        /// 高恐惧逼近专用：满音量咆哮 + 3 声越来越急、越来越响的近距离脚步。
+        /// 绕过 pauseMul 与低通，保证演示时听得清；不改任何一次性音效的原有增益。
+        /// </summary>
+        private IEnumerator RoarThenApproachSteps()
+        {
+            PlayFull(SfxClipFactory.GhostRoar(), 1f, 20000f);
+            // 叠一层低频喉音，让咆哮比普通「一声叫」明显更厚更响。
+            PlayFull(SfxClipFactory.ChargeLunge(2), 0.55f, 20000f);
+
+            var delays = new[] { 0.32f, 0.32f, 0.26f };
+            var volumes = new[] { 0.82f, 0.94f, 1f };
+            for (var i = 0; i < delays.Length; i++)
+            {
+                yield return new WaitForSecondsRealtime(delays[i]);
+                PlayFull(SfxClipFactory.GhostFootstep(), volumes[i], 12000f, RandomPan() * 0.5f);
+            }
+        }
+
+        /// <summary>全频、满刻度一次性播放：用于演示里必须听清的咆哮与脚步。</summary>
+        private void PlayFull(AudioClip clip, float volume, float cutoff, float pan = 0f)
+        {
+            if (Application.isBatchMode || AudioListener.volume <= 0f || clip == null)
+            {
+                return;
+            }
+
+            EnsureSources();
+            if (!sourcesReady || pool == null)
+            {
+                return;
+            }
+
+            var src = pool[poolIndex];
+            poolIndex = (poolIndex + 1) % pool.Length;
+            src.panStereo = Mathf.Clamp(pan, -1f, 1f);
+            SetCutoff(src, cutoff);
+            src.PlayOneShot(clip, Mathf.Clamp01(volume));
+        }
+
         private static float RandomPan()
         {
             return Random.Range(-0.6f, 0.6f);
@@ -652,11 +703,24 @@ namespace PaperCoffin.Game.Audio
             s_instance?.Play(SfxClipFactory.ChargeLunge(chargeIndex), 0.8f + chargeIndex * 0.1f, 0f, 18000f);
         }
 
+        /// <summary>击退后纸灵藏在最远处时的湿软脚步声；随机间隔由导演层控制。</summary>
+        public static void PlayGhostFootstep()
+        {
+            s_instance?.Play(SfxClipFactory.GhostFootstep(), 0.5f, RandomPan(), 1800f);
+        }
+
         /// <summary>第三次击退后纸灵的终极尖叫。</summary>
         public static void PlayScream() { s_instance?.Play(SfxClipFactory.Scream(), 1f, 0f, 20000f); }
 
         /// <summary>纸灵切入血盆大口形态时的怪物咆哮（对峙黑空间，满音量）。</summary>
         public static void PlayGhostRoar() { s_instance?.Play(SfxClipFactory.GhostRoar(), 1f, 0f, 20000f); }
+
+        /// <summary>高恐惧逼近：放大的咆哮 + 急促渐进脚步。由 GhostDirector 在两次逼近前调用。</summary>
+        public static void PlayGhostRoarWithSteps()
+        {
+            if (s_instance == null || Application.isBatchMode) return;
+            s_instance.StartCoroutine(s_instance.RoarThenApproachSteps());
+        }
 
         /// <summary>纸灵被击退时的怪物惨叫：两种随机播放一种。</summary>
         public static void PlayGhostShriek()

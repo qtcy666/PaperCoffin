@@ -7,13 +7,13 @@ using UnityEngine.UI;
 namespace PaperCoffin.Game.UI
 {
     /// <summary>
-    /// 模式选择面板（剧本 v3.1 三模式，仲裁 G-1）：点击「新游戏 / 继续游戏」后弹出。
+    /// 模式选择面板（两模式）：点击「新游戏 / 继续游戏」后弹出。
     ///
     /// - 纯鼠标：鼠标凝视 + 键盘转头，无需任何设备。
-    /// - 两者辅助：脑机压力联动氛围，鼠标点击交互。
-    /// - 纯脑机：自动轮流高亮可交互项，确认键确认（本版空格过渡眨眼）。
+    /// - 两者辅助（二者混合）：脑机压力联动氛围，鼠标点击交互。
     ///
-    /// 三档选择都只是「设定操作口径」——校准在启动场景统一完成，这里不再二次进场景。
+    /// 已废弃的第三模式「纯脑机 / 纯脑电（空格扫描确认）」不再出现在界面里。
+    /// 两档选择都只是「设定操作口径」——校准在启动场景统一完成，这里不再二次进场景。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ModeSelectPanel : MonoBehaviour, IModalPanel
@@ -26,9 +26,6 @@ namespace PaperCoffin.Game.UI
 
         [SerializeField]
         private Button assistButton;
-
-        [SerializeField]
-        private Button bciButton;
 
         private Action<GameModeSettings.Mode> onChosen;
         private bool isOpen;
@@ -50,7 +47,49 @@ namespace PaperCoffin.Game.UI
 
             Bind(mouseButton, GameModeSettings.Mode.Mouse);
             Bind(assistButton, GameModeSettings.Mode.Assist);
-            Bind(bciButton, GameModeSettings.Mode.Bci);
+            ApplyBalancedLayout();
+        }
+
+        /// <summary>
+        /// 修复两个按钮越出灰色面板：它们以 (0.5, 0) 锚在 Panel 底边、pivot=(0.5,0)，
+        /// 旧 anchoredPosition 分别是 y=10 / y=-74 —— 后者整块落在 Panel 下边界之外，
+        /// 前者也压在底边上。这里按 Panel 实际高度把两枚 74 高的按钮排进面板内：
+        /// 底部留 30px、两按钮间隔 18px，标题/说明区仍留在上半部。
+        /// </summary>
+        private void ApplyBalancedLayout()
+        {
+            var panel = mouseButton != null ? mouseButton.transform.parent as RectTransform : null;
+            if (panel == null) panel = assistButton != null ? assistButton.transform.parent as RectTransform : null;
+            if (panel == null) return;
+
+            var height = panel.rect.height > 10f ? panel.rect.height : 460f;
+            var buttonHeight = mouseButton != null ? ((RectTransform)mouseButton.transform).rect.height : 74f;
+            if (buttonHeight <= 1f) buttonHeight = 74f;
+            var bottomPad = 36f;
+            var gap = 18f;
+
+            var lower = bottomPad;
+            var upper = bottomPad + buttonHeight + gap;
+            // 面板不够高时压缩间隔，保证两枚按钮都在框内。
+            if (upper + buttonHeight > height - 16f)
+            {
+                gap = Mathf.Max(6f, height - 16f - bottomPad - 2f * buttonHeight);
+                upper = bottomPad + buttonHeight + gap;
+            }
+
+            PlaceBottomAnchored(assistButton, lower);
+            PlaceBottomAnchored(mouseButton, upper);
+        }
+
+        private static void PlaceBottomAnchored(Button button, float y)
+        {
+            if (button == null) return;
+            var rt = button.transform as RectTransform;
+            if (rt == null) return;
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, y);
         }
 
         public void Open(Action<GameModeSettings.Mode> chosen)

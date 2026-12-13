@@ -33,6 +33,12 @@ namespace PaperCoffin.Game.World
 
             [Tooltip("northAlt 对应的状态标签，例如 blood / tension")]
             public string northAltTag;
+
+            [Tooltip("south 的状态变体（天井南向血月 _s_blood）。没有就回退到 northAlt")]
+            public Sprite southAlt;
+
+            [Tooltip("southAlt 对应的状态标签；为空时沿用 northAltTag")]
+            public string southAltTag;
         }
 
         [SerializeField] private Entry[] entries = Array.Empty<Entry>();
@@ -67,10 +73,28 @@ namespace PaperCoffin.Game.World
                 return null;
             }
 
-            if (!string.IsNullOrEmpty(altTag) && entry.northAlt != null &&
-                string.Equals(entry.northAltTag, altTag, StringComparison.Ordinal))
+            if (!string.IsNullOrEmpty(altTag))
             {
-                return entry.northAlt;
+                if (facingNorth && entry.northAlt != null &&
+                    string.Equals(entry.northAltTag, altTag, StringComparison.Ordinal))
+                {
+                    return entry.northAlt;
+                }
+
+                if (!facingNorth)
+                {
+                    var southTag = string.IsNullOrEmpty(entry.southAltTag) ? entry.northAltTag : entry.southAltTag;
+                    if (entry.southAlt != null && string.Equals(southTag, altTag, StringComparison.Ordinal))
+                    {
+                        return entry.southAlt;
+                    }
+
+                    // 兼容只有北向变体的旧区域（走廊 _tension）：南向仍可借用北向变体。
+                    if (entry.northAlt != null && string.Equals(entry.northAltTag, altTag, StringComparison.Ordinal))
+                    {
+                        return entry.northAlt;
+                    }
+                }
             }
 
             if (facingNorth)

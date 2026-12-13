@@ -1,4 +1,6 @@
-﻿using PaperCoffin.Game.World;
+﻿using System;
+using PaperCoffin.EEG;
+using PaperCoffin.Game.World;
 using UnityEngine;
 
 namespace PaperCoffin.Game.Core
@@ -9,7 +11,8 @@ namespace PaperCoffin.Game.Core
     /// 规则（数值表）：
     /// - 初始 2 格 / 上限 3 格 / 初始积温 50（0~100）。
     /// - 聚气：处于「有燃烧香或常燃香」的房间，积温 +0.5/s（B-7：香支数加成 + 低心气加成，加法合计）；涨满回 1 格（封顶后停满）。
-    /// - 恐惧：凝视对峙 −1.0/s、电话响铃 −0.5/s；跌空扣 1 格并把积温拉回基态。
+    /// - 恐惧：凝视对峙 −1.0/s、电话响铃 −0.5/s；高恐惧（压力 ≥ 0.75，即能触发吼叫的档）−2.0/s；
+    ///   跌空扣 1 格并把积温拉回基态。高恐惧优先于聚气，避免香火房里恐惧反馈被回血抵消。
     /// - 被攻击：独立扣 1 格（蜡烛豁免由对峙控制器判定，不走这里）。
     /// - 归零：触发 <see cref="GameEvents.PlayerDied"/>，回档由存档系统接管。
     /// - 中堂开启确认：基态积温永久下降一阶（默认 25）。
@@ -44,6 +47,22 @@ namespace PaperCoffin.Game.Core
         [SerializeField]
         private float baselineRegressPerSecond = 0.06f;
 
+        [Header("高恐惧扣温（用户反馈：高恐惧时积温应快速下降，原来不会降）")]
+        [Tooltip("压力源。留空则运行时自动查找；达到 highFearOnset 时按快速率扣温")]
+        [SerializeField]
+        private StressDirector stressDirector;
+
+        [Tooltip("触发高恐惧扣温的压力起点（0-1）。与 GhostDirector 的吼叫阈值 0.75 对齐")]
+        [SerializeField, Range(0f, 1f)]
+        private float highFearOnset = 0.75f;
+
+        [Tooltip("高恐惧时的积温下降速率（积温/秒）。比对峙的 1.0 更快，体现『快速』")]
+        [SerializeField]
+        private float highFearDrainPerSecond = 2.0f;
+
+        /// <summary>测试钩子：≥0 时覆盖压力源的 Stress01，便于同步驱动高恐惧扣温。</summary>
+        [NonSerialized] public float DebugStress01Override = -1f;
+
         [Tooltip("上限房（主厅 / 卧室等）聚气倍率。这些房间回血更舒服")]
         [SerializeField]
         private float capRoomMultiplier = 1.5f;
@@ -75,6 +94,25 @@ namespace PaperCoffin.Game.Core
         public void Bind(GameStateManager manager)
         {
             stateManager = manager;
+        }
+
+        private void Awake()
+        {
+            if (stressDirector == null)
+            {
+                stressDirector = FindFirstObjectByType<StressDirector>();
+            }
+        }
+
+        /// <summary>当前压力（0-1）；DebugStress01Override 优先，便于测试同步驱动。</summary>
+        private float CurrentStress01()
+        {
+            if (DebugStress01Override >= 0f)
+            {
+                return Mathf.Clamp01(DebugStress01Override);
+            }
+
+            return stressDirector != null ? Mathf.Clamp01(stressDirector.Stress01) : 0f;
         }
 
         private void OnEnable()
@@ -137,6 +175,12 @@ namespace PaperCoffin.Game.Core
             else if (phoneRinging)
             {
                 AddWarmth(state, -ringingDrainPerSecond * dt);
+            }
+            else if (CurrentStress01() >= highFearOnset)
+            {
+                // 高恐惧（能触发吼叫的压力档）：积温快速下降。
+                // 优先于聚气，避免站在香火房里「又怕又回血」把恐惧反馈抵消掉。
+                AddWarmth(state, -highFearDrainPerSecond * dt);
             }
             else if (IsRegenRoom(state))
             {

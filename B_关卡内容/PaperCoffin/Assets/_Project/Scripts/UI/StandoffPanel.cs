@@ -64,7 +64,7 @@ namespace PaperCoffin.Game.UI
         [SerializeField]
         private float[] zoneFrequencies = { 12f, 13f, 15f };
 
-        [Header("纯脑机扫描（E-4）")]
+        [Header("扫描（随纯脑机模式废弃，恒停用）")]
         [Tooltip("自动轮流高亮分区的间隔（秒）。按空格锁定当前分区")]
         [SerializeField]
         private float scanZoneInterval = 0.8f;
@@ -229,11 +229,10 @@ namespace PaperCoffin.Game.UI
 
             if (messageText != null)
             {
+                // 第三模式「纯脑机 / 空格扫描确认」已删除，只保留鼠标注视口径。
                 messageText.text = controller.Tutorial
                     ? "不要闭眼。看着它。"
-                    : (GameModeSettings.ScanEnabled
-                        ? "（纯脑机）分区会自动轮流高亮，按空格锁定当前分区，直到它崩开。"
-                        : "盯住每一处闪烁，直到它崩开。");
+                    : "盯住每一处闪烁，直到它崩开。";
             }
 
             // 纯脑机扫描重置（E-4）。
