@@ -28,7 +28,7 @@
 
 | 平台 | 版本 | 说明 |
 | --- | --- | --- |
-| Windows x64 | [3D 主干 v0.3](https://github.com/qtcy666/PaperCoffin/releases/tag/v0.3-confrontation-tunable-win64) | 解压即玩，包外 `confrontation_tuning.json` 可热调参 |
+| Windows x64 | [**最终答辩版 v4.1**](https://github.com/qtcy666/PaperCoffin/releases/tag/v4.1-final-win64) | 解压双击 `PaperCoffin.exe` 即玩，默认模拟数据；`confrontation_tuning.json` 可热调参 |
 | macOS | [融合版 v3.3](https://github.com/qtcy666/PaperCoffin/releases/tag/v3.3-fusion) | 开箱即玩，游戏内 `F1` 一键启动脑机桥 |
 | macOS | [3D 主干](https://github.com/qtcy666/PaperCoffin/releases/tag/v0.4-unity-6000.6.6f1-mac-arm) | 需自建（Unity 6000.6.6f1），安装方式见 [安装说明](B_关卡内容/docs/Unity_6000.6.6f1_安装说明.md) |
 
@@ -109,7 +109,7 @@
 
 ## 版本与已知限制
 
-- 当前版本：`v4.0-main-3d`，主干为 3D 关卡工程；历史版本与变更见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/qtcy666/PaperCoffin/releases)。
+- 当前发布：`v4.1-final-win64`（Windows 最终答辩版），主干源码为 `v4.0-main-3d`；历史版本与变更见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/qtcy666/PaperCoffin/releases)。
 - 构建产物只放 Releases，不提交进仓库；macOS 版需在 Unity 6000.6.6f1 中自建（方法见工程内安装说明）。
 - 脑机链路跨平台（Mac 桥 ↔ Windows 包）尚未联调完成。
 - Unity 6000.6.6f1 非 LTS，长期支持结束后需评估升级。

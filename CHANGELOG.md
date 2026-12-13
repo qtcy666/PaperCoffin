@@ -43,6 +43,7 @@
 - `TcpStressSource`：读取桥输出的 fear，自动换算为 0–100 压力值。
 - `EEGStress` 改为 embedded package 入仓（17 文件），移除 `manifest.json` 中对本机 `03_EEG` 的外部路径依赖。
 - `confrontation_tuning.json` 包外热调参：40 项参数，改完保存约 1 秒生效。
+- 仓库转为公开，移除调试日志与本机路径清单（`debug.log`、`viewer*.log`、`manifest.csv`），CI 构建产物检查放行 `Backend/build/` 下的打包脚本源码。
 
 ### Fixed
 

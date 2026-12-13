@@ -22,7 +22,8 @@ jobs:
         run: |
           set -eu
           pattern='(^|/)(node_modules|library|temp|obj|builds?|logs|usersettings|memorycaptures|__pycache__|\.venv[^/]*|venv|env|vendor)(/|$)'
-          bad=$(git ls-files | grep -Ei "$pattern" || true)
+          # Backend/build/ 存放打包脚本源码（freeze.py / player_entry.py），不是构建产物，予以排除
+          bad=$(git ls-files | grep -Ei "$pattern" | grep -v '^feardetection/com.papercoffin.fear-system/Backend/build/' || true)
           if [ -n "$bad" ]; then
             echo "::error::以下文件属于依赖库、环境目录或构建产物，不应入库："
             echo "$bad"
