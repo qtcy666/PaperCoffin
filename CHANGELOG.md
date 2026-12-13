@@ -14,6 +14,7 @@
 
 - **合并队友关卡/EEG 分支**（2026-12-11，`b303b8d`）：对峙姿态、正面四阶段突脸、陀螺仪视角、Athena EEG 恐惧状态绑定；保留 main 的跨平台 TCP 接入。
 - 合并后重建 Mac 包：`PaperCoffin-macOS-arm64_2026-12-11_merge.zip`（112 MB，SHA256 `61937a48c005575014e98101667f4620e73e55beb5ce397f70d48170f44867a9`）。
+- **README 首页改版**（2026-12-13）：首屏改为定位语 + 场景图 + 30 秒上手入口；v3.0–v4.0 的历史段落折叠到本文件与 Releases；移除 8 个指向未入库 `outputs/` 目录的死链；补充技术实现与仓库导航。
 
 ### Fixed
 
@@ -43,9 +44,12 @@
 - `EEGStress` 改为 embedded package 入仓（17 文件），移除 `manifest.json` 中对本机 `03_EEG` 的外部路径依赖。
 - `confrontation_tuning.json` 包外热调参：40 项参数，改完保存约 1 秒生效。
 
+### Fixed
+
+- macOS 端已可在 Unity 6000.6.6f1 下安装并构建 Mac 包。
+
 ### Known
 
-- macOS 编辑器安装包分片缺 `part02`，本机暂无法安装 Unity 6000.6.6f1、无法构建 Mac 包。
 - 脑机链路跨平台（Mac 桥 ↔ Windows 包）尚未联调。
 - Unity 6000.6.6f1 非 LTS。
 

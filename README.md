@@ -1,164 +1,93 @@
-# PaperCoffin · 纸灵
+# 纸灵 · PaperCoffin
 
-以纸扎文化与守灵习俗为背景的第一人称恐怖解谜游戏（Unity + EEG 脑机增强）。
+> 以纸扎民俗与守灵习俗为背景的第一人称恐怖解谜。
+> **你越紧张，屋子越不安静**——脑电压力值会驱动灯光、纸人和环境音。
 
 [![仓库规范检查](https://github.com/qtcy666/PaperCoffin/actions/workflows/repo-check.yml/badge.svg)](https://github.com/qtcy666/PaperCoffin/actions/workflows/repo-check.yml)
+[![Release](https://img.shields.io/github/v/release/qtcy666/PaperCoffin)](https://github.com/qtcy666/PaperCoffin/releases)
+[![License](https://img.shields.io/github/license/qtcy666/PaperCoffin)](LICENSE)
+![Unity](https://img.shields.io/badge/Unity-6000.6.6f1-black)
+
+![主厅](场景美术/01_终稿/02_主厅/scene_main_hall_n.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="场景美术/01_终稿/03_天井/scene_skywell_n_blood.png" alt="天井"></td>
+    <td width="50%"><img src="场景美术/01_终稿/04_中堂/scene_central_hall_n.png" alt="中堂"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="场景美术/01_终稿/05_走廊/scene_corridor_main_n_tension.png" alt="走廊"></td>
+    <td width="50%"><img src="场景美术/01_终稿/01_起始卧室/scene_starting_bedroom_n.png" alt="起始卧室"></td>
+  </tr>
+</table>
+
+> **不知道从哪看起？** 主工程只有一个：**`B_关卡内容/PaperCoffin/`**（3D，当前开发）。
+> 根目录的 `PaperCoffin/` 是 legacy 2D 版，`交付/` 是期末归档快照——两者只读保留，不是入口。完整地图见下方[仓库地图](#仓库地图)。
+
+## 30 秒上手
+
+| 平台 | 版本 | 说明 |
+| --- | --- | --- |
+| Windows x64 | [3D 主干 v0.3](https://github.com/qtcy666/PaperCoffin/releases/tag/v0.3-confrontation-tunable-win64) | 解压即玩，包外 `confrontation_tuning.json` 可热调参 |
+| macOS | [融合版 v3.3](https://github.com/qtcy666/PaperCoffin/releases/tag/v3.3-fusion) | 开箱即玩，游戏内 `F1` 一键启动脑机桥 |
+| macOS | [3D 主干](https://github.com/qtcy666/PaperCoffin/releases/tag/v0.4-unity-6000.6.6f1-mac-arm) | 需自建（Unity 6000.6.6f1），安装方式见 [安装说明](B_关卡内容/docs/Unity_6000.6.6f1_安装说明.md) |
+
+**没有脑机设备也能完整通关**：默认 Mock 数据源，压力值由脚本模拟。
+
+**从源码运行（主干 · 3D 关卡）**：
+
+1. 安装 Unity `6000.6.6f1`（勾选 Mac/Windows Build Support）。
+2. 打开 `B_关卡内容/PaperCoffin/`，等待资源导入。
+3. 打开场景 `B_关卡内容/PaperCoffin/Assets/_Project/Scenes/Mansion.unity`，点击 Play。
+4. 接脑机见 [`B_关卡内容/docs/脑机数据源接入说明.md`](B_关卡内容/docs/脑机数据源接入说明.md)。
+
+> 首次克隆后执行一次 `git config core.hooksPath .githooks`，启用目录隔离与提交信息检查。
+
+## 它特别在哪
+
+- **脑电驱动演出**：实时压力值直接影响灯光闪烁、纸人行为与音频分层；断线自动重连，可完全降级为鼠标游玩。
+- **纸扎仪式谜题链**：9 个房间、12 格物品栏、四类瞳眼机关、全屏纸页阅读，两个结局。
+- **一键脑机桥**：开场页「脑机设置」或游戏内 `F1` 启动桥、看日志、重新扫描，退出自动释放 9000 端口。
+- **可调参的恐惧节奏**：`confrontation_tuning.json` 40 项参数，改完保存约 1 秒生效，不用重新打包。
+- **跨平台链路**：桥支持 `--host` 与 `bci_endpoint.json`，同一套协议跑 Mac 桥 ↔ Windows 包。
 
 ## 项目概览
 
 | 项目 | 说明 |
 | --- | --- |
-| 类型 | 2.5D 第一人称恐怖解谜 |
+| 类型 | 第一人称恐怖解谜 |
 | 单周目时长 | 10–20 分钟 |
 | 核心玩法 | 拾取与组合道具、解开纸扎仪式谜题、双结局 |
 | 脑机增强 | EEG 压力值驱动环境反馈，可完全降级为鼠标游玩 |
 | 引擎（主干） | Unity 6000.6.6f1 · URP 17.6 |
-| 引擎（旧版保留） | Unity 2022.3.62f3c1 · URP 14 |
+| 引擎（legacy） | Unity 2022.3.62f3c1 · URP 14 |
 | 团队 | 4 人（程序 / 关卡 / 美术 / 测试交付） |
 
-## 快速开始
+## 技术实现
 
-**直接试玩**：从 [Releases](https://github.com/qtcy666/PaperCoffin/releases) 下载对应平台包，解压后运行。
-
-**从源码运行（主干 · 3D 关卡）**：
-
-1. 安装 Unity `6000.6.6f1`（需勾选 Mac/Windows Build Support 模块）。
-2. 打开 `B_关卡内容/PaperCoffin/` 工程，等待资源导入完成。
-3. 打开场景 `B_关卡内容/PaperCoffin/Assets/_Project/Scenes/Mansion.unity`，点击 Play。
-4. 默认 Mock 数据源即可游玩；接入脑机见 [`B_关卡内容/docs/脑机数据源接入说明.md`](B_关卡内容/docs/脑机数据源接入说明.md)。
-
-**从源码运行（旧版 · 2D 融合版）**：
-
-1. 安装 Unity `2022.3.62f3c1`。
-2. 打开 `PaperCoffin/` 工程，场景 `PaperCoffin/Assets/Scenes/MVPMain.unity`。
-3. 没有脑机设备时使用模拟输入，不影响主线通关。
-
-> 首次克隆后执行一次 `git config core.hooksPath .githooks`，启用目录隔离与提交信息检查。
-
-## 主干切换 v4.0 · 3D 关卡工程（2026-11-18）
-
-主干由 2D 融合版切换为郑瑞航的 3D 关卡工程。
-
-| 项 | 变更 |
+| 层 | 实现 |
 | --- | --- |
-| 主干工程 | `B_关卡内容/PaperCoffin/`（Unity 6000.6.6f1 · URP 17.6） |
-| 旧版工程 | `PaperCoffin/`（Unity 2022.3 · URP 14）保留可运行，标记 legacy |
-| 脑机数据源 | `B_关卡内容/EEG_Bridge/` + `TcpStressSource`，兼容主线 TCP 9000 |
-| 可运行包 | [v0.3 Windows x64](https://github.com/qtcy666/PaperCoffin/releases/tag/v0.3-confrontation-tunable-win64)（包外 `confrontation_tuning.json` 可热调参） |
+| 游戏 | Unity 6000.6.6f1 · URP 17.6，固定视角场景 + 3D 纸人 |
+| 脑机桥 | `B_关卡内容/EEG_Bridge/`，Python 服务，TCP 9000，Mac 端提供单文件可执行 |
+| 接入层 | `EEGStress`（embedded package）+ `TcpStressSource`；无设备时回落 Mock |
+| 通信协议 | `feardetection/com.papercoffin.fear-system/Protocol/fear_message.schema.json` |
+| 工程检查 | GitHub Actions 仓库规范检查（构建产物 / 凭据 / 大文件） |
 
-**已知限制**：
+## 仓库地图
 
-- macOS 版需在装有 Unity 6000.6.6f1 的 Mac 上自建；编辑器安装包分片见 [v0.4 Release](https://github.com/qtcy666/PaperCoffin/releases/tag/v0.4-unity-6000.6.6f1-mac-arm)（补齐 `part02` 后可安装）。
-- 脑机链路跨平台（Mac 桥 ↔ Windows 包）尚未联调。
-- Unity 6000.6.6f1 非 LTS，长期支持结束后需评估升级。
+顶层有三个 Unity 工程目录，**只有一个是当前入口**：
 
-## 融合版 v3.3 · 游戏内连接脑机（2026-11-17）
-
-- 平台：macOS（`.app` / `.zip`）
-- **不用再开终端**：开场页右下角「脑机设置」，游戏内按 `F1`，一键启动桥、查看日志、重新扫描
-- 退出游戏自动结束桥，不再残留 9000 端口
-- 下载：[GitHub Releases · v3.3-fusion](https://github.com/qtcy666/PaperCoffin/releases/tag/v3.3-fusion)
-- 交付目录：[outputs/纸灵_融合版_v3.3](outputs/纸灵_融合版_v3.3)
-- 说明：[版本说明](outputs/纸灵_融合版_v3.3/纸灵_融合版_v3.3_说明.md) · [脑机使用说明](outputs/纸灵_融合版_v3.3/脑机使用说明.md)
-
-## 融合版 v3.2.1 · 脑机修复版（2026-11-17）
-
-- 平台：macOS（`.app` / `.zip`）
-- **修复：脑机桥在真机连上约 0.5 秒后因短窗 FFT 索引越界崩溃**
-- 游戏内容与 v3.2 相同：9 房间主线、双结局、真实脑机 + 纯脑机扫描
-- 下载：[GitHub Releases · v3.2.1-bci-fix](https://github.com/qtcy666/PaperCoffin/releases/tag/v3.2.1-bci-fix)
-- 交付目录：[outputs/纸灵_融合版_v3.2.1](outputs/纸灵_融合版_v3.2.1)
-- 说明：[版本说明](outputs/纸灵_融合版_v3.2.1/纸灵_融合版_v3.2.1_说明.md)
-- 验收材料：[outputs/验收](outputs/验收)（延迟报告 / 试玩表 / 问卷 / 用例 / 分镜 / PPT 大纲）
-
-## 融合版 v3.2 · 脑机交付版（2026-11-16）
-
-> ⚠️ 真机脑机桥存在短窗崩溃问题，请使用 v3.2.1。
-
-- 平台：macOS（`.app` / `.zip`）
-- 内容与 v3.1 一致：9 房间主线、双结局、真实脑机 + 纯脑机扫描
-- **v3.2 新增：发布包内置 `bci_bridge` 单文件与 `启动脑机.command`，玩家无需安装 Python**
-- **v3.2 新增：开场页脑机状态提示，未连接时引导先启动脑机桥**
-- 下载：[GitHub Releases · v3.2-bci-ready](https://github.com/qtcy666/PaperCoffin/releases/tag/v3.2-bci-ready)
-- 交付目录：[outputs/纸灵_融合版_v3.2](outputs/纸灵_融合版_v3.2)
-- 说明：[版本说明](outputs/纸灵_融合版_v3.2/纸灵_融合版_v3.2_说明.md) · [脑机使用说明](outputs/纸灵_融合版_v3.2/脑机使用说明.md)
-- 已知限制：Windows 包暂不含脑机桥，需在 Windows 机器上重新打包
-
-## 融合版 v3.1（2026-11-05）
-
-- 平台：macOS（`.app` / `.zip`）、Windows（`.exe` 目录 / `.zip`）
-- 底座：可通关 9 房间 MVP + 真实脑机 TCP 9000 + 纯脑机扫描
-- 融合：郑瑞航关卡工程的阅读面板 / 音频分层 / 存档 / 会话记录；吴宇桐第 4 批纸灵形象；全员配音与双 BGM
-- 内容：9 房间主线、12 格图标物品栏、四类瞳眼机关、压力音频分层、全屏纸页阅读、双结局
-- **v3.1 新增：交互点呼吸亮点，`H` 键开关；不画整件轮廓、不显示名称**
-- 验证：macOS / Windows 构建成功；`PLAYTEST_PASS`、`BCI_SMOKE_PASS`
-- 交付目录：[outputs/纸灵_融合版_v3.1](outputs/纸灵_融合版_v3.1)
-- 说明：[融合说明](outputs/纸灵_融合版_v3.1_说明.md) · [操作说明](outputs/纸灵_融合版_v3.1_操作说明.md) · [通关攻略](outputs/纸灵_融合版_v3.1_通关攻略.md)
-- 构建入口：Unity 菜单 `PaperCoffin/Build/v3 Mac Build` / `v3 Windows Build`
-
-## 历史版本 · 融合版 v3.0（2026-11-05）
-
-- 平台：macOS（`.app` / `.zip`）、Windows（`.exe` 目录 / `.zip`）
-- 底座：可通关 9 房间 MVP + 真实脑机 TCP 9000 + 纯脑机扫描
-- 融合：郑瑞航关卡工程的阅读面板 / 音频分层 / 存档 / 会话记录；吴宇桐第 4 批纸灵形象；全员配音与双 BGM
-- 内容：9 房间主线、12 格图标物品栏、四类瞳眼机关、压力音频分层、全屏纸页阅读、双结局
-- 验证：macOS / Windows 构建成功；`PLAYTEST_PASS`、`BCI_SMOKE_PASS`
-- 交付目录：[outputs/纸灵_融合版_v3](outputs/纸灵_融合版_v3)（历史包）
-- 说明：[融合说明](outputs/纸灵_融合版_v3_说明.md) · [操作说明](outputs/纸灵_融合版_v3_操作说明.md) · [通关攻略](outputs/纸灵_融合版_v3_通关攻略.md)
-- 构建入口：Unity 菜单 `PaperCoffin/Build/v3 Mac Build` / `v3 Windows Build`
-
-## 历史版本 · 融合版 v2.0（2026-11-04）
-
-- 下载：[GitHub Releases · v2.0-fusion](https://github.com/qtcy666/PaperCoffin/releases/tag/v2.0-fusion)
-- 平台：macOS（`.app` / `.zip`）、Windows（`.exe` 目录 / `.zip`）
-- 内容：9 房间主线、12 格图标物品栏、四类瞳眼机关、脑机自动重连、双结局
-- 说明：[融合说明](outputs/纸灵_融合版_v2_说明.md) · [操作说明](outputs/纸灵_融合版_v2_操作说明.md) · [通关攻略](outputs/纸灵_通关攻略.md)
-
-## 目录导航
-
-| 目录 | 内容 |
-| --- | --- |
-| `PaperCoffin/` | Unity 主工程（场景、脚本、资源） |
-| `场景美术/` | **美术工作记录**：终稿、废稿、规范与台账 |
-| `A_核心代码/` | A · 核心程序与 BCI 交付入口 |
-| `B_关卡内容/` | B · 关卡与剧情交付入口 |
-| `C_美术资产/` | C · 美术交付入口 |
-| `D_文档与交付/` | 出包路线图、任务整合、协作手册、合并工具 |
-| `outputs/` | 策划与设计文档（PRD、执行计划、人物流程、台词剧情） |
-| `docs/` | 协作规范、分工与贡献、评审清单、发布流程 |
-| `交付/` | 四位成员的期末交付归档快照 |
-| `uploads/` | 可公开的资料原件（上传前必须做保密检查） |
-
-## 文档导航
-
-- [文档索引](docs/README.md)
-- [协作规范 CONTRIBUTING](CONTRIBUTING.md)（分支、提交信息、Issue/PR、保密检查）
-- [分工与贡献记录](docs/team-contribution.md)
-- [PR 评审清单](docs/review-checklist.md)
-- [发布流程](docs/release.md)
-- [GitHub 网页端设置清单](docs/github-settings.md)
-- [更新日志](CHANGELOG.md)
-
-## 协作方式
-
-**一人一分支，分支即交付**：`main` 是冻结的交付快照，不接收任务分支的合并。
-
-```bash
-git fetch origin
-git switch <你的名字>            # 赵知轩 / 郑瑞航 / 吴宇桐 / 刘一鸣
-# 只提交自己目录的文件
-git add <你的目录>
-git commit -m "feat(关卡): 天井机关联调 @XingXiana123" -m "Refs #12"
-git push origin <你的名字>
-```
-
-每个任务先开 Issue，再推分支；需要评审时从个人分支向 `main` 开**评审型 PR**，
-评审通过后写结论并 **Close**，分支保留。
-
-- 协作规范：[CONTRIBUTING.md](CONTRIBUTING.md)
-- 分工与验收口径：[docs/team-contribution.md](docs/team-contribution.md)
-- PR / Issue 模板：`.github/`
-- 贡献记录规则：commit / Issue / PR 中必须 `@` 实际负责人
+| 路径 | 状态 | 内容 |
+| --- | --- | --- |
+| `B_关卡内容/PaperCoffin/` | **当前主干 · 开发中** | 3D 关卡工程（Unity 6000.6.6f1），游戏代码只进这里 |
+| `B_关卡内容/EEG_Bridge/` | 活跃 | 脑机桥服务与压力模型 |
+| `PaperCoffin/` | **归档 · 只读** | legacy 2D 融合版工程（Unity 2022.3），保留可运行 |
+| `交付/` | **冻结快照** | 四位成员的期末交付归档，不再更新 |
+| `场景美术/01_终稿/` | 定稿 | 场景终稿 10 张（1920×1080），`02_废稿_DEPRECATED/` 为过程留档 |
+| `C_美术资产/` | 定稿 | 道具图标、HUD 与仪式界面 |
+| `feardetection/` | 活跃 | 脑机恐惧检测原型、Unity 包与验收脚本 |
+| `docs/` | 活跃 | 协作规范、评审清单、发布流程、贡献记录 |
+| `outputs/` | 定稿 | 策划、设计与各版本交付说明 |
 
 ## 团队与贡献
 
@@ -170,29 +99,23 @@ git push origin <你的名字>
 | 刘一鸣 | D · 集成与交付 | 主工程集成、台词配音、出包与 Release | @qtcy666 |
 
 > 贡献以 GitHub 记录为准：本人 commit、Issue 评论、PR 描述与 review 中的 `@mention` 都是证据。
-> 提交前请确认 `git config user.email` 已绑定到本人 GitHub 账号，详见
-> [docs/team-contribution.md](docs/team-contribution.md)。
 
-## 版本与发布
+## 文档
 
-- 当前版本：`v4.0-main-3d`
-- 版本记录：[CHANGELOG.md](CHANGELOG.md)
-- 发布流程：[docs/release.md](docs/release.md)
-- 构建产物只放 Releases，不提交进仓库
+- [文档索引](docs/README.md) · [协作规范 CONTRIBUTING](CONTRIBUTING.md)
+- [分工与贡献记录](docs/team-contribution.md) · [PR 评审清单](docs/review-checklist.md)
+- [发布流程](docs/release.md) · [GitHub 网页端设置清单](docs/github-settings.md)
+- [更新日志 CHANGELOG](CHANGELOG.md)（v1.0 → v4.0 全部版本记录）
 
-## 美术进度（2026-10-29）
+## 版本与已知限制
 
-最终版本目前只完成 **5 个区域**：起始卧室、主厅、天井、中堂、走廊，共 10 张场景图（1920×1080）。
-
-在此之前生成的所有图片（第一版合集 12 张、第二版其余 21 张场景、过程预览 14 张）**均已作废**，统一归档在 `场景美术/02_废稿_DEPRECATED/`，仅作过程留档。
-
-- 终稿入口：[`场景美术/01_终稿/`](场景美术/01_终稿/)
-- 废稿说明：[`场景美术/02_废稿_DEPRECATED/README.md`](场景美术/02_废稿_DEPRECATED/README.md)
-- 制作规范：[`场景美术/03_规范与台账/`](场景美术/03_规范与台账/)
+- 当前版本：`v4.0-main-3d`，主干为 3D 关卡工程；历史版本与变更见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/qtcy666/PaperCoffin/releases)。
+- 构建产物只放 Releases，不提交进仓库；macOS 版需在 Unity 6000.6.6f1 中自建（方法见工程内安装说明）。
+- 脑机链路跨平台（Mac 桥 ↔ Windows 包）尚未联调完成。
+- Unity 6000.6.6f1 非 LTS，长期支持结束后需评估升级。
 
 ## 许可与保密
 
 - 代码以 MIT 许可发布，详见 [LICENSE](LICENSE)。
 - 美术、音频、字体、剧情文本等素材版权归团队各自作者所有，未经许可不得单独复用或再分发。
-- 上传任何资料前必须完成保密检查：不含学校/企业受限材料、未脱敏个人信息或被试数据。
-- 发现问题请按 [CONTRIBUTING.md](CONTRIBUTING.md) 第九节流程处理，不要只提交删除。
+- 上传资料前必须完成保密检查：不含学校/企业受限材料、未脱敏个人信息或被试数据。
